@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haz la agenda de partidos de tu club gratis · Grada Studio</title>
+<meta name="description" content="Crea gratis la imagen con los partidos del fin de semana o los resultados de tu club para Instagram y WhatsApp. Escribe los partidos, pon tu escudo y tus colores y descárgala en un minuto.">
+<link rel="canonical" href="https://gradastudio.es/agenda-de-partidos.html">
+<meta property="og:title" content="Haz la agenda de partidos de tu club gratis">
+<meta property="og:description" content="Los partidos del fin de semana o los resultados de tu club, con tu escudo y tus colores, listos para Instagram. Gratis y en un minuto.">
+<meta property="og:image" content="https://gradastudio.es/v/agenda.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="icono.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#111014);--ink:light-dark(#111014,#f3f1ec);--soft:light-dark(#55525c,#b3b0ba);--card:light-dark(#ffffff,#1c1b21);--line:light-dark(#dedad2,#2c2b33);--o:#ff4d2e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:.95;margin:0}
+h1{font-size:clamp(44px,7vw,84px)}
+h2{font-size:clamp(32px,4vw,48px);margin:0 0 14px}
+p{margin:0 0 12px;max-width:64ch}
+a{color:inherit}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:12px;font-family:Anton,Impact,sans-serif;font-size:30px;text-decoration:none;white-space:nowrap}
+.logo svg{width:40px;height:40px}
+.nav{display:flex;gap:22px;flex-wrap:wrap;font-weight:500}.nav a{text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:999px;background:var(--o);color:#fff;font-weight:800;text-decoration:none;border:0;font-size:17px;cursor:pointer;font-family:Inter,sans-serif}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+.lead{font-size:20px;color:var(--soft);margin:18px 0 0}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:32px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:700;color:var(--soft);margin-bottom:4px}
+input,select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input[type=color]{padding:4px;height:44px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.seg button{font:800 15px Inter,sans-serif;padding:10px 16px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.match{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1.1fr 1.4fr 1.4fr .8fr .8fr auto;gap:8px;align-items:end}
+.match .gl{display:none}
+.res .match{grid-template-columns:1.1fr 1.4fr .55fr 1.4fr .55fr auto}
+.res .match .gl{display:block}.res .match .dh{display:none}
+.match .del{background:none;border:0;color:var(--soft);font-size:22px;cursor:pointer;min-width:44px;min-height:44px}
+.match .campo{grid-column:1/-1}
+.res .match .campo{display:none}
+.prev{position:sticky;top:16px}
+.prev canvas{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 30px 50px -24px rgba(17,16,20,.55);background:#222}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.note{font-size:14px;color:var(--soft);margin-top:10px}
+.pro{background:light-dark(#111014,#1f1d25);border:1px solid var(--line);color:#f3f1ec;border-radius:24px;padding:clamp(22px,4vw,44px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px;align-items:center}
+.pro video{width:100%;max-width:280px;aspect-ratio:9/16;border-radius:22px;object-fit:cover;display:block;margin:0 auto}
+.pro ul{padding-left:20px}.pro li{margin-bottom:6px}
+.faq details{border-top:1px solid var(--line);padding:14px 0}.faq summary{font-weight:700;cursor:pointer}
+footer{padding:28px max(5vw,16px);font-size:14px;color:var(--soft);display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+footer nav{display:flex;gap:16px;flex-wrap:wrap}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+@media (max-width:860px){.tool,.pro{grid-template-columns:1fr}.prev{position:static;order:-1}.match,.res .match{grid-template-columns:1fr 1fr}.match .cat{grid-column:1/-1}.match .del{justify-self:end}}
+</style>
+</head>
+<body>
+<header class="top">
+<a class="logo" href="index.html" aria-label="Grada Studio"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="62" width="88" height="32" fill="currentColor"/><rect x="26" y="34" width="68" height="24" fill="currentColor"/><rect x="46" y="6" width="48" height="24" fill="#ff4d2e"/><circle cx="15" cy="52" r="9" fill="#ff4d2e"/></svg>GRADA STUDIO</a>
+<nav class="nav"><a href="index.html">Inicio</a><a href="plantillas.html">Plantillas</a><a href="guias.html">Guías</a></nav>
+<a class="btn" href="index.html#prueba">Vídeo gratis</a>
+</header>
+
+<main>
+<section class="band"><div class="wrap">
+<h1>Haz la agenda de partidos de tu club</h1>
+<p class="lead">Gratis y en un minuto. Escribe los partidos del fin de semana o los resultados, pon tu escudo y tus colores, y descarga la imagen para Instagram o WhatsApp.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap tool">
+<div class="panel" id="form">
+  <div class="seg" role="group" aria-label="Qué quieres hacer">
+    <button type="button" data-modo="agenda" aria-pressed="true">Partidos del finde</button>
+    <button type="button" data-modo="res" aria-pressed="false">Resultados</button>
+  </div>
+  <div class="row2">
+    <div><label for="club">Nombre del club</label><input id="club" value="CD Ejemplo" maxlength="40"></div>
+    <div><label for="jornada">Fecha o jornada</label><input id="jornada" value="Sábado 13 y domingo 14" maxlength="40"></div>
+  </div>
+  <div class="row2" style="margin-top:12px">
+    <div><label for="c1">Color principal</label><input type="color" id="c1" value="#0f3d8c"></div>
+    <div><label for="c2">Color de detalle</label><input type="color" id="c2" value="#ffd23f"></div>
+    <div><label for="esc">Escudo (PNG o JPG)</label><input type="file" id="esc" accept="image/*"></div>
+    <div><label for="fmt">Formato</label><select id="fmt"><option value="post">Post (4:5)</option><option value="story">Historia (9:16)</option></select></div>
+  </div>
+  <div id="lista" style="margin-top:14px"></div>
+  <button type="button" class="btn ghost" id="add" style="margin-top:10px">+ Añadir partido</button>
+  <p class="note">Hasta 10 partidos. Tu escudo no sale de tu ordenador: la imagen se hace en tu navegador.</p>
+</div>
+
+<div class="prev">
+  <canvas id="cv" width="1080" height="1350" aria-label="Vista previa de la imagen"></canvas>
+  <div class="acts">
+    <button type="button" class="btn" id="dl">Descargar imagen</button>
+    <a class="btn ghost" href="index.html#prueba">Quiero la versión en vídeo</a>
+  </div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap pro">
+<div>
+<h2>¿Y si fuera un vídeo, con todos tus patrocinadores?</h2>
+<p>La imagen gratis es sencilla y lleva la marca de Grada. La versión de pago es otra cosa:</p>
+<ul>
+<li>Vídeo animado, como el de los clubes profesionales.</li>
+<li>Los escudos de los rivales en cada partido.</li>
+<li>El muro con todos tus patrocinadores, en cada pieza.</li>
+<li>Sin marca de agua. Lo hacemos nosotros cada semana.</li>
+</ul>
+<p>Todos los equipos del club y todos los patrocinadores, desde 99 € al mes + IVA. La primera pieza es gratis.</p>
+<a class="btn" href="index.html#prueba">Pide tu vídeo gratis</a>
+</div>
+<video src="v/agenda.mp4" poster="v/agenda.jpg" autoplay muted loop playsinline aria-label="Ejemplo de agenda en vídeo"></video>
+</div></section>
+
+<section class="band faq"><div class="wrap">
+<h2>Preguntas</h2>
+<details><summary>¿Es gratis de verdad?</summary><p>Sí. No pide correo ni registro. La imagen lleva abajo una marca pequeña de Grada Studio.</p></details>
+<details><summary>¿Sirve para fútbol sala, baloncesto o balonmano?</summary><p>Sí. Escribe la categoría y los equipos como quieras: sirve para cualquier deporte con partidos el fin de semana.</p></details>
+<details><summary>¿Dónde se guarda mi escudo?</summary><p>En ningún sitio. La imagen se monta en tu propio navegador y se descarga a tu móvil u ordenador.</p></details>
+<details><summary>¿Qué tamaño tiene la imagen?</summary><p>El post sale a 1080 × 1350 (el tamaño vertical de Instagram). La historia, a 1080 × 1920, para historias de Instagram y estados de WhatsApp.</p></details>
+<details><summary>Tengo más de 10 partidos</summary><p>Haz dos imágenes, por ejemplo una para fútbol base y otra para los mayores. En los planes de pago, cada pieza lleva hasta 10 partidos y un segundo bloque cuesta 49 € al mes.</p></details>
+</div></section>
+</main>
+
+<footer><span>© 2026 Grada Studio · Grafismos para clubes y escuelas</span><nav><a href="guias.html">Guías</a><a href="plantillas.html">Plantillas</a><a href="index.html#precios">Precios</a></nav></footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let modo='agenda',escudo=null;
+const ejemplo=[
+ {cat:'Primer equipo',l:'CD Ejemplo',v:'UD Rival',d:'Sáb',h:'17:00',campo:'Campo Municipal',gl:'2',gv:'1'},
+ {cat:'Juvenil A',l:'CF Vecino',v:'CD Ejemplo',d:'Sáb',h:'12:00',campo:'Campo de Fuera',gl:'0',gv:'3'},
+ {cat:'Cadete',l:'CD Ejemplo',v:'AD Barrio',d:'Dom',h:'10:30',campo:'Campo Municipal',gl:'1',gv:'1'},
+ {cat:'Infantil',l:'CD Ejemplo',v:'EF Pueblo',d:'Dom',h:'12:00',campo:'Campo Municipal',gl:'4',gv:'2'},
+ {cat:'Femenino',l:'Atlético Sur',v:'CD Ejemplo',d:'Dom',h:'18:00',campo:'Campo de Fuera',gl:'2',gv:'2'}
+];
+const campos=['cat','l','v','d','h','campo','gl','gv'];
+function filaHTML(p){return `<div class="match">
+<div class="cat"><label>Categoría</label><input data-k="cat" value="${p.cat||''}" maxlength="24"></div>
+<div><label>Local</label><input data-k="l" value="${p.l||''}" maxlength="26"></div>
+<div class="gl"><label>Goles</label><input data-k="gl" value="${p.gl||''}" inputmode="numeric" maxlength="3"></div>
+<div><label>Visitante</label><input data-k="v" value="${p.v||''}" maxlength="26"></div>
+<div class="gl"><label>Goles</label><input data-k="gv" value="${p.gv||''}" inputmode="numeric" maxlength="3"></div>
+<div class="dh"><label>Día</label><input data-k="d" value="${p.d||''}" maxlength="10"></div>
+<div class="dh"><label>Hora</label><input data-k="h" value="${p.h||''}" maxlength="8"></div>
+<button type="button" class="del" aria-label="Quitar partido">×</button>
+<div class="campo"><label>Campo</label><input data-k="campo" value="${p.campo||''}" maxlength="34"></div>
+</div>`}
+function pinta(){ $('#lista').innerHTML=ejemplo.map(filaHTML).join(''); }
+function lee(){return [...document.querySelectorAll('.match')].map(m=>{const o={};m.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim());return o}).filter(p=>p.l||p.v)}
+$('#lista').addEventListener('input',dibuja);
+$('#lista').addEventListener('click',e=>{if(e.target.classList.contains('del')){e.target.closest('.match').remove();dibuja()}});
+$('#add').onclick=()=>{if(document.querySelectorAll('.match').length>=10)return;$('#lista').insertAdjacentHTML('beforeend',filaHTML({cat:'',l:$('#club').value,v:'',d:'',h:'',campo:''}));dibuja()};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{modo=b.dataset.modo;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#form').classList.toggle('res',modo==='res');dibuja()});
+['club','jornada','c1','c2','fmt'].forEach(id=>$('#'+id).addEventListener('input',dibuja));
+$('#esc').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{escudo=im;dibuja()};im.src=URL.createObjectURL(f)};
+
+function lum(hex){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255}
+function ajusta(txt,max,size,font){ctx.font=`${size}px ${font}`;while(ctx.measureText(txt).width>max&&size>12){size-=2;ctx.font=`${size}px ${font}`}return size}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function escudoDef(x,y,s,c1,c2){ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(s,0);ctx.lineTo(s,s*.62);ctx.quadraticCurveTo(s,s*.95,s/2,s*1.1);ctx.quadraticCurveTo(0,s*.95,0,s*.62);ctx.closePath();ctx.fillStyle=c2;ctx.fill();ctx.lineWidth=s*.07;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
+
+function dibuja(){
+ const story=$('#fmt').value==='story';const W=1080,H=story?1920:1350;
+ if(cv.height!==H){cv.height=H}
+ const c1=$('#c1').value,c2=$('#c2').value,club=$('#club').value||'Tu club',jor=$('#jornada').value;
+ const P=lee().slice(0,10),res=modo==='res';
+ const claro=lum(c1)>.6,tinta=claro?'#111014':'#ffffff';
+ const acento=lum(c1)<.55?c1:(lum(c2)<.55?c2:'#111014');
+ const nombreC=Math.abs(lum(c2)-lum(c1))>.3?c2:tinta;
+ // fondo
+ ctx.fillStyle=c1;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.globalAlpha=.10;ctx.fillStyle=claro?'#000':'#fff';
+ for(let i=-H;i<W;i+=70){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+H*.35,H);ctx.lineTo(i+H*.35+26,H);ctx.lineTo(i+26,0);ctx.fill()}
+ ctx.restore();
+ ctx.fillStyle=c2;ctx.fillRect(0,0,W,14);
+ // cabecera
+ const top=story?150:70;const es=story?150:128;
+ if(escudo){const r=Math.min(es/escudo.width,es/escudo.height);ctx.drawImage(escudo,70,top,escudo.width*r,escudo.height*r)}else escudoDef(70+es*.12,top,es*.76,c1,c2);
+ const tx=70+es+30,tw=W-tx-70;
+ ctx.fillStyle=nombreC;let s=ajusta(club.toUpperCase(),tw,34,'800 Inter');ctx.font=`800 ${s}px Inter`;ctx.fillText(club.toUpperCase(),tx,top+36);
+ ctx.fillStyle=tinta;const titulo=res?'RESULTADOS':'PARTIDOS DEL FINDE';s=ajusta(titulo,tw,story?92:84,'Anton, Impact, sans-serif');ctx.fillText(titulo,tx,top+36+s*0.98);
+ ctx.font=`500 30px Inter`;ctx.globalAlpha=.85;ctx.fillText(jor,tx,top+36+s+44);ctx.globalAlpha=1;
+ // filas
+ const y0=top+es+(story?110:80),foot=story?150:110,avail=H-y0-foot,n=Math.max(P.length,1),gap=story?18:14;
+ const rh=Math.min(story?230:200,(avail-gap*(n-1))/n);
+ P.forEach((p,i)=>{
+  const y=y0+i*(rh+gap),x=60,w=W-120;
+  ctx.fillStyle='rgba(255,255,255,.96)';rr(x,y,w,rh,22);ctx.fill();
+  ctx.fillStyle=c2;rr(x,y,16,rh,[22,0,0,22]);ctx.fill();
+  const cx=x+44,cw=w-88;const fs=Math.max(26,Math.min(44,rh*.26));
+  // categoria
+  ctx.fillStyle=acento;ctx.font=`800 ${Math.round(fs*.55)}px Inter`;ctx.fillText((p.cat||'').toUpperCase(),cx,y+rh*.30);
+  // derecha: dia hora o marcador
+  ctx.textAlign='right';
+  let derW=0;
+  if(res){const m=`${p.gl||'-'} – ${p.gv||'-'}`;ctx.font=`${Math.round(fs*1.5)}px Anton, Impact, sans-serif`;ctx.fillStyle='#111014';ctx.fillText(m,x+w-40,y+rh*.62+fs*.25);derW=ctx.measureText(m).width+40}
+  else{ctx.font=`${Math.round(fs*1.05)}px Anton, Impact, sans-serif`;ctx.fillStyle='#111014';ctx.fillText(p.h||'',x+w-40,y+rh*.48);derW=Math.max(ctx.measureText(p.h||'').width,0);
+   ctx.font=`700 ${Math.round(fs*.55)}px Inter`;ctx.fillStyle=acento;ctx.fillText((p.d||'').toUpperCase(),x+w-40,y+rh*.48+fs*.75);derW=Math.max(derW,ctx.measureText((p.d||'').toUpperCase()).width)+40}
+  ctx.textAlign='left';
+  // equipos: local primero
+  const eq=`${p.l||''}  ·  ${p.v||''}`;const maxEq=cw-derW-20;
+  const sz=ajusta(eq.toUpperCase(),maxEq,Math.round(fs*1.05),'Anton, Impact, sans-serif');ctx.fillStyle='#111014';ctx.font=`${sz}px Anton, Impact, sans-serif`;ctx.fillText(eq.toUpperCase(),cx,y+rh*.30+sz+6);
+  if(!res&&p.campo&&rh>110){ctx.font=`500 ${Math.round(fs*.5)}px Inter`;ctx.fillStyle='#55525c';ctx.fillText('📍 '+p.campo,cx,Math.min(y+rh-16,y+rh*.30+sz+6+fs*.8))}
+ });
+ if(!P.length){ctx.fillStyle=tinta;ctx.font='500 34px Inter';ctx.fillText('Añade un partido para empezar',70,y0+60)}
+ // marca de agua
+ ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(0,H-foot+30,W,foot-30);
+ ctx.fillStyle='#fff';ctx.font='700 26px Inter';ctx.textAlign='center';
+ ctx.fillText('Hecho gratis en gradastudio.es · ¿Lo quieres en vídeo?',W/2,H-foot+30+(foot-30)/2+9);ctx.textAlign='left';
+}
+$('#dl').onclick=()=>{dibuja();const a=document.createElement('a');a.download=(($('#club').value||'club').toLowerCase().replace(/[^a-z0-9]+/g,'-'))+(modo==='res'?'-resultados':'-agenda')+'.png';a.href=cv.toDataURL('image/png');a.click()};
+pinta();
+document.fonts.load('84px Anton').then(()=>document.fonts.load('800 30px Inter')).finally(dibuja);
+dibuja();
+</script>
+</body>
+</html>
