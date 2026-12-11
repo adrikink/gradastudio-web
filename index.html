@@ -780,17 +780,17 @@ new MutationObserver(marcar).observe(document.body,{childList:true,subtree:true}
 .cb{position:fixed;right:20px;bottom:20px;z-index:41;width:370px;height:min(580px,calc(100vh - 40px));display:none;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);font:15px/1.45 Inter,sans-serif}
 .cb.ab{display:flex;animation:cbIn .35s cubic-bezier(.16,1,.3,1)}
 @keyframes cbIn{from{opacity:0;transform:translateY(16px) scale(.98)}}
-.cb-cab{display:flex;align-items:center;gap:11px;padding:14px 14px 14px 16px;background:linear-gradient(135deg,#e8213d,#8a0a1d);color:#fff}
+.cb-cab{display:flex;align-items:center;gap:11px;padding:14px 14px 14px 16px;background:var(--o);color:#fff}
 .cb-cab b{display:block;font:400 21px/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em}
 .cb-cab small{opacity:.85;font-size:12.5px}
-.cb-av{width:38px;height:38px;border-radius:50%;background:#fff;color:#c8102e;display:grid;place-items:center;font:400 19px/1 Anton,Impact,sans-serif;flex:none}
+.cb-av{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--o);display:grid;place-items:center;font:400 19px/1 Anton,Impact,sans-serif;flex:none}
 .cb-x{margin-left:auto;background:rgba(255,255,255,.16);border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:20px;cursor:pointer;line-height:1}
 .cb-ms{flex:1;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
 .cb-m{max-width:86%;padding:10px 13px;border-radius:16px;white-space:pre-line;overflow-wrap:anywhere}
 .cb-m.b{align-self:flex-start;background:light-dark(#f3f1ec,#26252c);border-bottom-left-radius:5px}
 .cb-m.u{align-self:flex-end;background:var(--o);color:#fff;border-bottom-right-radius:5px}
 .cb-m a{color:inherit;font-weight:700}
-.cb-m.b a{color:light-dark(#c8102e,#ff7a8a)}
+.cb-m.b a{color:light-dark(#d63a1c,#ff7a5c)}
 .cb-esc{align-self:flex-start;display:flex;gap:4px;padding:12px 14px}.cb-esc i{width:7px;height:7px;border-radius:50%;background:var(--soft);animation:cbP 1s infinite}.cb-esc i:nth-child(2){animation-delay:.15s}.cb-esc i:nth-child(3){animation-delay:.3s}
 @keyframes cbP{50%{opacity:.25;transform:translateY(-3px)}}
 .cb-ch{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 4px}
