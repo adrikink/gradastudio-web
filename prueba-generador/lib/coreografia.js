@@ -27,7 +27,8 @@
     const m = fondo ? (cs(fondo).backgroundColor.match(/\d+(\.\d+)?/g) || c) : c;
     return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255;
   })();
-  const PAPEL = /paper|papel|torn|folds|pliegue|cartulina|kraft/i.test(html);
+  // web: la pieza lleva letras e imágenes incrustadas (texto al azar), así que el generador dice si es de papel mirando el diseño original
+  const PAPEL = typeof window.__PAPEL === 'boolean' ? window.__PAPEL : /paper|papel|torn|folds|pliegue|cartulina|kraft/i.test(html);
   const NOCHE = !PAPEL && lum < 0.35;
   const VAR = PAPEL ? 0 : (window.__VAR || 0) % 3;   // 0 editorial · 1 deslizar · 2 impacto (mismo número en todas las piezas de un diseño)
   const PERS = (PAPEL ? 'papel' : NOCHE ? 'noche' : 'claro') + ['', '·deslizar', '·impacto'][VAR];

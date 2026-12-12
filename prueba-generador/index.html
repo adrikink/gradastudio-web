@@ -109,6 +109,40 @@ document.querySelectorAll('.esc').forEach(div=>{
 });
 const pinta=()=>document.documentElement.style.setProperty('--c1',$('c1').value);$('c1').oninput=pinta;pinta();
 
+// Todo lo que la pieza carga de fuera (letras, escudos, texturas) se mete dentro, una sola vez:
+// así cada foto del vídeo se hace copiando solo el HTML, sin volver a buscar nada.
+const aData=async u=>{const b=await (await fetch(u)).blob();return await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})};
+let FUENTES=null;
+async function incrustar(h){
+  const m=h.match(/<link href="(https:\/\/fonts\.googleapis\.com\/[^"]+)" rel="stylesheet">/);
+  if(m){
+    if(!FUENTES){
+      let css=await (await fetch(m[1].replace(/&amp;/g,'&'))).text();
+      // solo los alfabetos que usamos (latín y latín ampliado: tildes, ñ, ç)
+      css=css.split('/*').filter(b=>!b.trim()||/^\s*latin(-ext)?\s*\*\//.test(b)).map(b=>b?'/*'+b:'').join('');
+      const us=[...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map(x=>x[1]))];
+      const ds=await Promise.all(us.map(aData));
+      us.forEach((u,i)=>{css=css.split(u).join(ds[i])});
+      FUENTES=css;
+    }
+    h=h.replace(m[0],'<style>'+FUENTES+'</style>');
+  }
+  const urls=[...new Set([...h.matchAll(/url\(([^)"']+)\)/g)].map(x=>x[1]).filter(u=>!u.startsWith('data:')&&!u.startsWith('#')))];
+  const ds=await Promise.all(urls.map(u=>aData(new URL(u,location.href).href)));
+  let vars='';
+  urls.forEach((u,i)=>{h=h.split('url('+u+')').join('var(--g'+i+')');vars+='--g'+i+':url("'+ds[i]+'");'});
+  return h.replace(/<head>/i,'<head><style>:root{'+vars+'}</style>');
+}
+
+// Captura propia: la pieza ya lleva todo dentro, así que cada foto = el HTML de ese momento dentro de un SVG
+function capturador(w){
+  const d=w.document;
+  d.querySelectorAll('script,link').forEach(e=>e.remove());
+  const ser=new XMLSerializer();
+  return ()=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+ser.serializeToString(d.documentElement)+'</foreignObject></svg>');
+}
+const imagen=src=>new Promise((ok,ko)=>{const i=new Image();i.decoding='async';i.onload=()=>ok(i);i.onerror=()=>ko(new Error('No se pudo pintar una foto'));i.src=src});
+
 // Monta la pieza con los datos del formulario dentro del iframe y prepara la animación
 async function monta(){
   if(!BASE)BASE=await cargaTexto('plantilla.html');
@@ -122,6 +156,7 @@ async function monta(){
   if(escudo.loc)h=h.split('a/cfpradera.png').join(escudo.loc);
   if(escudo.vis)h=h.split('a/cdribera.png').join(escudo.vis);
   h=h.replace(/<head>/i,'<head><base href="'+new URL('.',location.href).href+'">');
+  h=await incrustar(h);
   h=h.replace(/<\/body>/i,'<script src="lib/gsap.min.js"><\/script><script src="lib/snapdom.js"><\/script></body>');
   await new Promise(ok=>{fr.onload=ok;fr.srcdoc=h});
   const w=fr.contentWindow,d=fr.contentDocument;
@@ -133,7 +168,7 @@ async function monta(){
   // textos largos: se encogen para no salirse de la pieza
   for(const [sel,max] of [['.tag',980],['.tag2',960]]){const e=d.querySelector(sel);if(!e)continue;
     for(let i=0;i<30&&e.getBoundingClientRect().width>max;i++){const t=sel==='.tag'?e.querySelector('span'):e;t.style.fontSize=(parseFloat(w.getComputedStyle(t).fontSize)*0.94)+'px'}}
-  w.__VAR=1;
+  w.__VAR=1;w.__PAPEL=/paper|papel|torn|folds|pliegue|cartulina|kraft/i.test(BASE.replace(/<link[^>]+>/g,''));
   w.eval(await cargaTexto('lib/coreografia.js'));
   if(!w.__grada)throw new Error('La animación no ha arrancado');
   return w;
@@ -185,13 +220,21 @@ $('go').onclick=async()=>{
     const raiz=w.document.documentElement;
     marca({paso:'creando el vídeo',f:0});estado('Creando el vídeo…');fr.style.visibility='hidden';
     let tCap=0;
+    const foto=capturador(w);
+    // si el navegador no sabe pintar la captura propia, se usa la de siempre (más lenta)
+    let propia=true;
+    try{tl.seek(0,false);await imagen(foto())}catch(e){propia=false;log('captura propia no disponible: '+e.message)}
+    log('captura: '+(propia?'propia':'snapdom'));
+    const VUELO=MOVIL?3:5,cola=[];
+    const pide=f=>{tl.seek(f/FPS,false);return propia?imagen(foto()):snap.toCanvas(raiz,{embedFonts:true,width:W,height:H,dpr:1,scale:OW/W,fast:true})};
+    let sig=0;
     for(let f=0;f<N;f++){
       if(fallo)throw fallo;
-      tl.seek(f/FPS,false);
       const a=performance.now();
-      const c=await snap.toCanvas(raiz,{embedFonts:true,width:W,height:H,dpr:1,scale:OW/W,fast:true});
+      while(sig<N&&cola.length<VUELO)cola.push(pide(sig++));
+      const c=await cola.shift();
       tCap+=performance.now()-a;
-      g.clearRect(0,0,OW,OH);g.drawImage(c,0,0,OW,OH);c.width=0;c.height=0;
+      g.clearRect(0,0,OW,OH);g.drawImage(c,0,0,OW,OH);if(!propia){c.width=0;c.height=0}else c.src='';
       const vf=new VideoFrame(cv,{timestamp:Math.round(f*1e6/FPS),duration:Math.round(1e6/FPS)});
       ve.encode(vf,{keyFrame:f%60===0});vf.close();
       while(ve.encodeQueueSize>4)await new Promise(r=>setTimeout(r,5));
