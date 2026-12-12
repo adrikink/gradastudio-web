@@ -24,6 +24,13 @@ button:disabled{opacity:.5;cursor:default}
 .vista{position:relative;width:100%;aspect-ratio:1080/1920;border-radius:18px;overflow:hidden;background:#000}
 .vista iframe{position:absolute;left:0;top:0;width:1080px;height:1920px;border:0;transform-origin:0 0}
 video{width:100%;border-radius:18px;margin-top:14px;display:none;background:#000}
+input[type=color]{height:46px;padding:4px}
+.esc label small{color:#8d8a94}
+.ops{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.ops button{margin:0;padding:0;aspect-ratio:1;border-radius:12px;border:2px solid transparent;background:var(--c1,#12a150) center/72% no-repeat;position:relative}
+.ops button.on{border-color:#fff}
+.ops button span{position:absolute;left:0;right:0;bottom:-18px;font:600 11px Inter,sans-serif;color:#b3b0ba}
+.ops{padding-bottom:18px}
 a.bajar{display:none;margin-top:10px;text-align:center;color:var(--o);font-weight:700}
 @media (max-width:760px){.wrap{grid-template-columns:1fr}}
 </style>
@@ -41,8 +48,15 @@ a.bajar{display:none;margin-top:10px;text-align:center;color:var(--o);font-weigh
    <div><label for="gl">Goles local</label><input id="gl" value="2" inputmode="numeric" maxlength="2"></div>
    <div><label for="gv">Goles visitante</label><input id="gv" value="1" inputmode="numeric" maxlength="2"></div>
   </div>
-  <label for="esc">Escudo del local (PNG, opcional)</label>
-  <input id="esc" type="file" accept="image/png,image/webp">
+  <label for="tit">Título</label><input id="tit" value="Final" maxlength="10">
+  <label for="gol">Goleadores</label><input id="gol" value="34′ S. Costa · 49′ L. Ibáñez · 71′ D. Prieto" maxlength="60">
+  <label for="comp">Competición</label><input id="comp" value="Liga Juvenil" maxlength="22">
+  <div class="fila">
+   <div><label for="c1">Color del club</label><input id="c1" type="color" value="#12a150"></div>
+   <div><label for="c2">Color oscuro</label><input id="c2" type="color" value="#003016"></div>
+  </div>
+  <div class="esc" data-k="loc"><label>Escudo del local <small>(a color y con fondo vale: lo pasamos a una tinta)</small></label><input type="file" accept="image/*"><div class="ops"></div></div>
+  <div class="esc" data-k="vis"><label>Escudo del visitante</label><input type="file" accept="image/*"><div class="ops"></div></div>
   <button id="ver" type="button">Ver la animación</button>
   <button id="go" type="button">Crear vídeo</button>
   <div class="barra"><i id="bar"></i></div>
@@ -54,6 +68,7 @@ a.bajar{display:none;margin-top:10px;text-align:center;color:var(--o);font-weigh
  <div><div class="vista" id="vista"><iframe id="fr" title="Vista de la pieza"></iframe></div></div>
 </div>
 <script src="lib/mp4-muxer.js"></script>
+<script src="lib/escudo.js"></script>
 <script>
 const W=1080,H=1920,FPS=30,DUR=6.5,N=Math.round(DUR*FPS);
 const $=id=>document.getElementById(id);
@@ -63,18 +78,43 @@ const fr=$('fr'),vista=$('vista');
 function ajusta(){fr.style.transform='scale('+(vista.clientWidth/W)+')'}
 addEventListener('resize',ajusta);ajusta();
 
-let BASE=null,escudo=null;
+let BASE=null;const escudo={loc:null,vis:null};
 const txt=s=>s.trim().toUpperCase().replace(/[<>&]/g,'');
 async function cargaTexto(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.text()}
-$('esc').onchange=e=>{const f=e.target.files[0];if(!f){escudo=null;return}const r=new FileReader();r.onload=()=>{escudo=r.result};r.readAsDataURL(f)};
+const NOMBRES={auto:'Dibujo',invertido:'Al revés',claro:'Lo blanco',silueta:'Silueta'};
+const aBlob=async u=>URL.createObjectURL(await (await fetch(u)).blob());
+document.querySelectorAll('.esc').forEach(div=>{
+  const k=div.dataset.k,ops=div.querySelector('.ops');
+  div.querySelector('input').onchange=async e=>{
+    const f=e.target.files[0];ops.innerHTML='';escudo[k]=null;if(!f)return;
+    ops.textContent='Pasando el escudo a una tinta…';
+    try{
+      const url=URL.createObjectURL(f);const r=await GradaEscudo.convertir(url);URL.revokeObjectURL(url);
+      ops.textContent='';
+      for(const n of ['auto','invertido','claro','silueta']){
+        const bt=document.createElement('button');bt.type='button';bt.style.backgroundImage='url('+r.opciones[n]+')';
+        bt.innerHTML='<span>'+NOMBRES[n]+'</span>';bt.title=NOMBRES[n];
+        bt.onclick=async()=>{ops.querySelectorAll('button').forEach(x=>x.classList.remove('on'));bt.classList.add('on');escudo[k]=await aBlob(r.opciones[n])};
+        ops.appendChild(bt);
+        if(n===r.recomendada)bt.click();
+      }
+    }catch(err){ops.textContent='No hemos podido leer ese escudo: '+err.message}
+  };
+});
+const pinta=()=>document.documentElement.style.setProperty('--c1',$('c1').value);$('c1').oninput=pinta;pinta();
 
 // Monta la pieza con los datos del formulario dentro del iframe y prepara la animación
 async function monta(){
   if(!BASE)BASE=await cargaTexto('plantilla.html');
   const L=txt($('loc').value)||'LOCAL',V=txt($('vis').value)||'VISITANTE';
   const gl=($('gl').value||'0').replace(/\D/g,'').slice(0,2)||'0',gv=($('gv').value||'0').replace(/\D/g,'').slice(0,2)||'0';
-  let h=BASE.replace(/PRADERA 2 - 1 RIBERA/g,`${L} ${gl} - ${gv} ${V}`).replace(/SOMOS<br>PRADERA/g,'SOMOS<br>'+L);
-  if(escudo)h=h.split('a/cfpradera.png').join(escudo);
+  const T=txt($('tit').value)||'FINAL',G=txt($('gol').value),C=txt($('comp').value)||'LIGA';
+  let h=BASE.replace(/PRADERA 2 - 1 RIBERA/g,`${L} ${gl} - ${gv} ${V}`).replace(/SOMOS<br>PRADERA/g,'SOMOS<br>'+L)
+    .replace(/>FINAL<\/div>/g,'>'+T+'</div>').replace('34′ S. COSTA · 49′ L. IBÁÑEZ · 71′ D. PRIETO',G)
+    .replace('CF PRADERA · LIGA JUVENIL · ',`${L} · ${C} · `)
+    .split('#12a150').join($('c1').value).split('#003016').join($('c2').value);
+  if(escudo.loc)h=h.split('a/cfpradera.png').join(escudo.loc);
+  if(escudo.vis)h=h.split('a/cdribera.png').join(escudo.vis);
   h=h.replace(/<head>/i,'<head><base href="'+new URL('.',location.href).href+'">');
   h=h.replace(/<\/body>/i,'<script src="lib/gsap.min.js"><\/script><script src="lib/snapdom.js"><\/script></body>');
   await new Promise(ok=>{fr.onload=ok;fr.srcdoc=h});
@@ -84,6 +124,9 @@ async function monta(){
   for(const el of d.querySelectorAll('*'))for(const v of [w.getComputedStyle(el).backgroundImage,w.getComputedStyle(el).webkitMaskImage||w.getComputedStyle(el).maskImage])
     for(const m of (v||'').matchAll(/url\("?([^")]+)"?\)/g))urls.add(m[1]);
   await Promise.all([...urls].map(u=>{const i=new w.Image();i.src=u;return i.decode().catch(()=>0)}).concat([...d.images].map(i=>i.decode().catch(()=>0))));
+  // textos largos: se encogen para no salirse de la pieza
+  for(const [sel,max] of [['.tag',980],['.tag2',960]]){const e=d.querySelector(sel);if(!e)continue;
+    for(let i=0;i<30&&e.getBoundingClientRect().width>max;i++){const t=sel==='.tag'?e.querySelector('span'):e;t.style.fontSize=(parseFloat(w.getComputedStyle(t).fontSize)*0.94)+'px'}}
   w.__VAR=1;
   w.eval(await cargaTexto('lib/coreografia.js'));
   if(!w.__grada)throw new Error('La animación no ha arrancado');
