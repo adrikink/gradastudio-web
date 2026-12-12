@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Grada · prueba del generador</title>
+<style>
+:root{color-scheme:dark;--o:#ff4d2e}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 Inter,system-ui,sans-serif;background:#111014;color:#f3f1ec}
+.wrap{max-width:980px;margin:0 auto;padding:24px 18px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px}
+h1{font:400 34px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 6px}
+p.sub{margin:0 0 18px;color:#b3b0ba}
+label{display:block;font-size:13px;color:#b3b0ba;margin:12px 0 4px}
+input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid #2c2b33;background:#1c1b21;color:#f3f1ec;font:inherit}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{margin-top:18px;width:100%;padding:14px;border:0;border-radius:99px;background:var(--o);color:#fff;font:700 17px Inter,system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.barra{height:8px;border-radius:9px;background:#2c2b33;margin-top:14px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--o);transition:width .15s}
+#estado{margin-top:8px;font-size:14px;color:#b3b0ba;min-height:1.4em}
+#log{margin-top:10px;font:12px/1.4 ui-monospace,monospace;color:#8d8a94;white-space:pre-wrap}
+.vista{position:relative;width:100%;aspect-ratio:1080/1920;border-radius:18px;overflow:hidden;background:#000}
+.vista iframe{position:absolute;left:0;top:0;width:1080px;height:1920px;border:0;transform-origin:0 0}
+video{width:100%;border-radius:18px;margin-top:14px;display:none;background:#000}
+a.bajar{display:none;margin-top:10px;text-align:center;color:var(--o);font-weight:700}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div>
+  <h1>Prueba del generador</h1>
+  <p class="sub">El vídeo se hace aquí, en tu navegador. No se envía nada a ningún sitio.</p>
+  <div class="fila">
+   <div><label for="loc">Equipo local</label><input id="loc" value="Pradera" maxlength="14"></div>
+   <div><label for="vis">Equipo visitante</label><input id="vis" value="Ribera" maxlength="14"></div>
+  </div>
+  <div class="fila">
+   <div><label for="gl">Goles local</label><input id="gl" value="2" inputmode="numeric" maxlength="2"></div>
+   <div><label for="gv">Goles visitante</label><input id="gv" value="1" inputmode="numeric" maxlength="2"></div>
+  </div>
+  <label for="esc">Escudo del local (PNG, opcional)</label>
+  <input id="esc" type="file" accept="image/png,image/webp">
+  <button id="ver" type="button">Ver la animación</button>
+  <button id="go" type="button">Crear vídeo</button>
+  <div class="barra"><i id="bar"></i></div>
+  <div id="estado"></div>
+  <video id="vid" controls playsinline></video>
+  <a class="bajar" id="bajar" download="grada-resultado.mp4">Descargar el vídeo</a>
+  <div id="log"></div>
+ </div>
+ <div><div class="vista" id="vista"><iframe id="fr" title="Vista de la pieza"></iframe></div></div>
+</div>
+<script src="lib/mp4-muxer.js"></script>
+<script>
+const W=1080,H=1920,FPS=30,DUR=6.5,N=Math.round(DUR*FPS);
+const $=id=>document.getElementById(id);
+const log=t=>{$('log').textContent+=t+'\n'};
+const estado=t=>{$('estado').textContent=t};
+const fr=$('fr'),vista=$('vista');
+function ajusta(){fr.style.transform='scale('+(vista.clientWidth/W)+')'}
+addEventListener('resize',ajusta);ajusta();
+
+let BASE=null,escudo=null;
+const txt=s=>s.trim().toUpperCase().replace(/[<>&]/g,'');
+async function cargaTexto(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.text()}
+$('esc').onchange=e=>{const f=e.target.files[0];if(!f){escudo=null;return}const r=new FileReader();r.onload=()=>{escudo=r.result};r.readAsDataURL(f)};
+
+// Monta la pieza con los datos del formulario dentro del iframe y prepara la animación
+async function monta(){
+  if(!BASE)BASE=await cargaTexto('plantilla.html');
+  const L=txt($('loc').value)||'LOCAL',V=txt($('vis').value)||'VISITANTE';
+  const gl=($('gl').value||'0').replace(/\D/g,'').slice(0,2)||'0',gv=($('gv').value||'0').replace(/\D/g,'').slice(0,2)||'0';
+  let h=BASE.replace(/PRADERA 2 - 1 RIBERA/g,`${L} ${gl} - ${gv} ${V}`).replace(/SOMOS<br>PRADERA/g,'SOMOS<br>'+L);
+  if(escudo)h=h.split('a/cfpradera.png').join(escudo);
+  h=h.replace(/<head>/i,'<head><base href="'+new URL('.',location.href).href+'">');
+  h=h.replace(/<\/body>/i,'<script src="lib/gsap.min.js"><\/script><script src="lib/snapdom.js"><\/script></body>');
+  await new Promise(ok=>{fr.onload=ok;fr.srcdoc=h});
+  const w=fr.contentWindow,d=fr.contentDocument;
+  await d.fonts.ready;
+  const urls=new Set();
+  for(const el of d.querySelectorAll('*'))for(const v of [w.getComputedStyle(el).backgroundImage,w.getComputedStyle(el).webkitMaskImage||w.getComputedStyle(el).maskImage])
+    for(const m of (v||'').matchAll(/url\("?([^")]+)"?\)/g))urls.add(m[1]);
+  await Promise.all([...urls].map(u=>{const i=new w.Image();i.src=u;return i.decode().catch(()=>0)}).concat([...d.images].map(i=>i.decode().catch(()=>0))));
+  w.__VAR=1;
+  w.eval(await cargaTexto('lib/coreografia.js'));
+  if(!w.__grada)throw new Error('La animación no ha arrancado');
+  return w;
+}
+
+$('ver').onclick=async()=>{try{const w=await monta();w.__grada.tl.play(0)}catch(e){estado('Error: '+e.message)}};
+
+async function codecVideo(){
+  for(const codec of ['avc1.640028','avc1.4d0028','avc1.42003e']){
+    const c={codec,width:W,height:H,bitrate:9e6,framerate:FPS};
+    try{if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch(e){}
+  }
+  return null;
+}
+async function codecAudio(sr,ch){
+  if(!('AudioEncoder' in window))return null;
+  const c={codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:ch,bitrate:160000};
+  try{if((await AudioEncoder.isConfigSupported(c)).supported)return c}catch(e){}
+  return null;
+}
+
+$('go').onclick=async()=>{
+  const b=$('go');b.disabled=true;$('vid').style.display='none';$('bajar').style.display='none';$('log').textContent='';
+  const t0=performance.now();
+  try{
+    if(!('VideoEncoder' in window))throw new Error('Este navegador no puede crear vídeo (no tiene WebCodecs).');
+    estado('Preparando la pieza…');
+    const w=await monta();const tl=w.__grada.tl;tl.pause(0);
+    const vc=await codecVideo();if(!vc)throw new Error('Este navegador no puede codificar H.264.');
+    log(navigator.userAgent);log('vídeo: '+vc.codec);
+    // sonido
+    let audioBuf=null,ac=null;
+    try{
+      const ab=await (await fetch('a/sonido.m4a')).arrayBuffer();
+      const ctx=new (window.AudioContext||window.webkitAudioContext)();
+      audioBuf=await ctx.decodeAudioData(ab);ctx.close&&ctx.close();
+      ac=await codecAudio(audioBuf.sampleRate,audioBuf.numberOfChannels);
+    }catch(e){log('sonido: no se pudo leer ('+e.message+')')}
+    log('sonido: '+(ac?ac.codec+' '+ac.sampleRate+' Hz':'sin sonido (este navegador no codifica AAC)'));
+    const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),
+      video:{codec:'avc',width:W,height:H,frameRate:FPS},
+      ...(ac?{audio:{codec:'aac',sampleRate:ac.sampleRate,numberOfChannels:ac.numberOfChannels}}:{}),
+      fastStart:'in-memory',firstTimestampBehavior:'offset'});
+    let fallo=null;
+    const ve=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>{fallo=e}});
+    ve.configure(vc);
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+    const snap=w.snapdom;
+    const raiz=w.document.documentElement;
+    estado('Creando el vídeo…');
+    let tCap=0;
+    for(let f=0;f<N;f++){
+      if(fallo)throw fallo;
+      tl.seek(f/FPS,false);
+      const a=performance.now();
+      const c=await snap.toCanvas(raiz,{embedFonts:true,width:W,height:H,dpr:1,scale:1,fast:true});
+      tCap+=performance.now()-a;
+      g.clearRect(0,0,W,H);g.drawImage(c,0,0,W,H);
+      const vf=new VideoFrame(cv,{timestamp:Math.round(f*1e6/FPS),duration:Math.round(1e6/FPS)});
+      ve.encode(vf,{keyFrame:f%60===0});vf.close();
+      while(ve.encodeQueueSize>4)await new Promise(r=>setTimeout(r,5));
+      $('bar').style.width=(100*(f+1)/N*0.95)+'%';
+      if(f===0)log('primer fotograma: '+Math.round(performance.now()-a)+' ms');
+    }
+    await ve.flush();ve.close();
+    log('captura media: '+Math.round(tCap/N)+' ms por fotograma');
+    if(ac){
+      estado('Añadiendo el sonido…');
+      const ae=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>{fallo=e}});
+      ae.configure(ac);
+      const sr=audioBuf.sampleRate,chn=audioBuf.numberOfChannels,len=Math.min(audioBuf.length,Math.round(DUR*sr)),PASO=1024;
+      const canales=[...Array(chn)].map((_,i)=>audioBuf.getChannelData(i));
+      for(let i=0;i<len;i+=PASO){
+        const n=Math.min(PASO,len-i);const plano=new Float32Array(n*chn);
+        for(let k=0;k<chn;k++)plano.set(canales[k].subarray(i,i+n),k*n);
+        const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:chn,timestamp:Math.round(i*1e6/sr),data:plano});
+        ae.encode(ad);ad.close();
+      }
+      await ae.flush();ae.close();
+      if(fallo)throw fallo;
+    }
+    muxer.finalize();
+    const blob=new Blob([muxer.target.buffer],{type:'video/mp4'});
+    const url=URL.createObjectURL(blob);
+    $('vid').src=url;$('vid').style.display='block';$('bajar').href=url;$('bajar').style.display='block';
+    $('bar').style.width='100%';
+    const s=((performance.now()-t0)/1000).toFixed(1);
+    estado('Listo en '+s+' s · '+(blob.size/1e6).toFixed(1)+' MB');
+    log('total: '+s+' s');
+    window.__resultado={s:+s,mb:blob.size/1e6,codec:vc.codec,audio:!!ac,ms:Math.round(tCap/N)};
+  }catch(e){estado('Error: '+(e&&e.message||e));log(String(e&&e.stack||e));window.__resultado={error:String(e&&e.message||e)}}
+  b.disabled=false;
+};
+</script>
+</body>
+</html>
