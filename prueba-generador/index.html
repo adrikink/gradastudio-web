@@ -71,6 +71,12 @@ a.bajar{display:none;margin-top:10px;text-align:center;color:var(--o);font-weigh
 <script src="lib/escudo.js"></script>
 <script>
 const W=1080,H=1920,FPS=30,DUR=6.5,N=Math.round(DUR*FPS);
+// en el móvil se hace a 720p: el iPhone cierra la página si se queda sin memoria
+const MOVIL=/movil/.test(location.search)||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+const OW=MOVIL?720:1080,OH=MOVIL?1280:1920;
+const marca=o=>{try{localStorage.setItem('grada_gen',JSON.stringify(Object.assign({t:Date.now()},o)))}catch(e){}};
+addEventListener('DOMContentLoaded',()=>{try{const u=JSON.parse(localStorage.getItem('grada_gen')||'null');
+  if(u&&!u.fin){document.getElementById('estado').textContent='La última vez la página se cerró en: '+u.paso+(u.f!=null?' (foto '+u.f+' de '+N+')':'')+'. Haz una captura de esto y mándala.';}}catch(e){}});
 const $=id=>document.getElementById(id);
 const log=t=>{$('log').textContent+=t+'\n'};
 const estado=t=>{$('estado').textContent=t};
@@ -136,8 +142,8 @@ async function monta(){
 $('ver').onclick=async()=>{try{const w=await monta();w.__grada.tl.play(0)}catch(e){estado('Error: '+e.message)}};
 
 async function codecVideo(){
-  for(const codec of ['avc1.640028','avc1.4d0028','avc1.42003e']){
-    const c={codec,width:W,height:H,bitrate:9e6,framerate:FPS};
+  for(const codec of (MOVIL?['avc1.64001f','avc1.4d001f','avc1.42001f','avc1.640028','avc1.42e01f']:['avc1.640028','avc1.4d0028','avc1.42003e'])){
+    const c={codec,width:OW,height:OH,bitrate:MOVIL?6e6:9e6,framerate:FPS};
     try{if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch(e){}
   }
   return null;
@@ -154,10 +160,10 @@ $('go').onclick=async()=>{
   const t0=performance.now();
   try{
     if(!('VideoEncoder' in window))throw new Error('Este navegador no puede crear vídeo (no tiene WebCodecs).');
-    estado('Preparando la pieza…');
+    marca({paso:'preparando'});estado('Preparando la pieza…');
     const w=await monta();const tl=w.__grada.tl;tl.pause(0);
     const vc=await codecVideo();if(!vc)throw new Error('Este navegador no puede codificar H.264.');
-    log(navigator.userAgent);log('vídeo: '+vc.codec);
+    log(navigator.userAgent);log('vídeo: '+vc.codec+' '+OW+'x'+OH);
     // sonido
     let audioBuf=null,ac=null;
     try{
@@ -168,34 +174,34 @@ $('go').onclick=async()=>{
     }catch(e){log('sonido: no se pudo leer ('+e.message+')')}
     log('sonido: '+(ac?ac.codec+' '+ac.sampleRate+' Hz':'sin sonido (este navegador no codifica AAC)'));
     const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),
-      video:{codec:'avc',width:W,height:H,frameRate:FPS},
+      video:{codec:'avc',width:OW,height:OH,frameRate:FPS},
       ...(ac?{audio:{codec:'aac',sampleRate:ac.sampleRate,numberOfChannels:ac.numberOfChannels}}:{}),
       fastStart:'in-memory',firstTimestampBehavior:'offset'});
     let fallo=null;
     const ve=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>{fallo=e}});
     ve.configure(vc);
-    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+    const cv=document.createElement('canvas');cv.width=OW;cv.height=OH;const g=cv.getContext('2d');
     const snap=w.snapdom;
     const raiz=w.document.documentElement;
-    estado('Creando el vídeo…');
+    marca({paso:'creando el vídeo',f:0});estado('Creando el vídeo…');fr.style.visibility='hidden';
     let tCap=0;
     for(let f=0;f<N;f++){
       if(fallo)throw fallo;
       tl.seek(f/FPS,false);
       const a=performance.now();
-      const c=await snap.toCanvas(raiz,{embedFonts:true,width:W,height:H,dpr:1,scale:1,fast:true});
+      const c=await snap.toCanvas(raiz,{embedFonts:true,width:W,height:H,dpr:1,scale:OW/W,fast:true});
       tCap+=performance.now()-a;
-      g.clearRect(0,0,W,H);g.drawImage(c,0,0,W,H);
+      g.clearRect(0,0,OW,OH);g.drawImage(c,0,0,OW,OH);c.width=0;c.height=0;
       const vf=new VideoFrame(cv,{timestamp:Math.round(f*1e6/FPS),duration:Math.round(1e6/FPS)});
       ve.encode(vf,{keyFrame:f%60===0});vf.close();
       while(ve.encodeQueueSize>4)await new Promise(r=>setTimeout(r,5));
-      $('bar').style.width=(100*(f+1)/N*0.95)+'%';
+      $('bar').style.width=(100*(f+1)/N*0.95)+'%';if(f%10===0)marca({paso:'creando el vídeo',f});
       if(f===0)log('primer fotograma: '+Math.round(performance.now()-a)+' ms');
     }
     await ve.flush();ve.close();
     log('captura media: '+Math.round(tCap/N)+' ms por fotograma');
     if(ac){
-      estado('Añadiendo el sonido…');
+      marca({paso:'añadiendo el sonido'});estado('Añadiendo el sonido…');
       const ae=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>{fallo=e}});
       ae.configure(ac);
       const sr=audioBuf.sampleRate,chn=audioBuf.numberOfChannels,len=Math.min(audioBuf.length,Math.round(DUR*sr)),PASO=1024;
@@ -209,7 +215,7 @@ $('go').onclick=async()=>{
       await ae.flush();ae.close();
       if(fallo)throw fallo;
     }
-    muxer.finalize();
+    marca({paso:'guardando el vídeo'});muxer.finalize();
     const blob=new Blob([muxer.target.buffer],{type:'video/mp4'});
     const url=URL.createObjectURL(blob);
     $('vid').src=url;$('vid').style.display='block';$('bajar').href=url;$('bajar').style.display='block';
@@ -217,9 +223,9 @@ $('go').onclick=async()=>{
     const s=((performance.now()-t0)/1000).toFixed(1);
     estado('Listo en '+s+' s · '+(blob.size/1e6).toFixed(1)+' MB');
     log('total: '+s+' s');
-    window.__resultado={s:+s,mb:blob.size/1e6,codec:vc.codec,audio:!!ac,ms:Math.round(tCap/N)};
-  }catch(e){estado('Error: '+(e&&e.message||e));log(String(e&&e.stack||e));window.__resultado={error:String(e&&e.message||e)}}
-  b.disabled=false;
+    marca({paso:'listo',fin:1});window.__resultado={s:+s,mb:blob.size/1e6,codec:vc.codec,audio:!!ac,ms:Math.round(tCap/N)};
+  }catch(e){marca({paso:'error: '+(e&&e.message||e),fin:1});estado('Error: '+(e&&e.message||e));log(String(e&&e.stack||e));window.__resultado={error:String(e&&e.message||e)}}
+  fr.style.visibility='';b.disabled=false;
 };
 </script>
 </body>
