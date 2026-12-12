@@ -23,42 +23,88 @@
     let transp = 0;
     for (let i = 0; i < N; i++) if (d[i * 4 + 3] < 250) transp++;
     if (transp > N * 0.01) return { d, w, h };
-    // color del fondo = mediana del borde
+    const col = p => [d[p * 4], d[p * 4 + 1], d[p * 4 + 2]];
+    const dif = (p, q) => Math.hypot(d[p * 4] - d[q * 4], d[p * 4 + 1] - d[q * 4 + 1], d[p * 4 + 2] - d[q * 4 + 2]);
+    const fuera = new Uint8Array(N), cola = new Int32Array(N);
+    const vecinos = (p) => { const x = p % w, y = (p / w) | 0; return [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]; };
+    // relleno «a pasitos»: avanza mientras cada vecino se parece al anterior (aguanta degradados, nubes, jpg)
+    // y no se aleja demasiado del color de las semillas
+    function rellenar(semillas, PASO, LEJOS, permitido) {
+      const ref = [0, 1, 2].map(k => { const v = semillas.map(p => d[p * 4 + k]).sort((a, b) => a - b); return v[v.length >> 1]; });
+      const lejos = p => Math.hypot(d[p * 4] - ref[0], d[p * 4 + 1] - ref[1], d[p * 4 + 2] - ref[2]);
+      let a = 0, b = 0, n = 0;
+      for (const p of semillas) if (!fuera[p] && (!permitido || permitido[p]) && lejos(p) < LEJOS) { fuera[p] = 1; cola[b++] = p; n++; }
+      while (a < b) {
+        const p = cola[a++];
+        for (const q of vecinos(p)) if (q >= 0 && !fuera[q] && (!permitido || permitido[q]) && dif(p, q) < PASO && lejos(q) < LEJOS) { fuera[q] = 1; cola[b++] = q; n++; }
+      }
+      return n;
+    }
+    // piezas que quedan dentro (etiquetas) → la mayor
+    function piezas() {
+      const lab = new Int32Array(N).fill(-1), tam = [];
+      for (let p0 = 0; p0 < N; p0++) {
+        if (fuera[p0] || lab[p0] >= 0) continue;
+        const id2 = tam.length; let n = 0, a = 0, b = 0; cola[b++] = p0; lab[p0] = id2;
+        while (a < b) { const p = cola[a++]; n++; for (const q of vecinos(p)) if (q >= 0 && !fuera[q] && lab[q] < 0) { lab[q] = id2; cola[b++] = q; } }
+        tam.push(n);
+      }
+      return { lab, tam };
+    }
+    function limpiarSueltas(min) {
+      const { lab, tam } = piezas(), mx = Math.max(0, ...tam);
+      for (let p = 0; p < N; p++) if (!fuera[p] && tam[lab[p]] < min * mx) fuera[p] = 1;
+    }
+    // 1) fondo que toca el borde de la imagen
     const borde = [];
     for (let x = 0; x < w; x++) borde.push(x, (h - 1) * w + x);
-    for (let y = 0; y < h; y++) borde.push(y * w, y * w + w - 1);
-    const med = [0, 1, 2].map(k => { const v = borde.map(p => d[p * 4 + k]).sort((a, b) => a - b); return v[v.length >> 1]; });
-    const dist = p => Math.hypot(d[p * 4] - med[0], d[p * 4 + 1] - med[1], d[p * 4 + 2] - med[2]);
-    const TOL = 52;
-    const fuera = new Uint8Array(N), cola = new Int32Array(N);
-    let a = 0, b = 0;
-    for (const p of borde) if (!fuera[p] && dist(p) < TOL) { fuera[p] = 1; cola[b++] = p; }
-    while (a < b) {
-      const p = cola[a++], x = p % w, y = (p / w) | 0;
-      const vec = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
-      for (const q of vec) if (q >= 0 && !fuera[q] && dist(q) < TOL) { fuera[q] = 1; cola[b++] = q; }
+    for (let y = 1; y < h - 1; y++) borde.push(y * w, y * w + w - 1);
+    rellenar(borde, 18, 120);
+    limpiarSueltas(0.04);
+    // 2) foto de perfil: si lo que queda es un círculo (o un círculo cortado por el borde), su fondo también se quita
+    const dentro = new Uint8Array(N); let area = 0;
+    for (let p = 0; p < N; p++) if (!fuera[p]) { dentro[p] = 1; area++; }
+    const pts = [];
+    for (let p = 0; p < N; p++) {
+      if (!dentro[p]) continue; const x = p % w, y = (p / w) | 0;
+      if (x < 2 || y < 2 || x > w - 3 || y > h - 3) continue;
+      if (vecinos(p).some(q => q >= 0 && !dentro[q])) pts.push([x, y]);
     }
-    // piezas sueltas pequeñas (restos de marco, ruido) también fuera
-    const lab = new Int32Array(N).fill(-1), tam = [];
-    for (let p0 = 0; p0 < N; p0++) {
-      if (fuera[p0] || lab[p0] >= 0) continue;
-      const id2 = tam.length; let n = 0; a = 0; b = 0; cola[b++] = p0; lab[p0] = id2;
-      while (a < b) {
-        const p = cola[a++], x = p % w, y = (p / w) | 0; n++;
-        const vec = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
-        for (const q of vec) if (q >= 0 && !fuera[q] && lab[q] < 0) { lab[q] = id2; cola[b++] = q; }
+    let circulo = null;
+    if (pts.length > 60) {
+      // ajuste de círculo por mínimos cuadrados (Kåsa)
+      let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, sz = 0, sxz = 0, syz = 0; const n = pts.length;
+      for (const [x, y] of pts) { const z = x * x + y * y; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; sz += z; sxz += x * z; syz += y * z; }
+      const A = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]], B = [-sxz, -syz, -sz];
+      const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+      const D0 = det(A);
+      if (Math.abs(D0) > 1e-9) {
+        const sol = [0, 1, 2].map(k => det(A.map((fila, i) => fila.map((v, j) => j === k ? B[i] : v))) / D0);
+        const cx = -sol[0] / 2, cy = -sol[1] / 2, r = Math.sqrt(cx * cx + cy * cy - sol[2]);
+        if (r > 20) {
+          let err = 0; for (const [x, y] of pts) err += Math.abs(Math.hypot(x - cx, y - cy) - r);
+          err /= n * r;
+          if (err < 0.03) circulo = { cx, cy, r };
+        }
       }
-      tam.push(n);
     }
-    const mx = Math.max(0, ...tam);
-    for (let p = 0; p < N; p++) if (!fuera[p] && tam[lab[p]] < 0.04 * mx) fuera[p] = 1;
-    // borde suave: lo que toca el fondo y se parece a él queda semitransparente
+    if (circulo) {
+      const { cx, cy, r } = circulo, aro = [];
+      for (let p = 0; p < N; p++) { if (!dentro[p]) continue; const dd = Math.hypot(p % w - cx, ((p / w) | 0) - cy); if (dd > r - 7 && dd < r - 2) aro.push(p); }
+      const copia = fuera.slice();
+      const n2 = rellenar(aro, 16, 130, dentro);
+      // solo si de verdad era un fondo grande alrededor del escudo (no el aro fino de un escudo redondo)
+      if (n2 < 0.2 * area || area - n2 < 0.08 * area) fuera.set(copia);
+      else limpiarSueltas(0.04);
+    }
+    const ref0 = (() => { const v = borde.map(p => col(p)); return [0, 1, 2].map(k => v.map(c => c[k]).sort((a, b) => a - b)[v.length >> 1]); })();
+    // borde suave: los píxeles que tocan el fondo quedan medio transparentes según cuánto se parecen a él
     for (let p = 0; p < N; p++) {
       if (fuera[p]) { d[p * 4 + 3] = 0; continue; }
-      const x = p % w, y = (p / w) | 0;
-      const toca = (x > 0 && fuera[p - 1]) || (x < w - 1 && fuera[p + 1]) || (y > 0 && fuera[p - w]) || (y < h - 1 && fuera[p + w]);
-      if (toca) d[p * 4 + 3] = Math.max(0, Math.min(255, Math.round((dist(p) - TOL * 0.5) / (TOL * 1.5) * 255)));
+      const vs = vecinos(p).filter(q => q >= 0 && fuera[q]);
+      if (vs.length) { const m = Math.min(...vs.map(q => dif(p, q))); d[p * 4 + 3] = Math.max(0, Math.min(255, Math.round((m - 8) / 40 * 255))); }
     }
+    void ref0;
     return { d, w, h };
   }
 
@@ -158,13 +204,14 @@
     const { d, w, h } = base, N = w * h;
     const oa = new Uint8Array(N); for (let p = 0; p < N; p++) oa[p] = d[p * 4 + 3];
     const R = regiones(base), asg = elegir(R, w, h);
-    const auto = new Float32Array(N), inv = new Float32Array(N), sil = new Float32Array(N), cla = new Float32Array(N);
+    const auto = new Float32Array(N), inv = new Float32Array(N), sil = new Float32Array(N), cla = new Float32Array(N), neg = new Float32Array(N);
     for (let p = 0; p < N; p++) {
       if (!R.dentro[p]) continue;
       const t = asg[R.L[p] + 1] ? 1 : 0;
       auto[p] = t; inv[p] = 1 - t; sil[p] = 1;
       const lum = 0.3 * d[p * 4] + 0.59 * d[p * 4 + 1] + 0.11 * d[p * 4 + 2];
       cla[p] = Math.max(0, Math.min(1, (lum - 120) / 110));
+      neg[p] = Math.max(0, Math.min(1, (lum - 62) / 14));
     }
     // la opción «invertido» lleva el contorno de la silueta para que no se pierda la forma del escudo
     const aro = 5;
@@ -172,21 +219,23 @@
       const p = y * w + x; if (!R.dentro[p]) continue;
       let borde = false;
       for (let dy = -aro; dy <= aro && !borde; dy += aro) for (let dx = -aro; dx <= aro && !borde; dx += aro) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h || !R.dentro[yy * w + xx]) borde = true; }
-      if (borde) { inv[p] = 1; cla[p] = 1; }
+      if (borde) { inv[p] = 1; cla[p] = 1; neg[p] = 1; }
     }
     // la que mejor se lee: muchas fronteras visibles y ni casi todo tinta ni casi nada
     const nota = (m) => {
-      let fr = 0, tinta = 0, area = 0;
+      let fr = 0, tinta = 0, area = 0, medio = 0;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const p = y * w + x; if (!R.dentro[p]) continue; area++; const v = m[p] > 0.5; if (v) tinta++;
+        const p = y * w + x; if (!R.dentro[p]) continue; area++; const v = m[p] > 0.5; if (v) tinta++; if (m[p] > 0.15 && m[p] < 0.85) medio++;
         if (x < w - 1 && R.dentro[p + 1] && (m[p + 1] > 0.5) !== v) fr++;
         if (y < h - 1 && R.dentro[p + w] && (m[p + w] > 0.5) !== v) fr++;
       }
       const f = tinta / Math.max(1, area), grosor = Math.min(tinta, area - tinta) / Math.max(1, fr);
       // trazos muy finos (líneas de 1-2 px) se pierden en pequeño: penalizan
-      return fr * (1 - 1.2 * Math.abs(f - 0.5)) * Math.min(1, grosor / 6);
+      return fr * (1 - 1.2 * Math.abs(f - 0.5)) * Math.min(1, grosor / 6) * Math.max(0, 1 - 3 * medio / Math.max(1, area));
     };
-    const notas = { auto: nota(auto), invertido: nota(inv), claro: nota(cla) };
+    let oscuro = 0, tot = 0; for (let p = 0; p < N; p++) if (R.dentro[p]) { tot++; if (0.3 * d[p * 4] + 0.59 * d[p * 4 + 1] + 0.11 * d[p * 4 + 2] < 50) oscuro++; }
+    // escudos con trazos negros (balón, contorno): «sin lo negro» suele ser la que mejor se ve
+    const notas = { auto: nota(auto), invertido: nota(inv), claro: nota(cla), negativo: nota(neg) * (oscuro / Math.max(1, tot) > 0.08 ? 1.15 : 1) };
     const recomendada = Object.keys(notas).sort((x, y) => notas[y] - notas[x])[0];
     return {
       w, h, recomendada, notas,
@@ -194,6 +243,7 @@
         auto: aPng(auto, w, h, '#ffffff', oa),
         invertido: aPng(inv, w, h, '#ffffff', oa),
         claro: aPng(cla, w, h, '#ffffff', oa),
+        negativo: aPng(neg, w, h, '#ffffff', oa),
         silueta: aPng(sil, w, h, '#ffffff', oa),
       },
     };
