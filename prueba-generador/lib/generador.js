@@ -41,8 +41,10 @@
   const FPS = 30;
   G.movil = /movil/.test(location.search) || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
   const U = (p) => new URL(p, G.base).href;
-  const json = async (p) => { const r = await fetch(U(p)); if (!r.ok) throw new Error('No se pudo cargar ' + p + ' (' + r.status + ')'); return r.json(); };
-  const texto = async (p) => { const r = await fetch(U(p)); if (!r.ok) throw new Error('No se pudo cargar ' + p); return r.text(); };
+  // GitHub Pages a veces contesta 503 un momento si hay mucha gente: se reintenta con espera
+  const traer = async (u, n = 4) => { let e; for (let i = 0; i < n; i++) { try { const r = await fetch(u); if (r.ok) return r; e = new Error(u + ' (' + r.status + ')'); } catch (x) { e = x; } await new Promise((ok) => setTimeout(ok, 400 * (i + 1) * (i + 1))); } throw e; };
+  const json = async (p) => { const r = await traer(U(p)); if (!r.ok) throw new Error('No se pudo cargar ' + p + ' (' + r.status + ')'); return r.json(); };
+  const texto = async (p) => { const r = await traer(U(p)); if (!r.ok) throw new Error('No se pudo cargar ' + p); return r.text(); };
 
   // ── manifiesto y piezas ──
   let MANI = null; const PZ = {};
@@ -193,7 +195,7 @@
   const aData = (u, nombre) => {
     const k = u + '|' + (nombre || '');
     if (!CACHE.has(k)) CACHE.set(k, (async () => {
-      const b = await (await fetch(u)).blob();
+      const b = await (await traer(u)).blob();
       const d = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); });
       // el nombre del archivo va dentro del dataURL: la coreografía reconoce al jugador (cut_), escudos y grano por el nombre
       return nombre ? d.replace(/^data:([^;,]+)/, (m, t) => 'data:' + t + ';n=' + nombre.replace(/[^\w.-]/g, '_')) : d;
@@ -578,7 +580,7 @@
   const GRITO = ['3022', '610', '2110'], OVACION = ['462', '610', '3022'], CANTICO = ['438', '2110'];
   let INICIOS = null; const AUD = new Map();
   async function audio(ctx, nombre) {
-    if (!AUD.has(nombre)) AUD.set(nombre, fetch(U('s/' + nombre + '.m4a')).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, ko) => ctx.decodeAudioData(ab, ok, ko))));
+    if (!AUD.has(nombre)) AUD.set(nombre, traer(U('s/' + nombre + '.m4a')).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, ko) => ctx.decodeAudioData(ab, ok, ko))));
     return AUD.get(nombre);
   }
   G.sonido = async (pz, eventos, dur) => {
