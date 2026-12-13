@@ -32,6 +32,15 @@
  *      del usuario, las palabras del diseño se quedan y los escudos que falten no se pintan. Para dejar vacía una fila
  *      de una lista (goleador, jugador): pon '' en sus campos. enCasa:false = jugamos fuera (el rival va primero).
  *      Opción {conEjemplo:true} en montar/crearVideo: lo que falte sale del ejemplo (para enseñar la pieza tal cual).
+ *
+ *  FOTO (13/12/2026). Si la pieza tiene fotos de persona, Grada.campos añade al final {id:'foto', tipo:'foto',
+ *      clase:'dato', ejemplo (url), fotoTipo:'jugador'|'equipo', n (huecos)}. En datos:
+ *      foto: dataURL/url de la foto del usuario · fotoModo: 'recorte'|'cuadro'|'ninguna' · fotoTipo: 'jugador'|'equipo'
+ *      fotoRecorte: PNG ya recortado (si no, el motor recorta solo) · escudo: si no hay foto y queda hueco grande,
+ *      el escudo del club va en su sitio. Sin foto: con conEjemplo sale la del ejemplo; si no, «Sin foto» (se
+ *      esconden la foto, sus marcos y sombras). w.__fotos / crearVideo().fotos = {modo, huecos, principal, aviso?}.
+ *  Grada.foto() → Promise<GradaFoto> (lib/fotos.js, se carga solo al usarla: recortar, cuadro, comprimir).
+ *  Grada.esPersona(nombre) / Grada.fotosDe(pieza): qué imágenes de la pieza son fotos de persona.
  */
 (function () {
   'use strict';
@@ -59,7 +68,20 @@
       const k = m[1]; if (hay.has(k)) continue; hay.add(k);
       cs.unshift({ id: k, etiqueta: ETQ[k] || k, tipo: 'texto', clase: 'dato', ejemplo: (pz.ejemplo && pz.ejemplo[k]) || (c.deriva === '{' + k + '}' ? c.ejemplo : ''), grupo: c.grupo });
     }
+    // foto de persona (jugador o equipo): un campo más, al final
+    const fs = G.fotosDe(pz);
+    if (fs.length) cs.push({ id: 'foto', etiqueta: 'Foto', tipo: 'foto', clase: 'dato', grupo: 'Foto', ejemplo: U('r/' + fs[0].nombre), fotoTipo: fs[0].grupo ? 'equipo' : 'jugador', n: fs.length });
     return cs;
+  };
+  // fotos de personas que lleva la plantilla (recortes cut_/kits_, fotos ia_/comp_ con fondo, y sus versiones en papel,
+  // ilustradas o en color selectivo). Los fondos de estadio, grada, pabellón, papel o corcho NO cuentan (son diseño).
+  const PERSONA = /^fotos_(?:cut_|kits_[a-z0-9]+_cut_|ia_|comp_|tex_cut_|tex_m_tiro|tex_[a-z0-9_]+_papel_\d)/;
+  const GRUPO = /grupo|quinteto|trio|_dos[._]|duelo|banquillo/;
+  G.esPersona = (nombre) => PERSONA.test(nombre || '');
+  G.fotosDe = (pz) => {
+    const n = new Map();
+    for (const h of [pz.html, pz.fuera && pz.fuera.html]) for (const m of String(h || '').matchAll(/r\/(fotos_[^"')\s&]+)/g)) if (PERSONA.test(m[1])) n.set(m[1], (n.get(m[1]) || 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1]).map(([nombre, veces]) => ({ nombre, veces, grupo: GRUPO.test(nombre) }));
   };
 
   // ── escudos a una tinta ──
@@ -143,6 +165,8 @@
   //  Con {conEjemplo:true} lo que falte sale del club de ejemplo (para enseñar la pieza tal cual).
   const VACIO = '\u2063';   
   const LLENO = '\u2064';   // marca de hueco con valor (solo en texto visible): se quita al montar
+  const CTX = '\u2062';     // va detrás de LLENO si el valor es solo contexto (rival, club): no «salva» una tarjeta sin datos
+  const ES_CTX = /(^|\.)(rival|rival_corto|club|corto|siglas)$/;
    // marca de hueco vacío: se limpia al montar (separadores sueltos, filas vacías)
   const TRANSPARENTE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
   const dado = (datos, f) => datos && datos[f] != null && datos[f] !== undefined;
@@ -216,7 +240,7 @@
       else if (h.t === 'd') { const d = new Date(v + 'T12:00:00Z'); out = isNaN(d) ? '' : h.m.map((t) => typeof t === 'string' ? t : esc(caso(compFecha(d, t[0]), t[1]))).join(''); }
       else if (h.t === 'c') return h.k ? tono(h, /^#[0-9a-f]{6}$/i.test(v) ? v : pz.ejemplo[h.f], pz.ejemplo[h.f]) : /^#[0-9a-f]{6}$/i.test(v) ? v : pz.ejemplo[h.f];
       else return v || TRANSPARENTE; // escudo
-      return out === '' ? VACIO : (enTexto(off, all) ? LLENO + out : out);
+      return out === '' ? VACIO : (enTexto(off, all) ? LLENO + (ES_CTX.test(h.f) ? CTX : '') + out : out);
     });
   }
   G._rellena = rellena;
@@ -457,8 +481,8 @@
     }
     etiquetasSinDato(w, conV, conTexto);
     // y ninguna marca dentro de atributos
-    for (const e of d.querySelectorAll('*')) for (const at of [...e.attributes]) if (at.value.includes(VACIO) || at.value.includes(LLENO)) e.setAttribute(at.name, at.value.replace(/[\u2063\u2064]/g, ''));
-    for (const t of nodos) if (/[\u2063\u2064]/.test(t.textContent)) t.textContent = t.textContent.replace(/[\u2063\u2064]/g, '');
+    for (const e of d.querySelectorAll('*')) for (const at of [...e.attributes]) if (at.value.includes(VACIO) || at.value.includes(LLENO)) e.setAttribute(at.name, at.value.replace(/[\u2062-\u2064]/g, ''));
+    for (const t of nodos) if (/[\u2062-\u2064]/.test(t.textContent)) t.textContent = t.textContent.replace(/[\u2062-\u2064]/g, '');
   }
   // Regla general: si el valor de una fila etiqueta+valor queda vacío, se esconde la fila entera (etiqueta, separador
   // y valor); si una lista o caja se queda sin nada visible, se esconde el bloque (rayas y fondos incluidos).
@@ -495,17 +519,53 @@
       const Cp = cands.find((x) => x !== C && !x.contains(C) && !C.contains(x) && x.children.length === n && n >= 1 && soloEtiquetas(x) && letras(x.textContent));
       if (Cp) { for (const e of [Cp.children[i], V]) if (!oculto(e)) { esconde(e); escondidos.push(e); } }
     }
+    // tarjeta de una lista (otra hermana igual, con el mismo contexto: «DATO vs RIBERA» ×3)
+    const repetida = (e) => {
+      const P = e.parentElement; if (!P) return false;
+      const ctxs = (x) => (x.textContent.match(/\u2064\u2062[^\u2062-\u2064<]*/g) || []).join('|');
+      const mio = ctxs(e);
+      return [...P.children].some((x) => x !== e && x.tagName === e.tagName && x.className === e.className && ctxs(x) === mio);
+    };
     for (const t of conV) {
       if (!t.parentElement) continue;
       let cand = null;
       for (let e = t.parentElement, k = 0; e && e !== d.body && k < 4; e = e.parentElement, k++) {
         const ts = textos(e), s = ts.map((x) => x.textContent).join(' ');
-        if (s.includes(LLENO)) break;                               // aquí ya hay un dato: no se toca
+        // aquí ya hay un dato: no se toca. Si el único dato es contexto («vs RIBERA») y la tarjeta tiene 2+ huecos
+        // vacíos (cifra y texto de una estadística), la tarjeta no tiene nada que contar: se esconde entera
+        const llenos = (s.match(/\u2064/g) || []).length, ctx = (s.match(/\u2064\u2062/g) || []).length;
+        if (llenos && llenos > ctx) break;
         if (oculto(e.parentElement) && e.parentElement !== d.body) break;
         if (letras(s) > 40 || area(e) > 0.25 || letraMax(ts) > 90) break;
+        if (llenos) { if (w.__momento && w.__momento !== 'orig' && conV.filter((x) => e.contains(x)).length >= 2 && repetida(e)) { cand = e; (w.__ctxEscondidos = w.__ctxEscondidos || []).push(s.replace(/[\u2062-\u2064]/g, '').slice(0, 60)); } continue; }
         cand = e;
       }
       if (cand && !(letras(textos(cand).map((x) => x.textContent).join('')) === 0 && imagen(cand))) { esconde(cand); escondidos.push(cand); }
+    }
+    // la etiqueta de una cifra vacía en su propio elemento al lado («{dorsal}» + «DORSAL»): fuera
+    const UNIDAD = /^(DORSAL|GOLES?|MIN(UTO)?S?|PTS|PUNTOS|JORNADA|ASIST\.?|ASISTENCIAS|PARTIDOS|EDAD|POSICI[ÓO]N|N\.?º)$/i;
+    for (const t of conV) {
+      const V = t.parentElement;
+      if (!V || letras(V.textContent)) continue;
+      for (const sib of [V.previousElementSibling, V.nextElementSibling]) {
+        if (sib && !oculto(sib) && !/[\u2063\u2064]/.test(sib.textContent) && UNIDAD.test(sib.textContent.trim())) { esconde(sib); escondidos.push(sib); }
+      }
+    }
+    // un icono pequeño que acompañaba a un texto vacío («👁 {competición}»): sin su texto, fuera (icono incluido)
+    const iconoSolo = (e) => {
+      const ims = [...e.querySelectorAll('svg,img,canvas')].filter((x) => !oculto(x));
+      if (!ims.length) return false;
+      if ([e, ...e.querySelectorAll('*')].some((x) => { const v = w.getComputedStyle(x).backgroundImage; return v && /url\(/.test(v) && !v.includes(TRANSPARENTE.slice(22, 80)); })) return false;
+      return ims.every((x) => { const r = x.getBoundingClientRect(); return r.width <= 80 && r.height <= 80; });
+    };
+    for (const t of conV) {
+      if (!t.parentElement || oculto(t.parentElement)) continue;
+      let cand = null;
+      for (let e = t.parentElement, k = 0; e && e !== d.body && k < 3; e = e.parentElement, k++) {
+        if (letras(textos(e).map((x) => x.textContent).join('')) || area(e) > 0.05) break;
+        if (iconoSolo(e)) cand = e;
+      }
+      if (cand) { esconde(cand); escondidos.push(cand); (w.__iconosEscondidos = w.__iconosEscondidos || []).push(cand.tagName); }
     }
     // bloques que se quedan sin nada visible (la raya de una lista sin filas)
     for (const e0 of escondidos.concat(w.__escondidos || [])) {
@@ -527,6 +587,311 @@
     }
     w.__etiquetasSinDato = [...new Set(sueltas)];
   }
+  // ── FOTO del usuario ──
+  // datos.foto (dataURL/URL de la foto tal cual), datos.fotoRecorte (PNG sin fondo, opcional: si falta se hace aquí),
+  // datos.fotoModo 'recorte'|'cuadro'|'ninguna', datos.fotoTipo 'jugador'|'equipo'.
+  // Sin foto: en la vista previa con conEjemplo se queda la del ejemplo; en el vídeo real, «Sin foto».
+  // Cada hueco de foto de la pieza se mide en el navegador (dónde se pinta la persona del ejemplo) y:
+  //  · la persona principal (la que más se ve) se cambia por la foto del usuario, encajada donde estaba la del ejemplo
+  //    (recorte: contenida y apoyada abajo; cuadro: foto con marco fino e inclinada; huecos de foto con fondo: la foto
+  //    rellena el hueco como el ejemplo, o contenida sobre la misma foto difuminada si su forma no encaja)
+  //  · las demás personas y, en «Sin foto», todas, se esconden con sus marcos (cajas sin texto que solo las enmarcaban).
+  const listaCSS = (s) => { const o = []; let p = 0, c = ''; for (const ch of String(s || '')) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && !p) { o.push(c.trim()); c = ''; } else c += ch; } if (c.trim()) o.push(c.trim()); return o; };
+  const ciclo = (l, n) => { const o = []; for (let i = 0; i < n; i++) o.push(l.length ? l[i % l.length] : ''); return o; };
+  const nombreUrl = (u) => (String(u).match(/;n=([^;,"')]+)/) || [])[1] || (String(u).match(/(fotos_[^"')\/;,?]+)/) || [])[1] || '';
+  const urlDe = (s) => (String(s).match(/^url\(\s*["']?([\s\S]*?)["']?\s*\)$/) || [])[1] || '';
+  let FOTOS_JS = null;
+  const cargaFotos = () => window.GradaFoto ? Promise.resolve(window.GradaFoto) : (FOTOS_JS = FOTOS_JS || new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = U('lib/fotos.js'); s.onload = () => ok(window.GradaFoto); s.onerror = () => { FOTOS_JS = null; ko(new Error('No se pudo cargar lib/fotos.js')); };
+    document.head.appendChild(s);
+  }));
+  G.foto = cargaFotos;
+  const ALFAS = new Map();
+  // caja de lo que no es transparente en una imagen (en píxeles de la imagen) y si es opaca (foto con fondo)
+  function alfaDe(url) {
+    if (!ALFAS.has(url)) ALFAS.set(url, (async () => {
+      const im = await imagen(url), nw = im.naturalWidth, nh = im.naturalHeight, k = Math.min(1, 220 / Math.max(nw, nh));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(nw * k)); c.height = Math.max(1, Math.round(nh * k));
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1, opacos = 0;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const a = d[(y * c.width + x) * 4 + 3]; if (a > 250) opacos++; if (a > 28) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+      const opaca = opacos > c.width * c.height * 0.97;
+      if (x1 < 0) return { nw, nh, opaca, x0: 0, y0: 0, x1: nw, y1: nh };
+      return { nw, nh, opaca, x0: x0 / k, y0: y0 / k, x1: (x1 + 1) / k, y1: (y1 + 1) / k };
+    })().catch(() => null));
+    return ALFAS.get(url);
+  }
+  // posición CSS («50% 100%», «12px 30%», «calc(50% + 10px) 0px») dentro de un hueco libre de (libreX, libreY)
+  function posCSS(v, lx, ly) {
+    const t = listaCSS(String(v || '50% 50%').replace(/\s+(?![^(]*\))/g, ',')).slice(0, 2);
+    const uno = (s, libre) => { let px = 0; for (const m of String(s).matchAll(/(-?[\d.]+)(px|%)/g)) px += m[2] === '%' ? libre * parseFloat(m[1]) / 100 : parseFloat(m[1]); if (/^(left|top)$/.test(s)) px = 0; if (/^(right|bottom)$/.test(s)) px = libre; if (s === 'center') px = libre / 2; return px; };
+    return [uno(t[0] || '50%', lx), uno(t[1] || t[0] || '50%', ly)];
+  }
+  // dónde se pinta la imagen (coordenadas locales del elemento, sin transformaciones; 0,0 = esquina del borde)
+  function dibujoDe(w, el, capa, nw, nh) {
+    const cs = w.getComputedStyle(el), n = (p) => parseFloat(cs[p]) || 0;
+    const W0 = el.offsetWidth || el.getBoundingClientRect().width, H0 = el.offsetHeight || el.getBoundingClientRect().height;
+    const b = { l: n('borderLeftWidth'), t: n('borderTopWidth'), r: n('borderRightWidth'), b: n('borderBottomWidth') }, p = { l: n('paddingLeft'), t: n('paddingTop'), r: n('paddingRight'), b: n('paddingBottom') };
+    const caja = (o) => o === 'border-box' ? { x: 0, y: 0, w: W0, h: H0 } : o === 'content-box' ? { x: b.l + p.l, y: b.t + p.t, w: W0 - b.l - b.r - p.l - p.r, h: H0 - b.t - b.b - p.t - p.b } : { x: b.l, y: b.t, w: W0 - b.l - b.r, h: H0 - b.t - b.b };
+    if (capa < 0) {
+      const C = caja('content-box'), f = cs.objectFit;
+      let dw = C.w, dh = C.h;
+      if (/cover|contain|scale-down/.test(f)) { let s = f === 'cover' ? Math.max(C.w / nw, C.h / nh) : Math.min(C.w / nw, C.h / nh); if (f === 'scale-down') s = Math.min(1, s); dw = nw * s; dh = nh * s; }
+      else if (f === 'none') { dw = nw; dh = nh; }
+      const [px, py] = posCSS(cs.objectPosition, C.w - dw, C.h - dh);
+      return { W0, H0, caja: C, d: { x: C.x + px, y: C.y + py, w: dw, h: dh } };
+    }
+    const nCap = listaCSS(cs.backgroundImage).length;
+    const A = caja(ciclo(listaCSS(cs.backgroundOrigin), nCap)[capa] || 'padding-box');
+    const sz = ciclo(listaCSS(cs.backgroundSize), nCap)[capa] || 'auto';
+    let dw = nw, dh = nh;
+    if (sz === 'cover' || sz === 'contain') { const s = sz === 'cover' ? Math.max(A.w / nw, A.h / nh) : Math.min(A.w / nw, A.h / nh); dw = nw * s; dh = nh * s; }
+    else {
+      const t = sz.split(/\s+/), med = (x, ref) => /%$/.test(x) ? ref * parseFloat(x) / 100 : /px$/.test(x) ? parseFloat(x) : null;
+      const a = med(t[0] || 'auto', A.w), c = med(t[1] || 'auto', A.h);
+      if (a != null && c != null) { dw = a; dh = c; } else if (a != null) { dw = a; dh = a * nh / nw; } else if (c != null) { dh = c; dw = c * nw / nh; }
+    }
+    const [px, py] = posCSS(ciclo(listaCSS(cs.backgroundPosition), nCap)[capa], A.w - dw, A.h - dh);
+    const clip = caja(ciclo(listaCSS(cs.backgroundClip), nCap)[capa] || 'border-box');
+    return { W0, H0, caja: clip, d: { x: A.x + px, y: A.y + py, w: dw, h: dh } };
+  }
+  const corta = (a, b) => { const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h); return { x, y, w: Math.max(0, x2 - x), h: Math.max(0, y2 - y) }; };
+  // huecos de foto de persona que se ven en la pieza montada
+  async function huecosFoto(w) {
+    const d = w.document, out = [], W = w.innerWidth, H = w.innerHeight;
+    const oculto = (e) => { for (let x = e; x && x !== d.documentElement; x = x.parentElement) { const q = w.getComputedStyle(x); if (q.display === 'none' || q.visibility === 'hidden' || +q.opacity === 0) return true; } return false; };
+    for (const el of d.body.querySelectorAll('*')) {
+      const tag = el.tagName.toLowerCase();
+      if (/^(script|style|link|meta)$/.test(tag)) continue;
+      const cands = [];
+      if (tag === 'img') { const s = el.getAttribute('src') || ''; if (G.esPersona(nombreUrl(s))) cands.push({ capa: -1, url: s }); }
+      const bg = w.getComputedStyle(el).backgroundImage;
+      if (bg && bg.includes('url(')) listaCSS(bg).forEach((l, i) => { const u = urlDe(l); if (u && G.esPersona(nombreUrl(u))) cands.push({ capa: i, url: u }); });
+      if (!cands.length || oculto(el)) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+      // lo que se ve: el lienzo y las cajas de arriba que recortan (overflow o clip-path)
+      let recorteVisible = { x: 0, y: 0, w: W, h: H };
+      for (let p = el.parentElement; p && p !== d.documentElement; p = p.parentElement) {
+        const q = w.getComputedStyle(p);
+        if (q.overflowX !== 'visible' || q.overflowY !== 'visible' || q.clipPath !== 'none') { const b = p.getBoundingClientRect(); recorteVisible = corta(recorteVisible, { x: b.left, y: b.top, w: b.width, h: b.height }); }
+      }
+      if (recorteVisible.w < 4 || recorteVisible.h < 4) continue;
+      for (const c of cands) {
+        const a = await alfaDe(c.url); if (!a) continue;
+        const g = dibujoDe(w, el, c.capa, a.nw, a.nh);
+        const kx = g.d.w / a.nw, ky = g.d.h / a.nh;
+        const per = corta({ x: g.d.x + a.x0 * kx, y: g.d.y + a.y0 * ky, w: (a.x1 - a.x0) * kx, h: (a.y1 - a.y0) * ky }, g.caja);
+        const sx = r.width / g.W0, sy = r.height / g.H0;
+        const vis = corta({ x: r.left + per.x * sx, y: r.top + per.y * sy, w: per.w * sx, h: per.h * sy }, recorteVisible);
+        // parte que se ve (lienzo y cajas que recortan), en coordenadas del elemento
+        const lienzo = corta({ x: (recorteVisible.x - r.left) / sx, y: (recorteVisible.y - r.top) / sy, w: recorteVisible.w / sx, h: recorteVisible.h / sy }, { x: 0, y: 0, w: g.W0, h: g.H0 });
+        out.push({ el, tag, capa: c.capa, url: c.url, nombre: nombreUrl(c.url), opaca: a.opaca, g, per, area: vis.w * vis.h, lienzo, sx, sy });
+      }
+    }
+    return out;
+  }
+  // esconder una foto y lo que solo la enmarcaba (cajas sin texto ni otras imágenes)
+  function escondeFoto(w, h) {
+    const d = w.document, el = h.el, AREA = w.innerWidth * w.innerHeight;
+    const esconde = (e) => { e.style.visibility = 'hidden'; (w.__fotoEscondidos = w.__fotoEscondidos || []).push(e); };
+    const conTexto = (e) => /[\p{L}\p{N}]/u.test((e.innerText || e.textContent || '').trim());
+    const r0 = el.getBoundingClientRect();
+    if (h.capa >= 0) {
+      const cs = w.getComputedStyle(el), l = listaCSS(cs.backgroundImage);
+      l[h.capa] = 'none';
+      const quedan = l.some((x) => x !== 'none');
+      if (quedan || conTexto(el) || el.querySelector('img,svg,canvas')) { el.style.backgroundImage = l.join(', '); return; }
+    }
+    esconde(el);
+    const otraImagen = (e, fuera) => [e, ...e.querySelectorAll('*')].some((x) => {
+      if (x === fuera || fuera.contains(x) || x.style.visibility === 'hidden') return false;
+      if (/^(IMG|CANVAS|VIDEO)$/i.test(x.tagName)) return true;
+      if (x.tagName.toLowerCase() === 'svg' && x.getBoundingClientRect().width > 30) return true;
+      const b = w.getComputedStyle(x).backgroundImage; return !!b && b.includes('url(') && !listaCSS(b).every((y) => !y.startsWith('url(') || G.esPersona(nombreUrl(urlDe(y))));
+    });
+    // hacia arriba: marcos, sombras y cajas que solo tenían la foto
+    let hijo = el;
+    for (let p = el.parentElement; p && p !== d.body; hijo = p, p = p.parentElement) {
+      const r = p.getBoundingClientRect();
+      if (r.width * r.height > AREA * 0.5 || conTexto(p) || otraImagen(p, hijo)) break;
+      esconde(p);
+    }
+    // al lado: cajas sin texto del mismo tamaño que la foto (marco, sombra o borde puestos encima o debajo)
+    const io = (a, b) => { const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return x / Math.max(1, a.width * a.height + b.width * b.height - x); };
+    for (const s of el.parentElement ? el.parentElement.children : []) {
+      if (s === el || s.style.visibility === 'hidden' || conTexto(s) || otraImagen(s, el)) continue;
+      if (io(s.getBoundingClientRect(), r0) > 0.8) esconde(s);
+    }
+  }
+  // poner una imagen (var CSS con su dataURL) en el hueco h, en el rectángulo local R; debajo, opcionalmente, otra capa
+  function pintaFoto(w, h, varFoto, R, debajo) {
+    const el = h.el, cs = w.getComputedStyle(el);
+    const capa = { img: 'var(' + varFoto + ')', size: R.w.toFixed(1) + 'px ' + R.h.toFixed(1) + 'px', pos: R.x.toFixed(1) + 'px ' + R.y.toFixed(1) + 'px' };
+    const nuevas = [capa].concat(debajo ? [debajo] : []);
+    let L;
+    if (h.capa < 0) {
+      // <img>: se queda con su tamaño, sin imagen propia (pixel transparente con nombre de recorte) y la foto de fondo
+      el.style.width = cs.width; el.style.height = cs.height;
+      el.setAttribute('src', TRANSPARENTE.replace(/^data:image\/png/, 'data:image/png;n=cut_usuario.png'));
+      L = { img: [], size: [], pos: [], rep: [], org: [], clip: [] }; h.capa = 0;
+    } else {
+      const n = listaCSS(cs.backgroundImage).length;
+      L = { img: listaCSS(cs.backgroundImage), size: ciclo(listaCSS(cs.backgroundSize), n), pos: ciclo(listaCSS(cs.backgroundPosition), n), rep: ciclo(listaCSS(cs.backgroundRepeat), n), org: ciclo(listaCSS(cs.backgroundOrigin), n), clip: ciclo(listaCSS(cs.backgroundClip), n) };
+      for (const k in L) L[k].splice(h.capa, 1);
+    }
+    nuevas.forEach((c, j) => { L.img.splice(h.capa + j, 0, c.img); L.size.splice(h.capa + j, 0, c.size); L.pos.splice(h.capa + j, 0, c.pos); L.rep.splice(h.capa + j, 0, 'no-repeat'); L.org.splice(h.capa + j, 0, 'border-box'); L.clip.splice(h.capa + j, 0, 'border-box'); });
+    el.style.backgroundImage = L.img.join(', '); el.style.backgroundSize = L.size.join(', '); el.style.backgroundPosition = L.pos.join(', ');
+    el.style.backgroundRepeat = L.rep.join(', '); el.style.backgroundOrigin = L.org.join(', '); el.style.backgroundClip = L.clip.join(', ');
+  }
+  // encajar una imagen (iw×ih) en T: contenida; ancla 'abajo' o 'centro'
+  function encaja(iw, ih, T, ancla) {
+    const s = Math.min(T.w / iw, T.h / ih), w = iw * s, h = ih * s;
+    return { x: T.x + (T.w - w) / 2, y: ancla === 'abajo' ? T.y + T.h - h : T.y + (T.h - h) * 0.55, w, h };
+  }
+  const FOTO_CACHE = new Map();
+  const cacheFoto = (k, f) => { if (!FOTO_CACHE.has(k)) FOTO_CACHE.set(k, f().catch((e) => { FOTO_CACHE.delete(k); throw e; })); return FOTO_CACHE.get(k); };
+  const medidas = (src) => imagen(src).then((i) => ({ w: i.naturalWidth, h: i.naturalHeight }));
+  const conNombre = (d, n) => String(d).replace(/^data:([^;,]+)(;n=[^;,]+)?/, 'data:$1;n=' + n);
+  const hashTxt = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  async function aplicaFoto(w, pz, datos, conEjemplo) {
+    let modo = datos.fotoModo;
+    if (!datos.foto && !datos.fotoRecorte && modo !== 'ninguna') modo = conEjemplo ? 'ejemplo' : 'ninguna';
+    if (!modo) modo = 'recorte';
+    if (modo === 'ejemplo') return null;
+    const hs = await huecosFoto(w);
+    if (!hs.length) return null;
+    // persona principal: la foto que más se ve
+    const por = new Map(); for (const h of hs) por.set(h.nombre, (por.get(h.nombre) || 0) + h.area);
+    const principal = [...por].sort((a, b) => b[1] - a[1])[0][0];
+    const info = { modo, huecos: hs.length, principal, personas: por.size };
+    const tipo = datos.fotoTipo === 'equipo' ? 'equipo' : 'jugador';
+    let F = null, original = null, recorte = null, cuadro = null, aviso = null;
+    if (modo !== 'ninguna') {
+      try {
+        F = await cargaFotos();
+        original = await cacheFoto('o|' + (datos.foto || datos.fotoRecorte), () => F.comprimir(datos.foto || datos.fotoRecorte, { max: 1400, calidad: 0.86 }).then((r) => ({ src: r.jpg, w: r.w, h: r.h })));
+        if (modo === 'recorte') {
+          try {
+            recorte = datos.fotoRecorte ? await cacheFoto('r|' + datos.fotoRecorte, async () => Object.assign({ src: datos.fotoRecorte }, await medidas(datos.fotoRecorte)))
+              : await cacheFoto('c|' + tipo + '|' + datos.foto, () => F.recortar(datos.foto, { tipo }).then((r) => ({ src: r.png, w: r.w, h: r.h })));
+          } catch (e) { modo = 'cuadro'; aviso = 'No se pudo quitar el fondo: va en un cuadro'; }
+        }
+      } catch (e) { modo = 'ninguna'; aviso = 'No se pudo usar la foto'; }
+    }
+    info.modo = modo; if (aviso) info.aviso = aviso;
+    const raiz = w.document.documentElement.style;
+    // «Sin foto» y la persona ocupaba mucho: en su sitio va el escudo del club (si lo hay y no sale ya grande)
+    if (modo === 'ninguna') {
+      const hp = hs.filter((h) => h.nombre === principal).sort((a, b) => b.area - a.area)[0];
+      const rel = await rellenoEscudo(w, pz, datos, hp);
+      if (rel) {
+        info.relleno = 'escudo';
+        for (const h of hs) if (h !== hp) escondeFoto(w, h);
+        return info;
+      }
+    }
+    const angulo = [-2.6, 2.2, -1.6, 2.8, -2.2, 1.8][hashTxt(pz.id) % 6];
+    for (const h of hs) {
+      if (modo === 'ninguna' || h.nombre !== principal) { escondeFoto(w, h); continue; }
+      const L = h.lienzo;
+      if (h.opaca) {
+        // hueco de foto con fondo (el diseño ya la enmarca): se rellena igual que el ejemplo
+        const D = h.g.d;
+        if (modo === 'recorte') {
+          if (!raiz.getPropertyValue('--gfu')) raiz.setProperty('--gfu', 'url("' + conNombre(recorte.src, 'cut_usuario.png') + '")');
+          if (!raiz.getPropertyValue('--gfs')) raiz.setProperty('--gfs', 'url("' + await aData(U(/papel/.test(h.nombre) ? 'r/fotos_tex_papel.jpg.webp' : 'r/fotos_px_14460275_estadio_noche.jpg.webp'), 'fondo_sustituto.jpg') + '")');
+          const V = corta(corta(D, h.g.caja), L), T = { x: V.x + V.w * 0.04, y: V.y + V.h * 0.1, w: V.w * 0.92, h: V.h * 0.9 };
+          pintaFoto(w, h, '--gfu', encaja(recorte.w, recorte.h, T, 'abajo'), { img: 'var(--gfs)', size: D.w.toFixed(1) + 'px ' + D.h.toFixed(1) + 'px', pos: D.x.toFixed(1) + 'px ' + D.y.toFixed(1) + 'px' });
+        } else {
+          if (!raiz.getPropertyValue('--gfo')) raiz.setProperty('--gfo', 'url("' + conNombre(original.src, 'foto_usuario.jpg') + '")');
+          const V = corta(D, h.g.caja), ra = (original.w / original.h) / (V.w / V.h);
+          if (ra > 0.6 && ra < 1.9) {
+            // forma parecida: la foto rellena el hueco (como el ejemplo), la cara hacia arriba
+            const s = Math.max(V.w / original.w, V.h / original.h), fw = original.w * s, fh = original.h * s;
+            pintaFoto(w, h, '--gfo', { x: V.x + (V.w - fw) / 2, y: V.y + (V.h - fh) * 0.3, w: fw, h: fh });
+          } else {
+            // forma distinta (foto de equipo en un hueco alto): entera, sobre ella misma difuminada
+            if (!raiz.getPropertyValue('--gfb')) raiz.setProperty('--gfb', 'url("' + conNombre(await cacheFoto('b|' + original.src, () => F.difuminada(original.src, 260)), 'foto_fondo.jpg') + '")');
+            const s = Math.max(V.w / original.w, V.h / original.h);
+            pintaFoto(w, h, '--gfo', encaja(original.w, original.h, V, 'centro'), { img: 'var(--gfb)', size: (original.w * s).toFixed(1) + 'px ' + (original.h * s).toFixed(1) + 'px', pos: (V.x + (V.w - original.w * s) / 2).toFixed(1) + 'px ' + (V.y + (V.h - original.h * s) / 2).toFixed(1) + 'px' });
+          }
+        }
+        continue;
+      }
+      // hueco de recorte (persona sin fondo encima del diseño): donde se veía la persona del ejemplo
+      let T = corta(h.per, L);
+      if (T.w < 8 || T.h < 8) { escondeFoto(w, h); continue; }
+      if (modo === 'recorte') {
+        if (!raiz.getPropertyValue('--gfu')) raiz.setProperty('--gfu', 'url("' + conNombre(recorte.src, 'cut_usuario.png') + '")');
+        const ua = recorte.w / recorte.h;
+        if (ua > T.w / T.h * 1.1) {
+          // foto apaisada (equipo) en un hueco alto: puede ensancharse hasta el ancho del elemento y del lienzo
+          const C = corta(h.g.caja, L), nw = Math.min(C.w, Math.max(T.w, T.h * ua)), cx = Math.min(Math.max(T.x + T.w / 2, C.x + nw / 2), C.x + C.w - nw / 2);
+          T = { x: cx - nw / 2, y: T.y, w: nw, h: T.h };
+        }
+        pintaFoto(w, h, '--gfu', encaja(recorte.w, recorte.h, T, 'abajo'));
+      } else {
+        if (!cuadro) {
+          const c = await cacheFoto('q|' + angulo + '|' + original.src, () => F.cuadro(original.src, { angulo, borde: '#ffffff', max: 1000 }));
+          cuadro = { src: c.png, w: c.w, h: c.h };
+          raiz.setProperty('--gfc', 'url("' + conNombre(cuadro.src, 'cut_usuario_cuadro.png') + '")');
+        }
+        // el cuadro entero a la vista: dentro de la persona del ejemplo y del lienzo, con margen
+        const V = T, m = Math.min(V.w, V.h) * 0.04;
+        const T2 = { x: V.x + m, y: V.y + m, w: V.w - 2 * m, h: V.h - 2 * m };
+        const R = encaja(cuadro.w, cuadro.h, T2, 'centro');
+        pintaFoto(w, h, '--gfc', R);
+      }
+    }
+    return info;
+  }
+  G._huecosFoto = huecosFoto;
+  // escudo del club teñido (blanco sobre oscuro, color del club sobre claro) en el hueco de la persona principal
+  async function rellenoEscudo(w, pz, datos, hp) {
+    const esc = datos.escudo;
+    if (!hp || !esc || typeof esc !== 'string' || esc === TRANSPARENTE) return false;
+    const W = w.innerWidth, H = w.innerHeight;
+    if (hp.area < W * H * 0.08) return false;
+    // ¿ya hay un escudo grande a la vista?
+    const pref = esc.slice(0, 120);
+    for (const e of w.document.body.querySelectorAll('*')) {
+      const src = e.tagName === 'IMG' ? e.getAttribute('src') || '' : '', bg = w.getComputedStyle(e).backgroundImage || '';
+      if (!(src.startsWith(pref) || bg.includes(pref) || /escudo/i.test(nombreUrl(src)))) continue;
+      const r = e.getBoundingClientRect(); if (r.width * r.height > W * H * 0.03 && w.getComputedStyle(e).visibility !== 'hidden') return false;
+    }
+    // color de lo que hay detrás: primero lo que se ve en el centro del hueco (marco de papel, tarjeta…), luego los padres
+    let lum = null;
+    const lumDe = (e) => {
+      const cs = w.getComputedStyle(e);
+      if (cs.visibility === 'hidden' || +cs.opacity < 0.3) return null;
+      const u = ((cs.backgroundImage || '').match(/url\("?([^")]+)"?\)/) || [])[1] || '', n = nombreUrl(u) + ' ' + u.slice(0, 200);
+      if (/papel|paper|crema|carton|cartulina|blanco|white/i.test(n)) return 0.85;
+      const c = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      if (c.length >= 3 && (c.length < 4 || c[3] > 0.5)) return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+      return null;
+    };
+    try {
+      const r = hp.el.getBoundingClientRect(), V0 = corta(hp.per, hp.lienzo), kx = r.width / Math.max(1, hp.el.offsetWidth), ky = r.height / Math.max(1, hp.el.offsetHeight);
+      const x = r.left + (V0.x + V0.w / 2) * kx, y = r.top + (V0.y + V0.h / 2) * ky;
+      for (const e of w.document.elementsFromPoint(x, y)) { if (e === hp.el || e === w.document.documentElement) continue; lum = lumDe(e); if (lum != null) break; }
+    } catch (e) { lum = null; }
+    for (let e = hp.el; e && lum == null; e = e.parentElement) {
+      const c = (w.getComputedStyle(e).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      if (c.length >= 3 && (c.length < 4 || c[3] > 0.5)) lum = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+    }
+    if (lum == null) { const c = (w.getComputedStyle(w.document.body).backgroundColor.match(/[\d.]+/g) || [0, 0, 0]).map(Number); lum = c.length >= 4 && c[3] === 0 ? 0 : (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; }
+    const vivo = /^#[0-9a-f]{6}$/i.test(datos['colores.vivo'] || '') ? datos['colores.vivo'] : (pz.ejemplo && pz.ejemplo['colores.vivo']) || '#222222';
+    const tinta = lum < 0.55 ? '#ffffff' : vivo;
+    let im; try { im = await imagen(esc); } catch (e) { return false; }
+    const k = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = tinta; g.globalAlpha = 0.94; g.fillRect(0, 0, c.width, c.height);
+    w.document.documentElement.style.setProperty('--gfe', 'url("' + conNombre(c.toDataURL('image/png'), 'cut_escudo_relleno.png') + '")');
+    const V = corta(hp.per, hp.lienzo), T = { x: V.x + V.w * 0.19, y: V.y + V.h * 0.22, w: V.w * 0.62, h: V.h * 0.5 };
+    pintaFoto(w, hp, '--gfe', encaja(c.width, c.height, T, 'centro'));
+    return true;
+  }
+
   // el fundido de cortes deja máscaras con listas de distinto largo («…, none, none»): en la captura (SVG) eso
   // esconde la capa entera. Se reescriben todas las listas con el mismo número de capas que la imagen de máscara.
   function arreglaMascaras(w) {
@@ -570,7 +935,10 @@
     if (h.includes("p.id='hist'")) { const t0 = Date.now(); while (!w.document.getElementById('hist') && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 30)); }
     if (op.alMontar) op.alMontar(w);
     w.__ajustes = ajustaTextos(w, ejemplo.replace(/<head>/i, '<head><base href="' + G.base + '">'), pz.w, pz.h);
+    w.__momento = pz.m;
     limpia(w);
+    // la foto va antes del fundido de cortes (ese fundido es solo para los recortes del ejemplo)
+    w.__fotos = await aplicaFoto(w, pz, datos || {}, op.conEjemplo);
     if (cortes) { try { w.eval('(()=>{' + cortes + '})()'); } catch (e) { /* sin fundido */ } }
     arreglaMascaras(w);
     if (op.antesDeAnimar) op.antesDeAnimar(w);
@@ -672,7 +1040,7 @@
       const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
       const s = (performance.now() - t0) / 1000;
       avisa('listo', 1, '');
-      return { blob, url: URL.createObjectURL(blob), segundos: +s.toFixed(1), mb: blob.size / 1e6, ancho: OW, alto: OH, audio: !!ac, codec: vc.codec, msFoto: Math.round(tCap / N), ajustes: w.__ajustes };
+      return { blob, url: URL.createObjectURL(blob), segundos: +s.toFixed(1), mb: blob.size / 1e6, ancho: OW, alto: OH, audio: !!ac, codec: vc.codec, msFoto: Math.round(tCap / N), ajustes: w.__ajustes, fotos: w.__fotos || null };
     } finally {
       if (propioIframe) iframe.remove();
     }

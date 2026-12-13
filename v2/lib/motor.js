@@ -53,7 +53,7 @@
     if ((m = /\.gol\.autor\.(\d)$/.exec(id))) return { k: t === 'numero' ? 'golDorsal' : 'goleador' };
     if ((m = /\.cambio\.(entra|sale)\.(\d)$/.exec(id))) return { k: m[1] + (t === 'numero' ? 'D' : '') };
     if ((m = /\.goles\.(\d+)\.(\d)$/.exec(id))) {
-      const esMin = t === 'numero' || /^\d{1,3}\s*'?$/.test(String(ej || '').trim());
+      const esMin = t === 'numero' || /^(\d{1,3}\s*['′]?\s*)+$/.test(String(ej || '').trim());
       return { k: 'goles', i: +m[1], p: esMin ? 'min' : 'nombre' };
     }
     if ((m = /(?:^|\.)once(?:\.titulares|\.titular)?\.(\d+)\.(\d)$/.exec(id))) {
@@ -97,6 +97,10 @@
       return r && r.blob ? r : { blob: r };
     },
     escudo(file) { return window.Grada.escudo(file); },
+    // fotos: recorte en el navegador (MediaPipe, se baja solo al usarlo), compresión y comprobación
+    async fotos() { return window.Grada.foto(); },
+    async recortar(src, tipo) { const F = await window.Grada.foto(); return F.recortar(src, { tipo }); },
+    async comprimir(src, max) { const F = await window.Grada.foto(); return F.comprimir(src, { max: max || 1400, calidad: 0.85 }); },
   };
 
   M.listo = (async () => {
@@ -111,7 +115,7 @@
     const ps = (man.piezas || []).map(p => ({
       id: p.id, estilo: p.d, momento: p.m, formato: p.f === 'post' ? 'post' : 'story', w: p.w, h: p.h,
       mini: p.mini ? new URL(p.mini, base).href : null, video: p.video ? new URL(p.video, base).href : null,
-      nombreEstilo: nombres[p.d] || p.d,
+      nombreEstilo: window.NombresEstilo ? NombresEstilo.de(p.d, nombres[p.d]) : (nombres[p.d] || p.d), colorFijo: !!p.colorFijo,
     }));
     // "Original" es la pieza con la que nació el estilo: hace del momento que le falta, si solo le falta uno
     for (const e of orden) for (const f of ['post', 'story']) {
