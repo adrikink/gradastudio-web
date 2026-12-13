@@ -1,5 +1,6 @@
 /* Grada V2 · entiende.js
-   Saca los datos de un partido de una frase en español (escrita o dictada), SIN IA y sin servidor.
+   Saca los datos de un partido de una frase en español o en catalán (escrita o dictada), SIN IA y sin servidor.
+   También dice de qué deporte habla (R.deporte) y en qué idioma (R.idioma).
    Uso:  Entiende.frase("Hemos ganado 3-1 al Ribera, Marín 2 y Ruiz, MVP Marín", {club:"CF Pradera"})
    Devuelve una ficha. Lo que no entiende se queda vacío (null o []): nunca se inventa.
    Funciona en el navegador (window.Entiende) y en Node (require). */
@@ -25,8 +26,8 @@
     'pp propia puerta penalti penalty falta cabeza tiro remate jornada liga copa amistoso torneo alineacion once titular titulares convocatoria convocados ' +
     'entra sale cambio cambios sustitucion por favor porfa porfavor pls plis video vídeo hacer haz hazme podeis puedes quiero queremos foto fotos ' +
     'estadisticas posesion tiros corners asistencia asistencias como esta estan este estos aqui alli no si x vs.').split(/\s+/));
-  const PREFIJOS = new Set('cf cd ud sd ad ce ue fc rcd sad cp ca ac cfi efb ef club deportivo deportiva atletico real union sociedad'.split(' '));
-  const SIGLAS = new Set('cf cd ud sd ad ce ue fc rcd sad cp ca ac cfi efb ef'.split(' '));
+  const PREFIJOS = new Set('cf cd ud sd ad ce ue fc rcd sad cp ca ac cfi efb ef cb bm fs cv ch cbm ab ae club deportivo deportiva atletico real union sociedad'.split(' '));
+  const SIGLAS = new Set('cf cd ud sd ad ce ue fc rcd sad cp ca ac cfi efb ef cb bm fs cv ch cbm ab ae'.split(' '));
 
   const sinTilde = c => {
     const n = c.normalize('NFD')[0];
@@ -141,16 +142,99 @@
   const DIAS = { lunes: 'Lunes', martes: 'Martes', miercoles: 'Miércoles', jueves: 'Jueves', viernes: 'Viernes', sabado: 'Sábado', domingo: 'Domingo', hoy: 'Hoy', manana: 'Mañana' };
   const MESES = 'enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre'.split(' ');
 
+  // ---------- catalán y deporte (fase 2, 13/12/2026) ----------
+  // La frase en catalán se pasa a castellano palabra a palabra (solo palabras de la lista: los nombres no se tocan)
+  // y luego se lee con el mismo código. El deporte sale de palabras como «básquet», «canasta», «balonmano», «sets».
+  const llano = t => [...String(t || '')].map(sinTilde).join('');
+  const CA_FUERTE = /\b(onze|anem|anam|minut|guanyant|perdent|empatant|hem|guanyat|guanyem|guanya|perdut|perdem|empatat|empatem|gols|golas|golejador\w*|partit|descans|avui|dema|ahir|dissabte|diumenge|dilluns|dimarts|dimecres|dijous|divendres|amb|cistell\w*|punts|alineacio|canvi|surt|juguem|ens|dels|tambe|molt|millor|golejada|remuntada|setmana|pavello|lliga)\b/g;
+  function esCatala(t) {
+    const b = llano(t).toLowerCase();
+    const n = (b.match(CA_FUERTE) || []).length + (/\b(?:d|l)'\p{L}/u.test(b) ? 1 : 0) + (/\s i\s/.test(' ' + b + ' ') ? 1 : 0);
+    return n >= 1;
+  }
+  // [catalán (sin tildes, minúsculas), castellano]; primero las frases largas
+  const CA_FR = [
+    ['ens han guanyat', 'nos han ganado'], ['ens van guanyar', 'nos ganaron'], ['ens han golejat', 'nos golearon'], ['ens han empatat', 'nos han empatado'],
+    ['hem guanyat', 'hemos ganado'], ['hem perdut', 'hemos perdido'], ['hem empatat', 'hemos empatado'], ['hem jugat', 'hemos jugado'],
+    ['va marcar', 'marco'], ['van marcar', 'marcaron'], ['ha marcat', 'ha marcado'], ['han marcat', 'han marcado'], ['ha fet', 'hizo'], ['han fet', 'hicieron'],
+    ['va fer', 'hizo'], ['va ser', 'fue'], ['ha estat', 'ha sido'], ['per part d\'ells', 'por parte de ellos'], ['per ells', 'por ellos'], ['d\'ells', 'de ellos'],
+    ['els seus', 'los suyos'], ['el seu', 'el suyo'], ['fora de casa', 'fuera de casa'], ['a casa del', 'en casa del'], ['a casa de', 'en casa de'],
+    ['a casa', 'en casa'], ['al seu camp', 'en su campo'], ['al camp del', 'en el campo del'], ['al camp de', 'en el campo de'], ['al descans', 'al descanso'],
+    ['primera part', 'primera parte'], ['segona part', 'segunda parte'], ['mitja part', 'media parte'], ['cap de setmana', 'fin de semana'],
+    ['de la tarda', 'de la tarde'], ['del mati', 'de la manana'], ['de la nit', 'de la noche'], ['a les', 'a las'], ['i mitja', 'y media'], ['i quart', 'y cuarto'],
+    ['el millor', 'el mejor'], ['millor jugador', 'mejor jugador'], ['jugador del partit', 'jugador del partido'], ['en propia porta', 'en propia puerta'],
+    ['propia porta', 'propia puerta'], ['fora de joc', 'fuera de joc'], ['dema passat', 'pasado manana'], ['onze inicial', 'once inicial'], ['a domicili', 'a domicilio'],
+    ['futbol sala', 'futbol sala'], ['gol en propia', 'gol en propia'], ['al pavello', 'en el pabellon'], ['al poliesportiu', 'en el polideportivo'], ['al camp', 'en el campo'],
+  ];
+  const CA_PAL = {
+    guanyem: 'ganamos', guanyat: 'ganado', guanya: 'gana', guanyen: 'ganan', guanyar: 'ganar', victoria: 'victoria', perdem: 'perdimos', perdut: 'perdido', perd: 'pierde',
+    perdre: 'perder', empatem: 'empatamos', empatat: 'empatado', empat: 'empate', golejada: 'goleada', remuntada: 'remontada', gols: 'goles', golas: 'golazo',
+    golassos: 'golazos', golejador: 'goleador', golejadors: 'goleadores', marcat: 'marcado', partit: 'partido', partidas: 'partidazo', partits: 'partidos', minut: 'minuto',
+    minuts: 'minutos', descans: 'descanso', part: 'parte', avui: 'hoy', ahir: 'ayer', dema: 'manana', dilluns: 'lunes', dimarts: 'martes', dimecres: 'miercoles',
+    dijous: 'jueves', divendres: 'viernes', dissabte: 'sabado', diumenge: 'domingo', gener: 'enero', febrer: 'febrero', marc: 'marzo', maig: 'mayo', juny: 'junio',
+    juliol: 'julio', agost: 'agosto', setembre: 'septiembre', novembre: 'noviembre', desembre: 'diciembre', lliga: 'liga', amistos: 'amistoso', torneig: 'torneo',
+    amb: 'con', i: 'y', els: 'los', les: 'las', dels: 'de los', als: 'a los', ens: 'nos', hem: 'hemos', tambe: 'tambien', despres: 'despues', abans: 'antes',
+    segona: 'segunda', canvi: 'cambio', canvis: 'cambios', surt: 'sale', surten: 'salen', entren: 'entran', alineacio: 'alineacion', titulars: 'titulares',
+    convocatoria: 'convocatoria', convocats: 'convocados', estadistiques: 'estadisticas', possessio: 'posesion', tirs: 'tiros', porta: 'puerta', corners: 'corners',
+    assistencia: 'asistencia', assistencies: 'asistencias', camp: 'campo', pavello: 'pabellon', poliesportiu: 'polideportivo', juguem: 'jugamos', jugarem: 'jugaremos',
+    juga: 'juega', rebem: 'recibimos', visitem: 'visitamos', doblet: 'doblete', triplet: 'triplete', cistella: 'canasta', cistelles: 'canastas', punts: 'puntos',
+    anotadors: 'anotadores', basquet: 'basquet', handbol: 'balonmano', voleibol: 'voley', molt: 'muy', be: 'bien', gracies: 'gracias', equip: 'equipo',
+    nostre: 'nuestro', nostra: 'nuestra', per: 'por', zero: 'cero', quatre: 'cuatro', cinc: 'cinco', sis: 'seis', vuit: 'ocho', dotze: 'doce', tretze: 'trece',
+    catorze: 'catorce', quinze: 'quince', setze: 'dieciseis', disset: 'diecisiete', divuit: 'dieciocho', dinou: 'diecinueve', vint: 'veinte', trenta: 'treinta',
+    quaranta: 'cuarenta', cinquanta: 'cincuenta', seixanta: 'sesenta', setanta: 'setenta', vuitanta: 'ochenta', noranta: 'noventa', millor: 'mejor', figura: 'figura',
+    penal: 'penalti', falta: 'falta', cap: 'cabeza', xut: 'tiro', jornada: 'jornada', copa: 'copa', contra: 'contra', vs: 'vs', mvp: 'mvp', hola: 'hola', bones: 'buenas',
+    entra: 'entra', fins: 'hasta', sense: 'sin', golejat: 'goleado', golejar: 'golear', remuntat: 'remontado', triomf: 'triunfo', aquest: 'este', aquesta: 'esta',
+    proper: 'proximo', propera: 'proxima', vinent: 'que viene', anem: 'vamos', anam: 'vamos', guanyant: 'ganando', perdent: 'perdiendo', empatant: 'empatando',
+  };
+  const UNI_CA = { u: 1, un: 1, una: 1, dos: 2, tres: 3, quatre: 4, cinc: 5, sis: 6, set: 7, vuit: 8, nou: 9 };
+  const DEC_CA = { vint: 20, trenta: 30, quaranta: 40, cinquanta: 50, seixanta: 60, setanta: 70, vuitanta: 80, noranta: 90 };
+  function catala(texto) {
+    let t = String(texto || '').replace(/[’´`‘]/g, "'");
+    // apóstrofos: «d'Àlex» → «de Àlex», «l'Olivar» → «el Olivar», «a l'Olivar» → «al Olivar»
+    t = t.replace(/\b([aA]) [lL]'(?=\p{L})/gu, '$1l ').replace(/\b([dD])'(?=\p{L})/gu, (m, d) => (d === 'D' ? 'De ' : 'de ')).replace(/\b([lL])'(?=\p{L})/gu, (m, l) => (l === 'L' ? 'El ' : 'el '));
+    // «vint-i-u», «trenta-dos» → cifras
+    t = t.replace(/\b(vint|trenta|quaranta|cinquanta|seixanta|setanta|vuitanta|noranta)(?:-i-|-)(u|un|una|dos|tres|quatre|cinc|sis|set|vuit|nou)\b/gi, (m, d, u) => String(DEC_CA[llano(d).toLowerCase()] + UNI_CA[llano(u).toLowerCase()]));
+    // números que también son palabras («set», «nou», «deu», «u»): solo junto a un marcador («tres a u», «set a dos») o un minut
+    t = t.replace(/\b(u|un|set|nou|deu|onze)\b(?=\s+a\s+(?:\d|zero|u\b|un\b|una\b|dos|tres|quatre|cinc|sis|set|vuit|nou|deu|onze))/gi, (m) => ({ u: 'uno', un: 'uno', set: 'siete', nou: 'nueve', deu: 'diez', onze: 'once' })[llano(m).toLowerCase()]);
+    t = t.replace(/(\b(?:\d{1,3}|zero|dos|tres|quatre|cinc|sis|vuit|deu)\s+a\s+)(u|un|una|set|nou|deu|onze)\b/gi, (m, a, n) => a + ({ u: 'uno', un: 'uno', una: 'uno', set: 'siete', nou: 'nueve', deu: 'diez', onze: 'once' })[llano(n).toLowerCase()]);
+    // la hora: «a les set de la tarda» → «a las 7 de la tarde»
+    t = t.replace(/\b(a\s+les|a\s+la)\s+(u|una|dos|tres|quatre|cinc|sis|set|vuit|nou|deu|onze|dotze)\b/gi, (m, a, n) => a + ' ' + ({ u: 1, una: 1, dos: 2, tres: 3, quatre: 4, cinc: 5, sis: 6, set: 7, vuit: 8, nou: 9, deu: 10, onze: 11, dotze: 12 })[llano(n).toLowerCase()]);
+    t = t.replace(/\b(minut|min)\s+(set|nou|deu)\b/gi, (m, a, n) => a + ' ' + ({ set: 7, nou: 9, deu: 10 })[llano(n).toLowerCase()]);
+    // frases y palabras de la lista (sin tildes, sin distinguir mayúsculas); la primera letra se queda como estaba
+    const como = (orig, rep) => (/^\p{Lu}/u.test(orig) ? rep.charAt(0).toUpperCase() + rep.slice(1) : rep);
+    for (const [ca, es] of CA_FR) {
+      const re = new RegExp('(?<![\\p{L}\\p{N}])' + ca.split(' ').map(w => [...w].map(c => (/[a-z]/.test(c) ? '[' + c + c.toUpperCase() + 'àèéíòóúïüçÀÈÉÍÒÓÚÏÜÇ]' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('')).join('\\s+') + '(?![\\p{L}\\p{N}])', 'gu');
+      t = t.replace(re, m => (llano(m).toLowerCase().replace(/\s+/g, ' ') === ca ? como(m, es) : m));
+    }
+    t = t.replace(/[\p{L}·]+/gu, w => { const k = llano(w).toLowerCase().replace(/·/g, ''); return Object.prototype.hasOwnProperty.call(CA_PAL, k) ? como(w, CA_PAL[k]) : w; });
+    return t;
+  }
+  function deporteDe(texto) {
+    const b = llano(texto).toLowerCase();
+    if (/\b(futbol sala|futsal|f\. ?sala)\b/.test(b)) return 'sala';
+    if (/\b(balonmano|handbol|handball)\b/.test(b)) return 'balonmano';
+    if (/\b(voley|voleibol|volei|volley|voleyball)\b|\bsets\b|\b(primer|segundo|segon|tercer|quinto|cinque|ultimo|darrer) set\b|\bset \d/.test(b)) return 'voley';
+    if (/\b(basket|basquet|baloncesto|canastas?|cistell\w*|triples?|tapon\w*|rebotes?|rebots?|mates?)\b/.test(b)) return 'basket';
+    if (/\b(futbol|football|soccer)\b/.test(b)) return 'futbol';
+    return null;
+  }
+
   // ---------- la función principal ----------
   function frase(texto, opciones) {
     const op = opciones || {};
     const club = (op.club || '').trim() || null;
+    // catalán: se pasa a castellano antes de leer (solo palabras de la lista)
+    const deporte = deporteDe(texto);
+    const idioma = op.idioma === 'ca' || esCatala(texto) ? 'ca' : 'es';
+    // «tres sets a uno» → «tres a uno» (vóley)
+    texto = String(texto || '').replace(/\s+sets?\s+(?=a\s)/gi, ' ');
+    if (idioma === 'ca') texto = catala(texto);
     const T = preparar(texto);
     const b = T.b;
     const R = {
       momento: null, local: null, visitante: null, gl: null, gv: null, nosotros: null, casaSupuesta: false,
       goleadores: [], mvp: null, dia: null, fecha: null, hora: null, campo: null, competicion: null, jornada: null,
-      once: [], cambio: null, minuto: null
+      once: [], cambio: null, minuto: null, deporte, idioma
     };
     if (!b.trim()) return fin(R);
 
@@ -375,7 +459,7 @@
     }
 
     // --- goleadores ---
-    R.goleadores = goleadores(T, mk, { rival, scoreFin, mvpIni, esNuestro });
+    R.goleadores = goleadores(T, mk, { rival, scoreFin, mvpIni, esNuestro, puntos: deporte === 'basket' || /\bpuntos\b/.test(b) });
 
     // --- momento ---
     const hayScore = R.gl !== null;
@@ -384,8 +468,9 @@
     else if (R.cambio) R.momento = 'cambio';
     else if (R.once.length) R.momento = 'once';
     else if (/\b(estadisticas|posesion|tiros a puerta|corners|corneres)\b/.test(b)) R.momento = 'stats';
-    else if (/\b(gol(?:azo)?|go+l+)\b/.test(b) && /\b(minuto|min|en el \d|vamos|ganando|perdiendo|se adelanta|nos adelantamos|marca|acaba de)\b|\d\s*'/.test(b) && !finalPal) R.momento = 'gol';
+    else if (/\b(gol(?:azo)?|go+l+|canasta|triple)\b/.test(b) && /\b(minuto|min|en el \d|vamos|ganando|perdiendo|se adelanta|nos adelantamos|marca|acaba de)\b|\d\s*'/.test(b) && !finalPal) R.momento = 'gol';
     else if (hayScore) R.momento = 'final';
+    else if (R.mvp && !R.hora && !R.dia && R.visitante == null && !R.goleadores.length) R.momento = 'mvp';
     else if (/\b(jugamos|juega|jugaremos|partido|previa|dia de partido|matchday|nos vemos|recibimos|visitamos|os esperamos|venid|animar)\b/.test(b) || R.hora || R.dia) R.momento = 'dia';
     else if (R.mvp) R.momento = 'mvp';
     else if (R.goleadores.length) R.momento = 'gol';
@@ -398,7 +483,7 @@
   function goleadores(T, mk, ctx) {
     const { b, o } = T;
     let ini = -1, libre = false;
-    const reTrig = /\b(?:go+l+(?:es)?(?: nuestros)? de?|goleadores?|marcaron|marco|han marcado|ha marcado|tantos de|anotaron|anoto|golazo(?:s)? de|doblete\s+de|triplete\s+de|poker\s+de|marcan|marca|goles)\b\s*:?\s*/g;
+    const reTrig = /\b(?:go+l+(?:es)?(?: nuestros)? de?|goleadores?|anotadores?|maximos? anotador(?:es)?|canastas? de|triples? de|puntos de|marcaron|marco|han marcado|ha marcado|tantos de|anotaron|anoto|golazo(?:s)? de|doblete\s+de|triplete\s+de|poker\s+de|marcan|marca|goles)\b\s*:?\s*/g;
     let m = ctx.desde != null ? null : reTrig.exec(b);
     if (ctx.desde != null) ini = ctx.desde;
     else if (m) {
@@ -463,14 +548,19 @@
       if (!tb.trim()) continue;
       let goles = null;
       const minutos = [];
+      // básquet: «Marín 22 puntos» (los puntos de cada uno, sin el límite de 9)
+      const pts = /\b(\d{1,3})\s*(?:puntos|pts|ptos)\b/.exec(tb);
+      if (pts) goles = +pts[1];
       if (/\bdoblete\b/.test(tb)) goles = 2;
       if (/\btriplete\b/.test(tb)) goles = 3;
       if (/\bpoker\b/.test(tb)) goles = 4;
       let mm;
       const reMin = /(?:\bmin(?:uto)?s?\.?\s*|\ben el\s+|\bal\s+)(\d{1,2})\b|\b(\d{1,2})\s*(?:'|min\b|minutos?\b)/g;
       while ((mm = reMin.exec(tb))) minutos.push(+(mm[1] || mm[2]));
-      const sinMin = tb.replace(reMin, ' ');
-      mm = /\(?\s*x?\s*(\d)\s*\)?\s*(?:gol(?:es)?)?\s*$|^\s*(\d)\s+(?:gol(?:es)?\s+)?(?:de\s+)?|\b(\d)\s*gol(?:es)?\b|\bx\s*(\d)\b/.exec(sinMin);
+      const sinMin = tb.replace(reMin, ' ').replace(/\b\d{1,3}\s*(?:puntos|pts|ptos)\b/g, ' ');
+      // básquet: el número detrás del nombre son sus puntos («Ruiz 15»)
+      if (ctx.puntos && goles === null) { const n = /(?<![\d'])\b(\d{1,3})\b(?!\s*(?:'|min))/.exec(sinMin); if (n) goles = +n[1]; }
+      mm = /\(?\s*x?\s*(?<!\d)(\d)\s*\)?\s*(?:gol(?:es)?)?\s*$|^\s*(\d)\s+(?:gol(?:es)?\s+)?(?:de\s+)?|\b(\d)\s*gol(?:es)?\b|\bx\s*(\d)\b/.exec(sinMin);
       if (mm && goles === null) { const g = +(mm[1] || mm[2] || mm[3] || mm[4]); if (g >= 1 && g <= 9) goles = g; }
       // número suelto alto sin marca de minuto -> minuto
       if (goles === null) {
@@ -525,7 +615,7 @@
     return R;
   }
 
-  const api = { frase, preparar, nucleo, capital, version: 1 };
+  const api = { frase, preparar, nucleo, capital, catala, esCatala, deporteDe, version: 2 };
   root.Entiende = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

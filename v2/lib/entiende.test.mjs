@@ -152,6 +152,40 @@ const CASOS = [
   ['ganamos!!', { gl: null, goleadores: [] }],
 ];
 
+// --- catalán (escrito y dictado: sin comas, números en letra) ---
+const CA = (o) => Object.assign({ idioma: 'ca' }, o);
+CASOS.push(
+  ['Hem guanyat 3-1 al Ribera, gols de Marín i Ruiz', CA({ momento: 'final', local: CLUB, visitante: 'Ribera', gl: 3, gv: 1, goleadores: [G('Marín'), G('Ruiz')] })],
+  ['hem guanyat tres a u al ribera gols de marin dos i ruiz', CA({ momento: 'final', gl: 3, gv: 1, visitante: 'Ribera', goleadores: [G('Marin', 2), G('Ruiz')] })],
+  ["hem perdut dos a u contra el Olivar, gol d'Àlex. MVP Pol", CA({ momento: 'final', gl: 1, gv: 2, visitante: 'Olivar', goleadores: [G('Àlex')], mvp: 'Pol' })],
+  ['hem empatat 2-2 amb el Sauce, han marcat Soler i Vidal', CA({ momento: 'final', gl: 2, gv: 2, visitante: 'Sauce', goleadores: [G('Soler'), G('Vidal')] })],
+  ['guanyem 4-0 a casa contra la UD Penyes! doblet de Ruiz, Marín i Soler', CA({ momento: 'final', local: CLUB, visitante: 'UD Penyes', gl: 4, gv: 0, goleadores: [G('Ruiz', 2), G('Marín'), G('Soler')] })],
+  ['hem perdut 3-2 a casa del Ribera, van marcar Pol i Dani', CA({ momento: 'final', local: 'Ribera', visitante: CLUB, gl: 3, gv: 2, goleadores: [G('Pol'), G('Dani')] })],
+  ['hem guanyat quatre a dos al ribera', CA({ momento: 'final', gl: 4, gv: 2, visitante: 'Ribera' })],
+  ['hem guanyat 4 2 contra el ribera', CA({ momento: 'final', gl: 4, gv: 2 })],
+  ['al descans anem 1-0, gol de Vidal al minut 23', CA({ momento: 'descanso', gl: 1, gv: 0, goleadores: [G('Vidal', 1, [23])] })],
+  ['gol de Marín al minut 34, anem guanyant 1-0', CA({ momento: 'gol', minuto: 34, goleadores: [G('Marín', 1, [34])] })],
+  ['dissabte a les 18:00 juguem contra el CB Olivar al pavelló municipal', CA({ momento: 'dia', fecha: '2026-12-12', hora: '18:00', visitante: 'CB Olivar' })],
+  ['diumenge a les 11 juguem a casa contra el Ribera, jornada 12', CA({ momento: 'dia', fecha: '2026-12-13', hora: '11:00', visitante: 'Ribera', jornada: 12 })],
+  ['avui a les set de la tarda juguem contra el Sauce', CA({ momento: 'dia', fecha: '2026-12-12', hora: '19:00', visitante: 'Sauce' })],
+  ['onze inicial: 1 Romero, 4 Pastor, 5 Olmo, 6 Gil, 3 Navas, 8 Vera, 10 Sáez, 7 Ibáñez, 11 Luna, 9 Costa, 2 Mora', CA({ momento: 'once', onceN: 11, once0: { dorsal: 1, nombre: 'Romero' } })],
+  ['canvi: entra Ruiz per Marín al minut 60', CA({ momento: 'cambio', minuto: 60, cambio: { entra: 'Ruiz', sale: 'Marín' } })],
+  ['el millor jugador del partit va ser Ruiz', CA({ momento: 'mvp', mvp: 'Ruiz' })],
+  ['ens han guanyat 2 a 0 fora de casa', CA({ momento: 'final', visitante: CLUB, gl: 2, gv: 0 })],
+  ['hem guanyat 3-1 al ribera gols de marin i ruiz mvp marin', CA({ momento: 'final', gl: 3, gv: 1, goleadores: [G('Marin'), G('Ruiz')], mvp: 'Marin' })],
+  // --- deporte (también en castellano) ---
+  ['hemos ganado el partido de básquet 84-79 al Marina', { momento: 'final', gl: 84, gv: 79, visitante: 'Marina', deporte: 'basket', idioma: 'es' }],
+  ['ganamos 84 a 79 al Marina, Marín 22 puntos y Ruiz 15', { momento: 'final', gl: 84, gv: 79, deporte: null, goleadores: [G('Marín', 22), G('Ruiz', 15)] }],
+  ['hem guanyat el partit de bàsquet 84 a 79 al Marina, Marín 22 punts i Ruiz 15', CA({ momento: 'final', gl: 84, gv: 79, deporte: 'basket', goleadores: [G('Marín', 22), G('Ruiz', 15)] })],
+  ['canasta de Marín en el minuto 5, vamos ganando 12-8', { momento: 'gol', deporte: 'basket', goleadores: [G('Marín', 1, [5])] }],
+  ['hem guanyat tres sets a u al Costa', CA({ momento: 'final', gl: 3, gv: 1, visitante: 'Costa', deporte: 'voley' })],
+  ['ganamos tres sets a uno al Costa', { momento: 'final', gl: 3, gv: 1, deporte: 'voley' }],
+  ["hem guanyat 28-24 al Arenal, partit d'handbol, gols de Ruiz 7 i Marín 5", CA({ momento: 'final', gl: 28, gv: 24, deporte: 'balonmano', goleadores: [G('Ruiz', 7), G('Marín', 5)] })],
+  ['hemos ganado el partido de fútbol sala 5 a 3', { momento: 'final', gl: 5, gv: 3, deporte: 'sala' }],
+  ['ganamos 2-0 al Ribera en el partido de fútbol', { deporte: 'futbol' }],
+  ['ganamos 2-0 al Ribera', { deporte: null, idioma: 'es' }],
+);
+
 // sin club guardado: "nosotros" queda vacío, no se inventa
 const SIN_CLUB = [
   ['ganamos 3-1 al Ribera, Marín 2 y Ruiz', { local: null, visitante: 'Ribera', gl: 3, gv: 1, goleadores: [G('Marín', 2), G('Ruiz')] }],

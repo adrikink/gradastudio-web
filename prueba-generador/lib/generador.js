@@ -313,8 +313,18 @@
 
   // ── montar ──
   let COREO = null;
+  // lib/deporte.js (y deporte.json) solo se cargan si un vídeo pide otro deporte o catalán
+  let DEP_JS = null;
+  const cargaDeporte = () => (DEP_JS = DEP_JS || (window.GradaDeporte ? Promise.resolve() : new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = U('lib/deporte.js'); s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar lib/deporte.js')); document.head.appendChild(s);
+  })).then(() => window.GradaDeporte.cargar(G.base)).then(() => window.GradaDeporte).catch((e) => { DEP_JS = null; return null; }));
+  G.deporte = cargaDeporte;
   async function preparaHTML(pz, datos, conEjemplo) {
+    // deporte e idioma (lib/deporte.js): otro deporte o catalán → imágenes, palabras y fechas de ese deporte/idioma
+    const GD = datos && (datos.deporte || datos.idioma === 'ca') ? await cargaDeporte() : null;
+    if (GD) ({ pz, datos } = GD.antes(pz, datos, conEjemplo));
     let h = rellena(pz, datos, conEjemplo);
+    if (GD) h = GD.despues(h, pz, datos);
     // escudos subidos: el nombre lleva «escudo» (como los de siempre)
     const nombres = {};
     for (const c of pz.campos) if (c.tipo === 'escudo') { const v = datos && datos[c.id]; if (v) nombres[v] = 'escudo_' + c.id.replace(/\W/g, '_') + '.png'; }

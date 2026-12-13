@@ -173,6 +173,10 @@ h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppe
 .seg button{min-height:48px;border-radius:12px;font-weight:700;font-size:15px;color:var(--soft);display:flex;align-items:center;justify-content:center;gap:7px}
 .seg button svg{width:19px;height:19px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.deportes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.deportes button{min-height:66px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--soft);line-height:1.1;text-align:center;padding:6px 2px}
+.deportes button svg{width:24px;height:24px}
+.deportes button[aria-pressed=true]{background:var(--o);border-color:var(--o);color:#fff}
 .foto-fila{display:flex;gap:12px;align-items:center;margin-top:12px}
 .foto-mini{width:92px;height:116px;border-radius:12px;flex:none;background:repeating-conic-gradient(#26262b 0 25%,#1c1c20 0 50%) 0 0/16px 16px;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
 .foto-mini img{max-width:100%;max-height:100%;object-fit:contain}
@@ -433,6 +437,10 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
  <symbol id="i-gente" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="9" r="2.2"/><circle cx="19" cy="9" r="2.2"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0M1.5 19a3.6 3.6 0 0 1 5-3.3M22.5 19a3.6 3.6 0 0 0-5-3.3"/></symbol>
  <symbol id="i-balon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 3-1.5 4.5h-5L8 10.5zM12 3v4.5M16 10.5l4.5-1.5M14.5 15l2.5 4M9.5 15L7 19M8 10.5L3.5 9"/></symbol>
+ <symbol id="i-sala" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.2 2.3-1.2 3.7h-4l-1.2-3.7z"/><path d="M3 12h3M18 12h3"/></symbol>
+ <symbol id="i-basket" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/></symbol>
+ <symbol id="i-balonmano" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M4.5 8.5c4 1.5 11 1.5 15 0M4.5 15.5c4-1.5 11-1.5 15 0M12 3c-2.5 3-2.5 15 0 18"/></symbol>
+ <symbol id="i-voley" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3c0 5 2 8 7.8 10.5M12 12c-4.5 2.5-8.5 2-8.8 1.2M12 12c4 2.8 5.2 6.5 4.6 8M12 3c-3.5 2-5 5.5-4.5 9"/></symbol>
  <symbol id="i-copa" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></symbol>
  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/></symbol>
  <symbol id="i-cambio" viewBox="0 0 24 24"><path d="M7 4l-3 3 3 3M4 7h12M17 20l3-3-3-3M20 17H8"/></symbol>
@@ -588,6 +596,7 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
 <div class="toast" id="toast" role="status"></div>
 <canvas class="fiesta" id="fiesta" aria-hidden="true"></canvas>
 
+<script src="lib/textos.js"></script>
 <script src="lib/entiende.js"></script>
 <script src="lib/almacen.js"></script>
 <script src="lib/nombres.js"></script>

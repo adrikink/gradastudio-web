@@ -4,6 +4,7 @@
    - Pasa el manifiesto a una lista sencilla de piezas.
    - Traduce cada campo de la pieza (ids como "momentos.final.final.gf") a un dato de la ficha ("gf"),
      para que el chat, el formulario y el motor hablen de lo mismo.
+   - Carga lib/deporte.js (deporte e idioma de las piezas, fase 2).
    La web solo habla con window.Motor. */
 (function () {
   'use strict';
@@ -114,12 +115,15 @@
     await carga(RAIZ + 'lib/escudo.js');
     await carga(RAIZ + 'lib/generador.js');
     if (!window.Grada || typeof window.Grada.piezas !== 'function') throw new Error('El motor no ha arrancado');
+    // deporte e idioma (fase 2): tablas por deporte, miniaturas por deporte y etiquetas en catalán
+    try { await carga(RAIZ + 'lib/deporte.js'); await window.GradaDeporte.cargar(window.Grada.base); } catch (e) { /* sin deporte: todo como antes */ }
     const man = await window.Grada.piezas();
     const base = window.Grada.base;
     const nombres = Object.fromEntries((man.estilos || []).map(e => [e.id, e.n]));
     const orden = (man.estilos || []).map(e => e.id);
     // miniaturas «con foto» / «sin foto» (las hace prueba-generador/_build/minis_foto.mjs)
     const MF = await window.Grada.minisFoto();
+    const GD = window.GradaDeporte && window.GradaDeporte.listo() ? window.GradaDeporte : null;
     const url = u => u ? new URL(u, base).href : null;
     const ps = (man.piezas || []).map(p => {
       const mf = MF.minis[p.id] || {}, conHueco = !!mf.sf, extra = (MF.extra || []).includes(p.id), mini = url(p.mini), video = url(p.video);
@@ -130,6 +134,8 @@
       miniCon: extra ? url(mf.cf) : mini, miniSin: conHueco ? url(mf.sf) : mini,
       videoCon: extra ? null : video, videoSin: conHueco ? null : video,
       nombreEstilo: window.NombresEstilo ? NombresEstilo.de(p.d, nombres[p.d]) : (nombres[p.d] || p.d), colorFijo: !!p.colorFijo,
+      // deporte con el que nació la pieza y filas de su alineación (para enseñarla en el deporte del club)
+      natal: GD ? GD.natal(p.id) : 'futbol', filas: GD ? GD.filas(p.id) : 0,
       };
     });
     // "Original" es la pieza con la que nació el estilo: hace del momento que le falta, si solo le falta uno
