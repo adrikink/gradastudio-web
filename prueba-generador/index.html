@@ -9,30 +9,43 @@
 :root{color-scheme:dark;--o:#ff4d2e}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 Inter,system-ui,sans-serif;background:#111014;color:#f3f1ec}
-.wrap{max-width:980px;margin:0 auto;padding:24px 18px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 18px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:28px}
 h1{font:400 34px/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 6px}
-p.sub{margin:0 0 18px;color:#b3b0ba}
+h2{font:700 15px Inter,system-ui,sans-serif;margin:22px 0 8px;color:#f3f1ec}
+p.sub{margin:0 0 10px;color:#b3b0ba}
 label{display:block;font-size:13px;color:#b3b0ba;margin:12px 0 4px}
 input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid #2c2b33;background:#1c1b21;color:#f3f1ec;font:inherit}
-.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{margin-top:18px;width:100%;padding:14px;border:0;border-radius:99px;background:var(--o);color:#fff;font:700 17px Inter,system-ui,sans-serif;cursor:pointer}
+input[type=color]{height:46px;padding:4px}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.campos .ancho{grid-column:1/-1}
+.estilos{display:grid;grid-auto-flow:column;grid-auto-columns:96px;gap:8px;overflow-x:auto;padding-bottom:8px}
+.estilos button,.chips button,.seg button{cursor:pointer;font:600 13px Inter,system-ui,sans-serif;color:#f3f1ec}
+.estilos button{padding:0;border:2px solid transparent;border-radius:12px;background:#1c1b21;overflow:hidden;text-align:left}
+.estilos button img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#222}
+.estilos button span{display:block;padding:4px 6px;font-size:11px;color:#b3b0ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.estilos button.on{border-color:var(--o)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.seg button{padding:8px 12px;border-radius:99px;border:1px solid #2c2b33;background:#1c1b21}
+.chips button.on,.seg button.on{background:var(--o);border-color:var(--o)}
+.seg{display:flex;gap:6px}
+button.grande{margin-top:18px;width:100%;padding:14px;border:0;border-radius:99px;background:var(--o);color:#fff;font:700 17px Inter,system-ui,sans-serif;cursor:pointer}
+button.grande.sec{background:#2c2b33}
 button:disabled{opacity:.5;cursor:default}
 .barra{height:8px;border-radius:9px;background:#2c2b33;margin-top:14px;overflow:hidden}
 .barra i{display:block;height:100%;width:0;background:var(--o);transition:width .15s}
 #estado{margin-top:8px;font-size:14px;color:#b3b0ba;min-height:1.4em}
 #log{margin-top:10px;font:12px/1.4 ui-monospace,monospace;color:#8d8a94;white-space:pre-wrap}
-.vista{position:relative;width:100%;aspect-ratio:1080/1920;border-radius:18px;overflow:hidden;background:#000}
-.vista iframe{position:absolute;left:0;top:0;width:1080px;height:1920px;border:0;transform-origin:0 0}
+.vista{position:relative;width:100%;border-radius:18px;overflow:hidden;background:#000}
+.vista iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+.lado{position:sticky;top:12px;align-self:start}
 video{width:100%;border-radius:18px;margin-top:14px;display:none;background:#000}
-input[type=color]{height:46px;padding:4px}
-.esc label small{color:#8d8a94}
-.ops{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
-.ops button{margin:0;padding:0;aspect-ratio:1;border-radius:12px;border:2px solid transparent;background:var(--c1,#12a150) center/72% no-repeat;position:relative}
+.ops{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px;padding-bottom:18px}
+.ops button{margin:0;padding:0;aspect-ratio:1;border-radius:12px;border:2px solid transparent;background:var(--c1,#12a150) center/72% no-repeat;position:relative;cursor:pointer}
 .ops button.on{border-color:#fff}
 .ops button span{position:absolute;left:0;right:0;bottom:-18px;font:600 11px Inter,sans-serif;color:#b3b0ba}
-.ops{padding-bottom:18px}
+.grupo{grid-column:1/-1;font:700 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:#8d8a94;margin-top:16px}
 a.bajar{display:none;margin-top:10px;text-align:center;color:var(--o);font-weight:700}
-@media (max-width:760px){.wrap{grid-template-columns:1fr}}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}.lado{position:static}}
 </style>
 </head>
 <body>
@@ -40,236 +53,149 @@ a.bajar{display:none;margin-top:10px;text-align:center;color:var(--o);font-weigh
  <div>
   <h1>Prueba del generador</h1>
   <p class="sub">El vídeo se hace aquí, en tu navegador. No se envía nada a ningún sitio.</p>
-  <div class="fila">
-   <div><label for="loc">Equipo local</label><input id="loc" value="Pradera" maxlength="14"></div>
-   <div><label for="vis">Equipo visitante</label><input id="vis" value="Ribera" maxlength="14"></div>
-  </div>
-  <div class="fila">
-   <div><label for="gl">Goles local</label><input id="gl" value="2" inputmode="numeric" maxlength="2"></div>
-   <div><label for="gv">Goles visitante</label><input id="gv" value="1" inputmode="numeric" maxlength="2"></div>
-  </div>
-  <label for="tit">Título</label><input id="tit" value="Final" maxlength="10">
-  <label for="gol">Goleadores</label><input id="gol" value="34′ S. Costa · 49′ L. Ibáñez · 71′ D. Prieto" maxlength="60">
-  <label for="comp">Competición</label><input id="comp" value="Liga Juvenil" maxlength="22">
-  <div class="fila">
-   <div><label for="c1">Color del club</label><input id="c1" type="color" value="#12a150"></div>
-   <div><label for="c2">Color oscuro</label><input id="c2" type="color" value="#003016"></div>
-  </div>
-  <div class="esc" data-k="loc"><label>Escudo del local <small>(a color, con fondo o una captura de su foto de perfil: lo pasamos a una tinta)</small></label><input type="file" accept="image/*"><div class="ops"></div></div>
-  <div class="esc" data-k="vis"><label>Escudo del visitante</label><input type="file" accept="image/*"><div class="ops"></div></div>
-  <button id="ver" type="button">Ver la animación</button>
-  <button id="go" type="button">Crear vídeo</button>
+  <h2>1 · Elige el estilo</h2>
+  <div class="estilos" id="estilos"></div>
+  <h2>2 · ¿Qué quieres contar?</h2>
+  <div class="chips" id="momentos"></div>
+  <h2>3 · Formato</h2>
+  <div class="seg" id="formatos"></div>
+  <h2>4 · Tus datos</h2>
+  <p class="sub">Lo que dejes vacío no sale (el gris es solo un ejemplo).</p>
+  <label style="display:flex;gap:8px;align-items:center;color:#f3f1ec"><input type="checkbox" id="casa" checked style="width:auto"> Jugamos en casa (si no, el rival va primero)</label>
+  <div class="campos" id="campos"></div>
+  <button class="grande sec" id="ver" type="button">Ver la animación</button>
+  <button class="grande" id="go" type="button">Crear vídeo</button>
   <div class="barra"><i id="bar"></i></div>
   <div id="estado"></div>
-  <video id="vid" controls playsinline></video>
-  <a class="bajar" id="bajar" download="grada-resultado.mp4">Descargar el vídeo</a>
   <div id="log"></div>
  </div>
- <div><div class="vista" id="vista"><iframe id="fr" title="Vista de la pieza"></iframe></div></div>
+ <div class="lado">
+  <div class="vista" id="vista"><iframe id="fr" title="Vista de la pieza"></iframe></div>
+  <video id="vid" controls playsinline></video>
+  <a class="bajar" id="bajar" download="grada.mp4">Descargar el vídeo</a>
+ </div>
 </div>
 <script src="lib/mp4-muxer.js"></script>
 <script src="lib/escudo.js"></script>
+<script src="lib/generador.js"></script>
 <script>
-const W=1080,H=1920,FPS=30,DUR=6.5,N=Math.round(DUR*FPS);
-// en el móvil se hace a 720p: el iPhone cierra la página si se queda sin memoria
-const MOVIL=/movil/.test(location.search)||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
-const OW=MOVIL?720:1080,OH=MOVIL?1280:1920;
-const marca=o=>{try{localStorage.setItem('grada_gen',JSON.stringify(Object.assign({t:Date.now()},o)))}catch(e){}};
-addEventListener('DOMContentLoaded',()=>{try{const u=JSON.parse(localStorage.getItem('grada_gen')||'null');
-  if(u&&!u.fin){document.getElementById('estado').textContent='La última vez la página se cerró en: '+u.paso+(u.f!=null?' (foto '+u.f+' de '+N+')':'')+'. Haz una captura de esto y mándala.';}}catch(e){}});
-const $=id=>document.getElementById(id);
-const log=t=>{$('log').textContent+=t+'\n'};
-const estado=t=>{$('estado').textContent=t};
-const fr=$('fr'),vista=$('vista');
-function ajusta(){fr.style.transform='scale('+(vista.clientWidth/W)+')'}
-addEventListener('resize',ajusta);ajusta();
+const $ = (id) => document.getElementById(id);
+const log = (t) => { $('log').textContent += t + '\n'; };
+const estado = (t) => { $('estado').textContent = t; };
+const NOMBRES = { auto: 'Dibujo', invertido: 'Al revés', claro: 'Lo blanco', negativo: 'Sin lo negro', silueta: 'Silueta' };
+const FASES = { preparando: 'Preparando la pieza…', letras: 'Cargando letras…', imagenes: 'Cargando imágenes…', fotos: 'Creando el vídeo', sonido: 'Añadiendo el sonido…', guardando: 'Guardando el vídeo…', listo: 'Listo' };
+const PESO = { preparando: [0, .02], letras: [.02, .05], imagenes: [.05, .08], fotos: [.08, .95], sonido: [.95, .98], guardando: [.98, 1], listo: [1, 1] };
+// si Safari cierra la página por memoria, la próxima vez se dice dónde se quedó
+const marca = (o) => { try { localStorage.setItem('grada_gen', JSON.stringify(Object.assign({ t: Date.now() }, o))); } catch (e) {} };
+try { const u = JSON.parse(localStorage.getItem('grada_gen') || 'null'); if (u && !u.fin) estado('La última vez la página se cerró en: ' + u.paso + '. Haz una captura de esto y mándala.'); } catch (e) {}
 
-let BASE=null;const escudo={loc:null,vis:null};
-const txt=s=>s.trim().toUpperCase().replace(/[<>&]/g,'');
-async function cargaTexto(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.text()}
-const NOMBRES={auto:'Dibujo',invertido:'Al revés',claro:'Lo blanco',negativo:'Sin lo negro',silueta:'Silueta'};
-const aBlob=async u=>URL.createObjectURL(await (await fetch(u)).blob());
-document.querySelectorAll('.esc').forEach(div=>{
-  const k=div.dataset.k,ops=div.querySelector('.ops');
-  div.querySelector('input').onchange=async e=>{
-    const f=e.target.files[0];ops.innerHTML='';escudo[k]=null;if(!f)return;
-    ops.textContent='Pasando el escudo a una tinta…';
-    try{
-      const url=URL.createObjectURL(f);const r=await GradaEscudo.convertir(url);URL.revokeObjectURL(url);
-      ops.textContent='';
-      for(const n of ['auto','invertido','claro','negativo','silueta']){
-        const bt=document.createElement('button');bt.type='button';bt.style.backgroundImage='url('+r.opciones[n]+')';
-        bt.innerHTML='<span>'+NOMBRES[n]+'</span>';bt.title=NOMBRES[n];
-        bt.onclick=async()=>{ops.querySelectorAll('button').forEach(x=>x.classList.remove('on'));bt.classList.add('on');escudo[k]=await aBlob(r.opciones[n])};
-        ops.appendChild(bt);
-        if(n===r.recomendada)bt.click();
-      }
-    }catch(err){ops.textContent='No hemos podido leer ese escudo: '+err.message}
-  };
-});
-const pinta=()=>document.documentElement.style.setProperty('--c1',$('c1').value);$('c1').oninput=pinta;pinta();
+let MANI, EST, MOM, FMT, PIEZA, CAMPOS = [];
+const datos = {};
+const fr = $('fr'), vista = $('vista');
+function ajusta(w, h) { vista.style.aspectRatio = w + '/' + h; fr.style.width = w + 'px'; fr.style.height = h + 'px'; fr.style.transform = 'scale(' + (vista.clientWidth / w) + ')'; }
+addEventListener('resize', () => PIEZA && ajusta(PIEZA.w, PIEZA.h));
 
-// Todo lo que la pieza carga de fuera (letras, escudos, texturas) se mete dentro, una sola vez:
-// así cada foto del vídeo se hace copiando solo el HTML, sin volver a buscar nada.
-const aData=async u=>{const b=await (await fetch(u)).blob();return await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)})};
-let FUENTES=null;
-async function incrustar(h){
-  const m=h.match(/<link href="(https:\/\/fonts\.googleapis\.com\/[^"]+)" rel="stylesheet">/);
-  if(m){
-    if(!FUENTES){
-      let css=await (await fetch(m[1].replace(/&amp;/g,'&'))).text();
-      // solo los alfabetos que usamos (latín y latín ampliado: tildes, ñ, ç)
-      css=css.split('/*').filter(b=>!b.trim()||/^\s*latin(-ext)?\s*\*\//.test(b)).map(b=>b?'/*'+b:'').join('');
-      const us=[...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map(x=>x[1]))];
-      const ds=await Promise.all(us.map(aData));
-      us.forEach((u,i)=>{css=css.split(u).join(ds[i])});
-      FUENTES=css;
+function piezasDe(d) { return MANI.piezas.filter((p) => p.d === d); }
+function pintaEstilos() {
+  $('estilos').innerHTML = MANI.estilos.map((e) => `<button type="button" data-d="${e.id}" class="${e.id === EST ? 'on' : ''}">${e.mini ? `<img loading="lazy" src="${e.mini}" alt="">` : '<img alt="">'}<span>${e.n}</span></button>`).join('');
+}
+function pintaMomentos() {
+  const ps = piezasDe(EST), ms = MANI.momentos.filter(([k]) => ps.some((p) => p.m === k));
+  if (!ms.some(([k]) => k === MOM)) MOM = ms[0][0];
+  $('momentos').innerHTML = ms.map(([k, n]) => `<button type="button" data-m="${k}" class="${k === MOM ? 'on' : ''}">${n}</button>`).join('');
+  const fs = [...new Set(ps.filter((p) => p.m === MOM).map((p) => p.f))];
+  if (!fs.includes(FMT)) FMT = fs.includes('story') ? 'story' : fs[0];
+  $('formatos').innerHTML = fs.map((f) => `<button type="button" data-f="${f}" class="${f === FMT ? 'on' : ''}">${f === 'post' ? 'Post 4:5' : f === 'story' ? 'Story 9:16' : f}</button>`).join('');
+}
+async function elige() {
+  pintaEstilos(); pintaMomentos();
+  PIEZA = MANI.piezas.find((p) => p.d === EST && p.m === MOM && p.f === FMT);
+  history.replaceState(null, '', '?pieza=' + PIEZA.id + (/movil/.test(location.search) ? '&movil=1' : ''));
+  ajusta(PIEZA.w, PIEZA.h);
+  CAMPOS = await Grada.campos(PIEZA.id);
+  pintaCampos();
+  await ver(false);
+}
+function pintaCampos() {
+  const c = $('campos'); c.innerHTML = '';
+  let grupo = null;
+  for (const f of CAMPOS) {
+    if (f.grupo !== grupo) { grupo = f.grupo; const g = document.createElement('div'); g.className = 'grupo'; g.textContent = grupo === 'Partido' ? 'La pieza' : grupo; c.appendChild(g); }
+    const d = document.createElement('div');
+    const id = 'c_' + f.id.replace(/\W/g, '_');
+    const v = datos[f.id] != null && f.tipo !== 'escudo' ? datos[f.id] : (f.tipo === 'color' ? f.ejemplo : '');
+    if (f.tipo === 'escudo') {
+      d.className = 'ancho esc';
+      d.innerHTML = `<label for="${id}">${f.etiqueta} <small>(a color, con fondo o una captura de su foto de perfil: lo pasamos a una tinta)</small></label><input id="${id}" type="file" accept="image/*" data-campo="${f.id}"><div class="ops"></div>`;
+      const ops = d.querySelector('.ops');
+      d.querySelector('input').onchange = async (e) => {
+        const file = e.target.files[0]; ops.innerHTML = ''; delete datos[f.id]; if (!file) return;
+        ops.textContent = 'Pasando el escudo a una tinta…';
+        try {
+          const r = await Grada.escudo(file); ops.textContent = '';
+          for (const n of ['auto', 'invertido', 'claro', 'negativo', 'silueta']) {
+            const bt = document.createElement('button'); bt.type = 'button'; bt.style.backgroundImage = 'url(' + r.opciones[n] + ')';
+            bt.innerHTML = '<span>' + NOMBRES[n] + '</span>'; bt.title = NOMBRES[n];
+            bt.onclick = () => { ops.querySelectorAll('button').forEach((x) => x.classList.remove('on')); bt.classList.add('on'); datos[f.id] = r.opciones[n]; };
+            ops.appendChild(bt); if (n === r.recomendada) bt.click();
+          }
+          window.__escudoListo = (window.__escudoListo || 0) + 1;
+        } catch (err) { ops.textContent = 'No hemos podido leer ese escudo: ' + err.message; }
+      };
+    } else {
+      d.className = f.tipo === 'texto' && String(v).length > 18 ? 'ancho' : '';
+      const tipo = f.tipo === 'numero' ? 'text" inputmode="decimal' : f.tipo === 'fecha' ? 'date' : f.tipo === 'color' ? 'color' : 'text';
+      d.innerHTML = `<label for="${id}">${f.etiqueta}</label><input id="${id}" type="${tipo}" data-campo="${f.id}"${f.max ? ` maxlength="${f.max}"` : ''}>`;
+      const inp = d.querySelector('input'); inp.value = v; if (f.tipo !== 'color' && f.tipo !== 'fecha') inp.placeholder = f.ejemplo;
+      inp.oninput = () => { datos[f.id] = inp.value; if (f.tipo === 'color' && f.id === 'colores.vivo') document.documentElement.style.setProperty('--c1', inp.value); };
     }
-    h=h.replace(m[0],'<style>'+FUENTES+'</style>');
+    c.appendChild(d);
   }
-  const urls=[...new Set([...h.matchAll(/url\(([^)"']+)\)/g)].map(x=>x[1]).filter(u=>!u.startsWith('data:')&&!u.startsWith('#')))];
-  const ds=await Promise.all(urls.map(u=>aData(new URL(u,location.href).href)));
-  let vars='';
-  urls.forEach((u,i)=>{h=h.split('url('+u+')').join('var(--g'+i+')');vars+='--g'+i+':url("'+ds[i]+'");'});
-  return h.replace(/<head>/i,'<head><style>:root{'+vars+'}</style>');
+  const vivo = CAMPOS.find((f) => f.id === 'colores.vivo'); if (vivo) document.documentElement.style.setProperty('--c1', datos[vivo.id] || vivo.ejemplo);
 }
-
-// Captura propia: la pieza ya lleva todo dentro, así que cada foto = el HTML de ese momento dentro de un SVG
-function capturador(w){
-  const d=w.document;
-  d.querySelectorAll('script,link').forEach(e=>e.remove());
-  const ser=new XMLSerializer();
-  return ()=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+ser.serializeToString(d.documentElement)+'</foreignObject></svg>');
+// datos que valen para esta pieza (los demás se quedan guardados por si se cambia de pieza)
+const datosPieza = () => Object.assign(Object.fromEntries(CAMPOS.filter((f) => datos[f.id] != null && datos[f.id] !== '').map((f) => [f.id, datos[f.id]])), { enCasa: $('casa').checked });
+const vacio = () => !CAMPOS.some((f) => f.tipo !== 'color' && datos[f.id] != null && datos[f.id] !== '');
+async function ver(jugar = true) {
+  try { const w = await Grada.montar(fr, PIEZA.id, datosPieza(), { conEjemplo: vacio() }); if (jugar) w.__grada.tl.play(0); else w.__grada.tl.progress(1).pause(); }
+  catch (e) { estado('Error: ' + e.message); }
 }
-const imagen=src=>new Promise((ok,ko)=>{const i=new Image();i.decoding='async';i.onload=()=>ok(i);i.onerror=()=>ko(new Error('No se pudo pintar una foto'));i.src=src});
-
-// Monta la pieza con los datos del formulario dentro del iframe y prepara la animación
-async function monta(){
-  if(!BASE)BASE=await cargaTexto('plantilla.html');
-  const L=txt($('loc').value)||'LOCAL',V=txt($('vis').value)||'VISITANTE';
-  const gl=($('gl').value||'0').replace(/\D/g,'').slice(0,2)||'0',gv=($('gv').value||'0').replace(/\D/g,'').slice(0,2)||'0';
-  const T=txt($('tit').value)||'FINAL',G=txt($('gol').value),C=txt($('comp').value)||'LIGA';
-  let h=BASE.replace(/PRADERA 2 - 1 RIBERA/g,`${L} ${gl} - ${gv} ${V}`).replace(/SOMOS<br>PRADERA/g,'SOMOS<br>'+L)
-    .replace(/>FINAL<\/div>/g,'>'+T+'</div>').replace('34′ S. COSTA · 49′ L. IBÁÑEZ · 71′ D. PRIETO',G)
-    .replace('CF PRADERA · LIGA JUVENIL · ',`${L} · ${C} · `)
-    .split('#12a150').join($('c1').value).split('#003016').join($('c2').value);
-  if(escudo.loc)h=h.split('a/cfpradera.png').join(escudo.loc);
-  if(escudo.vis)h=h.split('a/cdribera.png').join(escudo.vis);
-  h=h.replace(/<head>/i,'<head><base href="'+new URL('.',location.href).href+'">');
-  h=await incrustar(h);
-  h=h.replace(/<\/body>/i,'<script src="lib/gsap.min.js"><\/script><script src="lib/snapdom.js"><\/script></body>');
-  await new Promise(ok=>{fr.onload=ok;fr.srcdoc=h});
-  const w=fr.contentWindow,d=fr.contentDocument;
-  await d.fonts.ready;
-  const urls=new Set();
-  for(const el of d.querySelectorAll('*'))for(const v of [w.getComputedStyle(el).backgroundImage,w.getComputedStyle(el).webkitMaskImage||w.getComputedStyle(el).maskImage])
-    for(const m of (v||'').matchAll(/url\("?([^")]+)"?\)/g))urls.add(m[1]);
-  await Promise.all([...urls].map(u=>{const i=new w.Image();i.src=u;return i.decode().catch(()=>0)}).concat([...d.images].map(i=>i.decode().catch(()=>0))));
-  // textos largos: se encogen para no salirse de la pieza
-  for(const [sel,max] of [['.tag',980],['.tag2',960]]){const e=d.querySelector(sel);if(!e)continue;
-    for(let i=0;i<30&&e.getBoundingClientRect().width>max;i++){const t=sel==='.tag'?e.querySelector('span'):e;t.style.fontSize=(parseFloat(w.getComputedStyle(t).fontSize)*0.94)+'px'}}
-  w.__VAR=1;w.__PAPEL=/paper|papel|torn|folds|pliegue|cartulina|kraft/i.test(BASE.replace(/<link[^>]+>/g,''));
-  w.eval(await cargaTexto('lib/coreografia.js'));
-  if(!w.__grada)throw new Error('La animación no ha arrancado');
-  return w;
-}
-
-$('ver').onclick=async()=>{try{const w=await monta();w.__grada.tl.play(0)}catch(e){estado('Error: '+e.message)}};
-
-async function codecVideo(){
-  for(const codec of (MOVIL?['avc1.64001f','avc1.4d001f','avc1.42001f','avc1.640028','avc1.42e01f']:['avc1.640028','avc1.4d0028','avc1.42003e'])){
-    const c={codec,width:OW,height:OH,bitrate:MOVIL?6e6:9e6,framerate:FPS};
-    try{if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch(e){}
+$('estilos').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; EST = b.dataset.d; elige(); };
+$('momentos').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; MOM = b.dataset.m; elige(); };
+$('formatos').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; FMT = b.dataset.f; elige(); };
+$('ver').onclick = () => ver(true);
+$('go').onclick = async () => {
+  const b = $('go'); b.disabled = true; $('vid').style.display = 'none'; $('bajar').style.display = 'none'; $('log').textContent = ''; window.__resultado = null;
+  log(navigator.userAgent);
+  try {
+    marca({ paso: 'preparando' });
+    let ult = 0;
+    const r = await Grada.crearVideo({ pieza: PIEZA.id, datos: datosPieza(), iframe: fr, conEjemplo: !!window.__conEjemplo, alProgreso: (fase, x, t) => {
+      const [a, z] = PESO[fase] || [0, 1];
+      $('bar').style.width = (100 * (a + (z - a) * x)) + '%';
+      estado(FASES[fase] + (fase === 'fotos' ? ' · foto ' + t : ''));
+      if (fase !== 'fotos' || performance.now() - ult > 1000) { ult = performance.now(); marca({ paso: FASES[fase] + (t ? ' ' + t : '') }); }
+    } });
+    $('vid').src = r.url; $('vid').style.display = 'block'; $('bajar').href = r.url; $('bajar').download = 'grada-' + PIEZA.id + '.mp4'; $('bajar').style.display = 'block';
+    estado('Listo en ' + r.segundos + ' s · ' + r.mb.toFixed(1) + ' MB');
+    log('vídeo: ' + r.codec + ' ' + r.ancho + 'x' + r.alto + ' · sonido: ' + (r.audio ? 'sí' : 'no (este navegador no codifica AAC)') + ' · ' + r.msFoto + ' ms por foto · textos ajustados: ' + r.ajustes);
+    marca({ paso: 'listo', fin: 1 });
+    window.__resultado = { s: r.segundos, mb: r.mb, codec: r.codec, audio: r.audio, ms: r.msFoto, ancho: r.ancho, alto: r.alto, ajustes: r.ajustes };
+  } catch (e) {
+    marca({ paso: 'error: ' + (e && e.message || e), fin: 1 }); estado('Error: ' + (e && e.message || e)); log(String(e && e.stack || e)); window.__resultado = { error: String(e && e.message || e) };
   }
-  return null;
-}
-async function codecAudio(sr,ch){
-  if(!('AudioEncoder' in window))return null;
-  const c={codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:ch,bitrate:160000};
-  try{if((await AudioEncoder.isConfigSupported(c)).supported)return c}catch(e){}
-  return null;
-}
-
-$('go').onclick=async()=>{
-  const b=$('go');b.disabled=true;$('vid').style.display='none';$('bajar').style.display='none';$('log').textContent='';
-  const t0=performance.now();
-  try{
-    if(!('VideoEncoder' in window))throw new Error('Este navegador no puede crear vídeo (no tiene WebCodecs).');
-    marca({paso:'preparando'});estado('Preparando la pieza…');
-    const w=await monta();const tl=w.__grada.tl;tl.pause(0);
-    const vc=await codecVideo();if(!vc)throw new Error('Este navegador no puede codificar H.264.');
-    log(navigator.userAgent);log('vídeo: '+vc.codec+' '+OW+'x'+OH);
-    // sonido
-    let audioBuf=null,ac=null;
-    try{
-      const ab=await (await fetch('a/sonido.m4a')).arrayBuffer();
-      const ctx=new (window.AudioContext||window.webkitAudioContext)();
-      audioBuf=await ctx.decodeAudioData(ab);ctx.close&&ctx.close();
-      ac=await codecAudio(audioBuf.sampleRate,audioBuf.numberOfChannels);
-    }catch(e){log('sonido: no se pudo leer ('+e.message+')')}
-    log('sonido: '+(ac?ac.codec+' '+ac.sampleRate+' Hz':'sin sonido (este navegador no codifica AAC)'));
-    const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),
-      video:{codec:'avc',width:OW,height:OH,frameRate:FPS},
-      ...(ac?{audio:{codec:'aac',sampleRate:ac.sampleRate,numberOfChannels:ac.numberOfChannels}}:{}),
-      fastStart:'in-memory',firstTimestampBehavior:'offset'});
-    let fallo=null;
-    const ve=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>{fallo=e}});
-    ve.configure(vc);
-    const cv=document.createElement('canvas');cv.width=OW;cv.height=OH;const g=cv.getContext('2d');
-    const snap=w.snapdom;
-    const raiz=w.document.documentElement;
-    marca({paso:'creando el vídeo',f:0});estado('Creando el vídeo…');fr.style.visibility='hidden';
-    let tCap=0;
-    const foto=capturador(w);
-    // si el navegador no sabe pintar la captura propia, se usa la de siempre (más lenta)
-    let propia=true;
-    try{tl.seek(0,false);await imagen(foto())}catch(e){propia=false;log('captura propia no disponible: '+e.message)}
-    log('captura: '+(propia?'propia':'snapdom'));
-    const VUELO=MOVIL?3:5,cola=[];
-    const pide=f=>{tl.seek(f/FPS,false);return propia?imagen(foto()):snap.toCanvas(raiz,{embedFonts:true,width:W,height:H,dpr:1,scale:OW/W,fast:true})};
-    let sig=0;
-    for(let f=0;f<N;f++){
-      if(fallo)throw fallo;
-      const a=performance.now();
-      while(sig<N&&cola.length<VUELO)cola.push(pide(sig++));
-      const c=await cola.shift();
-      tCap+=performance.now()-a;
-      g.clearRect(0,0,OW,OH);g.drawImage(c,0,0,OW,OH);if(!propia){c.width=0;c.height=0}else c.src='';
-      const vf=new VideoFrame(cv,{timestamp:Math.round(f*1e6/FPS),duration:Math.round(1e6/FPS)});
-      ve.encode(vf,{keyFrame:f%60===0});vf.close();
-      while(ve.encodeQueueSize>4)await new Promise(r=>setTimeout(r,5));
-      $('bar').style.width=(100*(f+1)/N*0.95)+'%';if(f%10===0)marca({paso:'creando el vídeo',f});
-      if(f===0)log('primer fotograma: '+Math.round(performance.now()-a)+' ms');
-    }
-    await ve.flush();ve.close();
-    log('captura media: '+Math.round(tCap/N)+' ms por fotograma');
-    if(ac){
-      marca({paso:'añadiendo el sonido'});estado('Añadiendo el sonido…');
-      const ae=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>{fallo=e}});
-      ae.configure(ac);
-      const sr=audioBuf.sampleRate,chn=audioBuf.numberOfChannels,len=Math.min(audioBuf.length,Math.round(DUR*sr)),PASO=1024;
-      const canales=[...Array(chn)].map((_,i)=>audioBuf.getChannelData(i));
-      for(let i=0;i<len;i+=PASO){
-        const n=Math.min(PASO,len-i);const plano=new Float32Array(n*chn);
-        for(let k=0;k<chn;k++)plano.set(canales[k].subarray(i,i+n),k*n);
-        const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:chn,timestamp:Math.round(i*1e6/sr),data:plano});
-        ae.encode(ad);ad.close();
-      }
-      await ae.flush();ae.close();
-      if(fallo)throw fallo;
-    }
-    marca({paso:'guardando el vídeo'});muxer.finalize();
-    const blob=new Blob([muxer.target.buffer],{type:'video/mp4'});
-    const url=URL.createObjectURL(blob);
-    $('vid').src=url;$('vid').style.display='block';$('bajar').href=url;$('bajar').style.display='block';
-    $('bar').style.width='100%';
-    const s=((performance.now()-t0)/1000).toFixed(1);
-    estado('Listo en '+s+' s · '+(blob.size/1e6).toFixed(1)+' MB');
-    log('total: '+s+' s');
-    marca({paso:'listo',fin:1});window.__resultado={s:+s,mb:blob.size/1e6,codec:vc.codec,audio:!!ac,ms:Math.round(tCap/N)};
-  }catch(e){marca({paso:'error: '+(e&&e.message||e),fin:1});estado('Error: '+(e&&e.message||e));log(String(e&&e.stack||e));window.__resultado={error:String(e&&e.message||e)}}
-  fr.style.visibility='';b.disabled=false;
+  b.disabled = false;
 };
+// para las pruebas: rellena campos por código
+window.__pon = (o) => { if ('enCasa' in o) { $('casa').checked = o.enCasa !== false; o = Object.assign({}, o); delete o.enCasa; } Object.assign(datos, o); pintaCampos(); };
+(async () => {
+  MANI = await Grada.piezas();
+  const q = new URLSearchParams(location.search).get('pieza');
+  const p = MANI.piezas.find((x) => x.id === q) || MANI.piezas.find((x) => x.id === 'gol2__final__story') || MANI.piezas[0];
+  EST = p.d; MOM = p.m; FMT = p.f;
+  await elige();
+  window.__listo = true;
+})();
 </script>
 </body>
 </html>
