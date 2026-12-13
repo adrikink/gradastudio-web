@@ -9,6 +9,15 @@ const CLUB = 'CF Pradera';
 const G = (nombre, goles = 1, minutos = []) => ({ nombre, goles, minutos });
 
 const CASOS = [
+  // --- goles del rival ---
+  ['hemos ganado 3-1 al ribera, goles de marin 2 y ruiz, por ellos marco lopez', { momento: 'final', gl: 3, gv: 1, goleadores: [G('Marin', 2), G('Ruiz'), { nombre: 'Lopez', goles: 1, minutos: [], eq: 'rival' }] }],
+  ['perdimos 1-2 con el olivar, gol de vidal, de ellos marcaron soto y mena. mvp vidal', { momento: 'final', goleadores: [G('Vidal'), { nombre: 'Soto', goles: 1, minutos: [], eq: 'rival' }, { nombre: 'Mena', goles: 1, minutos: [], eq: 'rival' }], mvp: 'Vidal' }],
+  // --- dictado por voz (sin guiones ni comas) ---
+  ['hemos ganado 42 al ribera', { momento: 'final', gl: 4, gv: 2, visitante: 'Ribera' }],
+  ['hemos quedado 4 2 contra el ribera', { momento: 'final', gl: 4, gv: 2 }],
+  ['hemos empatado 22 con el ribera', { momento: 'final', gl: 2, gv: 2 }],
+  ['hemos ganado 103 a 98 al marina', { momento: 'final', gl: 103, gv: 98 }],
+  ['hemos ganado 4 a 2 al ribera goles de marin dos ruiz y pol', { momento: 'final', gl: 4, gv: 2, goleadores: [G('Marin', 2), G('Ruiz'), G('Pol')] }],
   // --- resultado / final ---
   ['Hola, buenas, hemos ganado 3-1 al Ribera, Marín 2 y Ruiz, MVP Marín',
     { momento: 'final', local: CLUB, visitante: 'Ribera', gl: 3, gv: 1, goleadores: [G('Marín', 2), G('Ruiz')], mvp: 'Marín' }],

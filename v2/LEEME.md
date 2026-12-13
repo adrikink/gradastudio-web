@@ -3,3 +3,7 @@ Qué hace: Inicio («¿Qué vamos a crear hoy?», texto/voz, acciones, diseños)
 Cómo usarlo: servir `web-dominio/` como web estática y abrir `/v2/`. Usa el motor de `../prueba-generador/lib/generador.js` (+ `lib/fotos.js` para el recorte).
 Piezas: `lib/entiende.js` (frase → datos), `lib/almacen.js` (club, listas, favoritos, cuenta gratis/Pro, Mis vídeos y foto del equipo; solo en el dispositivo), `lib/nombres.js` (nombre corto de los 81 estilos), `lib/motor.js`, `app.js`.
 Probar: `node v2/lib/entiende.test.mjs` · URL: `?prueba=memoria`, `?prueba=navegador`, `?sinBienvenida`, `?prueba=1` (acepta el código GRADA-PRUEBA en el muro).
+
+## Con foto / Sin foto (13/12/2026)
+- Interruptor grande «Con foto / Sin foto» en Inicio, Estilos y recomendados; se guarda en el dispositivo (`grada_v2_confoto`, por defecto con foto). Al elegir un diseño, el editor arranca en ese modo; en Fotos se cambia.
+- Sin foto: miniaturas `d/sf/*-sf.webp` (el escudo ocupa el hueco, centrado). Con foto en diseños sin hueco: si cabe, la foto se añade sola (`d/cf/*-cf.webp`); lista en `prueba-generador/fotos_extra.json`.

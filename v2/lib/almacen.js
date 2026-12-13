@@ -60,6 +60,9 @@
     },
     olvida(k, v) { const t = lee(K_LIS) || {}; t[k] = (t[k] || []).filter(x => x !== v); pon(K_LIS, t); },
     // cuenta de vídeos gratis y Pro (solo en el dispositivo; el cobro de verdad aún no existe)
+    // galería: diseños «con foto» (por defecto) o «sin foto»
+    conFoto: () => lee('grada_v2_confoto') !== false,
+    ponConFoto: v => pon('grada_v2_confoto', !!v),
     cuenta: () => Object.assign({ hechos: 0, pro: false }, lee(K_CUENTA) || {}),
     sumaHecho() { const c = A.cuenta(); c.hechos++; pon(K_CUENTA, c); return c; },
     ponPro(codigo) { const c = A.cuenta(); c.pro = true; c.codigo = codigo; c.desde = Date.now(); pon(K_CUENTA, c); return c; },

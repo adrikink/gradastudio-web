@@ -162,6 +162,12 @@ h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppe
 .fila-res .et{width:104px;flex:none;font-weight:700}
 .vacio-datos{padding:16px;color:var(--soft);font-size:15px;text-align:center}
 
+/* interruptor «Con foto / Sin foto» de la galería */
+.interruptor{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--card);margin:16px 0 4px}
+.interruptor button{min-height:52px;border-radius:12px;font-weight:800;font-size:16px;color:var(--soft);display:flex;align-items:center;justify-content:center;gap:8px}
+.interruptor button svg{width:22px;height:22px}
+.interruptor button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.panel .interruptor{margin:0 0 12px}
 /* foto */
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:16px;background:var(--card);border:1px solid var(--line);gap:4px}
 .seg button{min-height:48px;border-radius:12px;font-weight:700;font-size:15px;color:var(--soft);display:flex;align-items:center;justify-content:center;gap:7px}
@@ -215,6 +221,13 @@ details.mas[open] summary svg{transform:rotate(180deg)}
 .lin .num button{width:44px;height:52px;font-size:22px}
 .lin .num input{width:54px;flex:none;font-size:22px!important;min-height:52px!important}
 .lin .quita{width:44px;height:52px;border-radius:12px;color:var(--mute);display:grid;place-items:center}
+.lin{flex-wrap:wrap}
+.lin input[data-nom]{flex:1 1 140px;min-width:0}
+.eqg{flex:none;display:flex;align-items:center;gap:7px;min-height:52px;max-width:118px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:13.5px;text-transform:uppercase}
+.eqg i{width:12px;height:12px;border-radius:50%;background:var(--o);flex:none}
+.eqg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eqg.riv{color:var(--soft)}
+.eqg.riv i{background:#8a8992}
 
 /* estilos (galería) */
 .est-cab h1{font-size:40px;margin-top:8px}
@@ -489,6 +502,7 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
    <button type="submit" class="redondo env" aria-label="Enviar"><svg class="i"><use href="#i-send"/></svg></button>
   </form>
   <div class="acciones" id="acciones" role="group" aria-label="Qué vídeo quieres"></div>
+  <div class="interruptor" data-confoto role="group" aria-label="Diseños con foto o sin foto"></div>
   <div class="titbar"><h2 id="disTit">Diseños para tu club</h2><button type="button" class="enlace" data-ir="estilos">Ver todos<svg class="i"><use href="#i-der"/></svg></button></div>
   <div class="disenos" id="disenos"></div>
   <div class="titbar"><h2>Últimos vídeos</h2><button type="button" class="enlace" data-ir="mis">Ver todos<svg class="i"><use href="#i-der"/></svg></button></div>
@@ -518,6 +532,7 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
  <!-- ESTILOS -->
  <section class="vista" id="v-estilos" aria-label="Estilos">
   <div class="est-cab"><h1>Estilos</h1><p id="estSub">Todos se adaptan a tu escudo y tus colores.</p></div>
+  <div class="interruptor" data-confoto role="group" aria-label="Diseños con foto o sin foto"></div>
   <div class="filtros" id="estFil" role="group" aria-label="Qué vídeo"></div>
   <div id="estCont"></div>
  </section>

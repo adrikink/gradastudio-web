@@ -399,8 +399,9 @@
     const { b, o } = T;
     let ini = -1, libre = false;
     const reTrig = /\b(?:go+l+(?:es)?(?: nuestros)? de?|goleadores?|marcaron|marco|han marcado|ha marcado|tantos de|anotaron|anoto|golazo(?:s)? de|doblete\s+de|triplete\s+de|poker\s+de|marcan|marca|goles)\b\s*:?\s*/g;
-    let m = reTrig.exec(b);
-    if (m) {
+    let m = ctx.desde != null ? null : reTrig.exec(b);
+    if (ctx.desde != null) ini = ctx.desde;
+    else if (m) {
       ini = m.index;
       // "doblete de X" / "triplete de X": el número va dentro del trozo
       if (!/^(doblete|triplete|poker)/.test(m[0])) ini = m.index + m[0].length;
@@ -425,8 +426,24 @@
     const c = corte.exec(b);
     if (c) finT = c.index;
     if (ctx.mvpIni > ini && ctx.mvpIni < finT) finT = ctx.mvpIni;
+    // goles del rival: «por ellos marcó López», «el suyo lo metió López», «de ellos López»
+    let delRival = [];
+    if (ctx.desde == null) {
+      const RIV = /\b(?:por|de|para) (?:ellos|parte (?:del rival|de ellos)|el rival|los rivales)\b|\b(?:el|los) suyos?\b|\bdel rival\b/g;
+      RIV.lastIndex = Math.max(0, ini);
+      const rm = RIV.exec(b);
+      if (rm && !(ctx.mvpIni > ini && rm.index > ctx.mvpIni)) {
+        if (rm.index < finT || finT < b.length) {
+          let d0 = rm.index + rm[0].length;
+          const salta = /^\s*(?:(?:lo|la|los|las|han|ha|que|el|gol|goles|de|:|,)\s+)*(?:marc\w*|meti\w*|anot\w*|hizo|hicieron)?\s*:?\s*/.exec(b.slice(d0));
+          if (salta) d0 += salta[0].length;
+          delRival = goleadores(T, mk, { ...ctx, desde: d0 }).map(g => ({ ...g, eq: 'rival' }));
+          if (rm.index < finT) finT = rm.index;
+        }
+      }
+    }
     const tramoB = b.slice(ini, finT), tramoO = o.slice(ini, finT);
-    if (!tramoB.trim()) return [];
+    if (!tramoB.trim()) return delRival;
 
     // trocear por comas e "y"
     const trozos = [];
@@ -491,7 +508,7 @@
       else out.push({ nombre, goles: g, minutos });
     }
     out.forEach(x => x.minutos.sort((a, b) => a - b));
-    return out.slice(0, 11);
+    return out.slice(0, 11).concat(delRival.slice(0, 8));
   }
 
   function fin(R) {

@@ -1,0 +1,200 @@
+[
+ {
+  "deporte": "futbol",
+  "archivo": "r_deporte/futbol/fotos_px_7513413_pabellon.jpg.webp",
+  "sustituye_a": "r/fotos_px_7513413_pabellon.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/green-football-field-399187/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "campo de fútbol de noche vacío, porterías y focos",
+  "como": "encuadre 3:2 como el original y tono acercado al pabellón (65 %)"
+ },
+ {
+  "deporte": "sala",
+  "archivo": "r_deporte/sala/fotos_px_7513413_pabellon.jpg.webp",
+  "sustituye_a": "r/fotos_px_7513413_pabellon.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/sunlit-indoor-gymnasium-with-sports-equipment-38919355/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón vacío con porterías de fútbol sala/balonmano",
+  "como": "encuadre 3:2 como el original y tono acercado al pabellón (65 %)"
+ },
+ {
+  "deporte": "balonmano",
+  "archivo": "r_deporte/balonmano/fotos_px_7513413_pabellon.jpg.webp",
+  "sustituye_a": "r/fotos_px_7513413_pabellon.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/sunlit-indoor-gymnasium-with-sports-equipment-38919355/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón vacío con porterías de fútbol sala/balonmano",
+  "como": "encuadre 3:2 como el original y tono acercado al pabellón (65 %)"
+ },
+ {
+  "deporte": "voley",
+  "archivo": "r_deporte/voley/fotos_px_7513413_pabellon.jpg.webp",
+  "sustituye_a": "r/fotos_px_7513413_pabellon.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/an-empty-gym-20414085/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón vacío con red de vóley (escudo del suelo borrado)",
+  "como": "encuadre 3:2 como el original y tono acercado al pabellón (65 %)"
+ },
+ {
+  "deporte": "basket",
+  "archivo": "r_deporte/basket/fotos_px_39588717_campo.jpg.webp",
+  "sustituye_a": "r/fotos_px_39588717_campo.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/man-running-on-basketball-court-12883426/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón de baloncesto vacío con gradas (pancarta borrada)",
+  "como": "encuadre 4:3 como el original y tono acercado (45 %)"
+ },
+ {
+  "deporte": "sala",
+  "archivo": "r_deporte/sala/fotos_px_39588717_campo.jpg.webp",
+  "sustituye_a": "r/fotos_px_39588717_campo.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/sunlit-indoor-gymnasium-with-sports-equipment-38919355/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón vacío con porterías de fútbol sala/balonmano",
+  "como": "encuadre 4:3 como el original y tono acercado (45 %)"
+ },
+ {
+  "deporte": "balonmano",
+  "archivo": "r_deporte/balonmano/fotos_px_39588717_campo.jpg.webp",
+  "sustituye_a": "r/fotos_px_39588717_campo.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/sunlit-indoor-gymnasium-with-sports-equipment-38919355/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón vacío con porterías de fútbol sala/balonmano",
+  "como": "encuadre 4:3 como el original y tono acercado (45 %)"
+ },
+ {
+  "deporte": "voley",
+  "archivo": "r_deporte/voley/fotos_px_39588717_campo.jpg.webp",
+  "sustituye_a": "r/fotos_px_39588717_campo.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/an-empty-gym-20414085/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón vacío con red de vóley (escudo del suelo borrado)",
+  "como": "encuadre 4:3 como el original y tono acercado (45 %)"
+ },
+ {
+  "deporte": "basket",
+  "archivo": "r_deporte/basket/fotos_px_14460275_estadio_noche.jpg.webp",
+  "sustituye_a": "r/fotos_px_14460275_estadio_noche.jpg.webp",
+  "fuente": "https://unsplash.com/photos/XmYSlYrupL8",
+  "licencia": "Licencia Unsplash: uso comercial gratis, sin atribución obligatoria (https://unsplash.com/license)",
+  "que_es": "pabellón de baloncesto lleno de noche (marcas de los anillos LED difuminadas)",
+  "como": "encuadre 4:3 y tono de noche acercado al original (35 %)"
+ },
+ {
+  "deporte": "sala",
+  "archivo": "r_deporte/sala/fotos_px_14460275_estadio_noche.jpg.webp",
+  "sustituye_a": "r/fotos_px_14460275_estadio_noche.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri), 13/12/2026",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "pabellón de fútbol sala lleno de noche, pista y portería visibles",
+  "como": "encuadre 4:3 y tono de noche acercado al original (35 %)"
+ },
+ {
+  "deporte": "balonmano",
+  "archivo": "r_deporte/balonmano/fotos_px_14460275_estadio_noche.jpg.webp",
+  "sustituye_a": "r/fotos_px_14460275_estadio_noche.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri), 13/12/2026",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "pabellón de balonmano lleno de noche, área de 6 m y portería",
+  "como": "encuadre 4:3 y tono de noche acercado al original (35 %)"
+ },
+ {
+  "deporte": "voley",
+  "archivo": "r_deporte/voley/fotos_px_14460275_estadio_noche.jpg.webp",
+  "sustituye_a": "r/fotos_px_14460275_estadio_noche.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri), 13/12/2026",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "pabellón de vóley lleno de noche, red en el centro",
+  "como": "encuadre 4:3 y tono de noche acercado al original (35 %)"
+ },
+ {
+  "deporte": "basket",
+  "archivo": "r_deporte/basket/texturas_pro_cesped.jpg.webp",
+  "sustituye_a": "r/texturas_pro_cesped.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/man-running-on-basketball-court-12883426/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón de baloncesto vacío con gradas (pancarta borrada)",
+  "como": "suelo de parquet del mismo pabellón (abajo a la izquierda, sin líneas) a 2000×540"
+ },
+ {
+  "deporte": "sala",
+  "archivo": "r_deporte/sala/texturas_pro_cesped.jpg.webp",
+  "sustituye_a": "r/texturas_pro_cesped.jpg.webp",
+  "fuente": "codigo",
+  "licencia": "generada con código (sin licencia de terceros)",
+  "que_es": "suelo sintético de pista #1f5f8f con grano, brillo y línea blanca",
+  "como": "suelo sintético de pista #1f5f8f con grano, brillo y línea blanca"
+ },
+ {
+  "deporte": "balonmano",
+  "archivo": "r_deporte/balonmano/texturas_pro_cesped.jpg.webp",
+  "sustituye_a": "r/texturas_pro_cesped.jpg.webp",
+  "fuente": "codigo",
+  "licencia": "generada con código (sin licencia de terceros)",
+  "que_es": "suelo sintético de pista #2a6fa8 con grano, brillo y línea blanca",
+  "como": "suelo sintético de pista #2a6fa8 con grano, brillo y línea blanca"
+ },
+ {
+  "deporte": "voley",
+  "archivo": "r_deporte/voley/texturas_pro_cesped.jpg.webp",
+  "sustituye_a": "r/texturas_pro_cesped.jpg.webp",
+  "fuente": "codigo",
+  "licencia": "generada con código (sin licencia de terceros)",
+  "que_es": "suelo sintético de pista #d9692a con grano, brillo y línea blanca",
+  "como": "suelo sintético de pista #d9692a con grano, brillo y línea blanca"
+ },
+ {
+  "deporte": "futbol",
+  "archivo": "r_deporte/futbol/fotos_tex_semitono_bmarenal_f07f1c8e3000.jpg.webp",
+  "sustituye_a": "r/fotos_tex_semitono_bmarenal_f07f1c8e3000.jpg.webp",
+  "fuente": "codigo",
+  "licencia": "generada con código (sin licencia de terceros)",
+  "que_es": "premium.semitono() con la foto del estadio (r/fotos_px_39588717_campo), mismos tonos #f07f1c/#8e3000",
+  "como": "premium.semitono() con la foto del estadio (r/fotos_px_39588717_campo), mismos tonos #f07f1c/#8e3000"
+ },
+ {
+  "deporte": "futbol",
+  "archivo": "r_deporte/futbol/fotos_tex_semitono_bmarenal_f07f1c8e3000_story.jpg.webp",
+  "sustituye_a": "r/fotos_tex_semitono_bmarenal_f07f1c8e3000_story.jpg.webp",
+  "fuente": "codigo",
+  "licencia": "generada con código (sin licencia de terceros)",
+  "que_es": "premium.semitono() con la foto del estadio (r/fotos_px_39588717_campo), mismos tonos #f07f1c/#8e3000",
+  "como": "premium.semitono() con la foto del estadio (r/fotos_px_39588717_campo), mismos tonos #f07f1c/#8e3000"
+ },
+ {
+  "deporte": "sala",
+  "archivo": "r_deporte/sala/fotos_comp_neon_arenal_ia.jpg.webp",
+  "sustituye_a": "r/fotos_comp_neon_arenal_ia.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri), 13/12/2026",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "pabellón de fútbol sala lleno de noche, pista y portería visibles",
+  "como": "fondo de pabellón lleno + el mismo jugador recortado (rembg) en el mismo sitio"
+ },
+ {
+  "deporte": "balonmano",
+  "archivo": "r_deporte/balonmano/fotos_comp_neon_arenal_ia.jpg.webp",
+  "sustituye_a": "r/fotos_comp_neon_arenal_ia.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri), 13/12/2026",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "pabellón de balonmano lleno de noche, área de 6 m y portería",
+  "como": "fondo de pabellón lleno + el mismo jugador recortado (rembg) en el mismo sitio"
+ },
+ {
+  "deporte": "voley",
+  "archivo": "r_deporte/voley/fotos_comp_neon_arenal_ia.jpg.webp",
+  "sustituye_a": "r/fotos_comp_neon_arenal_ia.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri), 13/12/2026",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "pabellón de vóley lleno de noche, red en el centro",
+  "como": "fondo de pabellón lleno + el mismo jugador recortado (rembg) en el mismo sitio"
+ },
+ {
+  "deporte": "basket",
+  "archivo": "r_deporte/basket/fotos_comp_neon_arenal_ia.jpg.webp",
+  "sustituye_a": "r/fotos_comp_neon_arenal_ia.jpg.webp",
+  "fuente": "https://unsplash.com/photos/XmYSlYrupL8",
+  "licencia": "Licencia Unsplash: uso comercial gratis, sin atribución obligatoria (https://unsplash.com/license)",
+  "que_es": "pabellón de baloncesto lleno de noche (marcas de los anillos LED difuminadas)",
+  "como": "fondo de pabellón lleno + jugador de básquet de la biblioteca (mo_marina_puno) en el mismo sitio y tamaño"
+ }
+]

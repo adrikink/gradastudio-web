@@ -72,13 +72,19 @@
     async campos(p) {
       if (!this._campos.has(p.id)) this._campos.set(p.id, (async () => {
         const cs = await window.Grada.campos(p.id);
-        return cs.map(c => ({
+        const out = cs.map(c => ({
           id: c.id, t: c.etiqueta || c.id, tipo: c.tipo || 'texto', max: c.max || null, grupo: c.grupo || 'Partido',
           ej: c.tipo === 'escudo' && c.ejemplo ? new URL(c.ejemplo, window.Grada.base).href : c.ejemplo,
           clase: c.clase || 'dato', deriva: c.deriva || null,
           // los «derivado» se rehacen solos con los datos del club: no se piden
           s: c.clase === 'derivado' ? null : sem(c),
         }));
+        // lista de goles con cifras que bajan (24, 18, 12 / 9, 7, 5): son los máximos anotadores con sus goles o
+        // puntos, no minutos. Se marcan como «cuenta» para poner cuántos ha metido cada uno.
+        const gm = out.filter(c => c.s && c.s.k === 'goles' && c.s.p === 'min');
+        const vals = gm.sort((a, b) => a.s.i - b.s.i).map(c => parseInt(String(c.ej), 10)).filter(v => !isNaN(v));
+        if (vals.length >= 2 && !/'/.test(gm.map(c => c.ej).join('')) && vals.every((v, i) => !i || v <= vals[i - 1]) && vals[0] > vals[vals.length - 1]) { gm.forEach(c => { c.s = { ...c.s, p: 'cuenta' }; }); out.forEach(c => { if (c.s && c.s.k === 'goles') c.s = { ...c.s, lista: 'cuenta', filas: vals.length }; }); }
+        return out;
       })());
       return this._campos.get(p.id);
     },
@@ -112,11 +118,20 @@
     const base = window.Grada.base;
     const nombres = Object.fromEntries((man.estilos || []).map(e => [e.id, e.n]));
     const orden = (man.estilos || []).map(e => e.id);
-    const ps = (man.piezas || []).map(p => ({
+    // miniaturas «con foto» / «sin foto» (las hace prueba-generador/_build/minis_foto.mjs)
+    const MF = await window.Grada.minisFoto();
+    const url = u => u ? new URL(u, base).href : null;
+    const ps = (man.piezas || []).map(p => {
+      const mf = MF.minis[p.id] || {}, conHueco = !!mf.sf, extra = (MF.extra || []).includes(p.id), mini = url(p.mini), video = url(p.video);
+      return {
       id: p.id, estilo: p.d, momento: p.m, formato: p.f === 'post' ? 'post' : 'story', w: p.w, h: p.h,
-      mini: p.mini ? new URL(p.mini, base).href : null, video: p.video ? new URL(p.video, base).href : null,
+      mini, video, admiteFoto: conHueco || extra, fotoAnadida: extra,
+      // con foto: la original (ya lleva jugador) o la de la foto añadida; sin foto: la generada o la original (no tenía)
+      miniCon: extra ? url(mf.cf) : mini, miniSin: conHueco ? url(mf.sf) : mini,
+      videoCon: extra ? null : video, videoSin: conHueco ? null : video,
       nombreEstilo: window.NombresEstilo ? NombresEstilo.de(p.d, nombres[p.d]) : (nombres[p.d] || p.d), colorFijo: !!p.colorFijo,
-    }));
+      };
+    });
     // "Original" es la pieza con la que nació el estilo: hace del momento que le falta, si solo le falta uno
     for (const e of orden) for (const f of ['post', 'story']) {
       const del = ps.filter(p => p.estilo === e && p.formato === f);

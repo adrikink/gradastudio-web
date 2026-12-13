@@ -79,6 +79,21 @@
 
   // ---------- piezas, momento y estilo ----------
   const nomEstilo = p => p ? p.nombreEstilo : '';
+  // galería «Con foto / Sin foto»: cada diseño se enseña tal cual saldría
+  const miniDe = p => (S.conFoto ? p.miniCon : p.miniSin) || p.mini;
+  const videoDe = p => S.conFoto ? p.videoCon : p.videoSin;
+  function pintaInterruptores() {
+    document.querySelectorAll('[data-confoto]').forEach(c => { c.innerHTML = `<button type="button" data-cf="1" aria-pressed="${S.conFoto}">${ico('persona')}Con foto</button><button type="button" data-cf="0" aria-pressed="${!S.conFoto}">${ico('nada')}Sin foto</button>`; });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-cf]'); if (!b) return;
+    const v = b.dataset.cf === '1'; if (v === S.conFoto) return;
+    S.conFoto = v; Almacen.ponConFoto(v); pintaInterruptores(); pintaDisenos();
+    if (S.pieza) pintaRecos(); if (S.vista === 'estilos') pintaEstilos();
+    toast(v ? 'Diseños con foto de jugador' : 'Diseños sin foto: así salen tal cual');
+  });
+  // al elegir un diseño desde la galería, el editor arranca en el modo del interruptor (en Fotos se puede cambiar)
+  function modoDeGaleria() { if (!S.conFoto) S.foto.tipo = 'ninguna'; else if (S.foto.tipo === 'ninguna') S.foto.tipo = 'jugador'; }
   const estiloNom = id => { const p = S.piezas.find(x => x.estilo === id); return p ? p.nombreEstilo : id; };
   function piezaDe(estilo, momento, formato) {
     const l = S.piezas.filter(p => p.estilo === estilo);
@@ -187,12 +202,13 @@
     if (r.goleadores.length) {
       const l = [];
       r.goleadores.forEach(g => {
-        g.minutos.forEach(m => l.push({ min: m, nombre: g.nombre }));
+        const eq = g.eq === 'rival' ? 'rival' : undefined;
+        g.minutos.forEach(m => l.push({ min: m, nombre: g.nombre, eq }));
         const resto = g.goles - g.minutos.length;
-        if (resto > 0) l.push({ min: null, nombre: g.nombre + (resto > 1 ? ' (' + resto + ')' : '') });
+        if (resto > 0) l.push({ min: null, nombre: g.nombre + (resto > 1 ? ' (' + resto + ')' : ''), eq });
       });
       l.sort((a, b) => (a.min == null ? 999 : a.min) - (b.min == null ? 999 : b.min));
-      d.goles = l; d.goleador = r.goleadores[0].nombre;
+      d.goles = l; d.goleador = (r.goleadores.find(g => g.eq !== 'rival') || r.goleadores[0]).nombre;
     } else if (d.gf != null) d.goles = [];
     if (r.minuto != null) d.minuto = r.minuto;
     for (const [k, v] of [['mvp', 'mvp'], ['fecha', 'fecha'], ['hora', 'hora'], ['campo', 'campo'], ['competicion', 'comp'], ['jornada', 'jornada']]) if (r[k] != null) d[v] = r[k];
@@ -214,6 +230,33 @@
     if (/^minuto/i.test(ej)) return 'Minuto ' + v;
     return String(v);
   }
+  // goles en la plantilla: primero los de tu club y después los del rival, con su nombre corto entre paréntesis
+  function golesOrden(d) {
+    if (!Array.isArray(d.goles)) return undefined;
+    const ord = (a, b) => (a.min ?? 999) - (b.min ?? 999);
+    const r = d.rival ? corto(d.rival) : 'Rival';
+    return [...d.goles.filter(g => g.eq !== 'rival').sort(ord), ...d.goles.filter(g => g.eq === 'rival').sort(ord).map(g => ({ ...g, nombre: g.nombre ? g.nombre + ' (' + r + ')' : g.nombre }))];
+  }
+  // máximos anotadores: un jugador por fila con cuántos ha metido (de más a menos; los del rival, con su nombre)
+  function golesCuenta(d, filas) {
+    if (!Array.isArray(d.goles)) return undefined;
+    const r = d.rival ? corto(d.rival) : 'Rival', m = new Map();
+    for (const g of d.goles) {
+      if (!g.nombre) continue;
+      const k = String(g.nombre).replace(/\s*\((\d+)\)$/, ''), n = +((/\((\d+)\)$/.exec(g.nombre) || [])[1] || 1);
+      const key = (g.eq === 'rival' ? 'R|' : 'N|') + k;
+      const x = m.get(key) || { nombre: g.eq === 'rival' ? k + ' (' + r + ')' : k, n: 0, eq: g.eq };
+      x.n += n; m.set(key, x);
+    }
+    const l = [...m.values()].sort((a, b) => b.n - a.n || (a.eq === 'rival') - (b.eq === 'rival'));
+    // dos tarjetas (una por equipo, local | visitante): el máximo goleador de cada uno
+    if (filas === 2) {
+      const nos = l.find(x => x.eq !== 'rival'), ellos = l.find(x => x.eq === 'rival');
+      const sinEq = x => x && { ...x, nombre: String(x.nombre).replace(/\s*\([^)]*\)$/, '') };   // la columna ya dice de qué equipo es
+      return d.lado === 'fuera' ? [sinEq(ellos), sinEq(nos)] : [sinEq(nos), sinEq(ellos)];
+    }
+    return l;
+  }
   function valorMotor(c) {
     const s = c.s, d = S.datos;
     if (!s) return S.raw[c.id];
@@ -221,8 +264,9 @@
     if (s.k === 'rival') return s.corto ? (d.rival && corto(d.rival)) : d.rival;
     if (s.k === 'minuto') return minTxt(d.minuto, c);
     if (s.k === 'goles' || s.k === 'once') {
-      const l = d[s.k]; if (!Array.isArray(l)) return undefined;
+      const l = s.k === 'goles' ? (s.lista === 'cuenta' ? golesCuenta(d, s.filas) : golesOrden(d)) : d[s.k]; if (!Array.isArray(l)) return undefined;
       const x = l[s.i]; if (!x) return BLANCO;
+      if (s.p === 'cuenta') return c.tipo === 'numero' ? +x.n : String(x.n);
       const v = x[s.p]; if (vacio(v)) return BLANCO;
       if (s.p === 'min') return c.tipo === 'numero' ? +v : v + "'";
       return c.tipo === 'numero' ? +v : v;
@@ -292,13 +336,14 @@
   // «Diseños para tu club»: los recomendados para lo que toca hoy, con tus colores
   function pintaDisenos() {
     if (!S.piezas.length) return;
+    pintaInterruptores();
     const m = momentoDelDia(), fav = Almacen.favoritos();
     $('disTit').textContent = 'Diseños para tu club';
-    $('disenos').innerHTML = recomendados(m, 'story', 8).map(e => { const p = piezaDe(e, m, 'story'); return p ? `<button type="button" class="reco" data-id="${esc(p.id)}" aria-label="Estilo ${esc(p.nombreEstilo)}"><img loading="lazy" src="${esc(p.mini)}" alt=""><span class="fav ${fav.includes(e) ? 'on' : ''}" data-fav="${esc(e)}" role="button" aria-label="Favorito">${ico('estrella')}</span><span class="n">${esc(p.nombreEstilo)}</span></button>` : ''; }).join('');
+    $('disenos').innerHTML = recomendados(m, 'story', 8).map(e => { const p = piezaDe(e, m, 'story'); return p ? `<button type="button" class="reco" data-id="${esc(p.id)}" aria-label="Estilo ${esc(p.nombreEstilo)}"><img loading="lazy" src="${esc(miniDe(p))}" alt=""><span class="fav ${fav.includes(e) ? 'on' : ''}" data-fav="${esc(e)}" role="button" aria-label="Favorito">${ico('estrella')}</span><span class="n">${esc(p.nombreEstilo)}</span></button>` : ''; }).join('');
   }
   $('disenos').onclick = async e => {
     const fv = e.target.closest('[data-fav]'); if (fv) { const on = Almacen.cambiaFavorito(fv.dataset.fav); fv.classList.toggle('on', on); toast(on ? 'Guardado en favoritos' : 'Quitado de favoritos'); return; }
-    const b = e.target.closest('[data-id]'); if (!b) return; const p = S.porId.get(b.dataset.id); if (p) { await ponPieza(p); ir('crear'); }
+    const b = e.target.closest('[data-id]'); if (!b) return; const p = S.porId.get(b.dataset.id); if (p) { modoDeGaleria(); await ponPieza(p); ir('crear'); }
   };
   async function pintaUltimos() {
     const l = (await Almacen.videos()).slice(0, 6);
@@ -399,7 +444,7 @@
   const fechaBonita = iso => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); };
   function valorTxt(k, v) {
     if (vacio(v)) return '';
-    if (k === 'goles') { const c = new Map(); v.forEach(g => { const n = g.nombre || '?'; c.set(n, (c.get(n) || []).concat(g.min != null ? [g.min + "'"] : [])); }); return [...c].map(([n, m]) => n + (m.length ? ' ' + m.join(' ') : '')).join(', '); }
+    if (k === 'goles') { const c = new Map(); (golesOrden({ ...S.datos, goles: v }) || v).forEach(g => { const n = g.nombre || '?'; c.set(n, (c.get(n) || []).concat(g.min != null ? [g.min + "'"] : [])); }); return [...c].map(([n, m]) => n + (m.length ? ' ' + m.join(' ') : '')).join(', '); }
     if (k === 'once') { const l = v.map(x => (x.dorsal != null ? x.dorsal + ' ' : '') + x.nombre); return l.length > 3 ? l.slice(0, 3).join(' · ') + ` y ${l.length - 3} más` : l.join(' · '); }
     if (k === 'minuto') return v + "'";
     if (k === 'jornada') return 'Jornada ' + v;
@@ -468,7 +513,7 @@
       cuerpo = `<div class="campo"><label for="e_v">Nombre del rival</label><input id="e_v" maxlength="30" value="${esc(d.rival ?? '')}" placeholder="Ej.: CD Ribera" autocomplete="off"></div>${chipsDe(Almacen.lista('rivales'), 'pon')}
         <div class="campo" style="margin-top:14px"><label>Escudo del rival <em>(opcional)</em></label><label class="subir"><input type="file" accept="image/*" id="e_f">${htmlEscudo(d.escudoRival ? { escudo: d.escudoRival, c1: '#6b6a72' } : null, 48)}<span><b>${d.escudoRival ? 'Cambiar escudo' : 'Subir escudo'}</b>Foto o captura: lo pasamos a una tinta</span></label><div class="ops oculto" id="e_ops"></div></div>`;
     } else if (k === 'goles') {
-      sub = 'Un gol por línea. El minuto con − y +.';
+      sub = 'Un gol por línea. Toca el equipo para cambiarlo (tuyo o del rival). El minuto con − y +.';
       const l = (d.goles && d.goles.length ? d.goles : [{ min: null, nombre: '' }]);
       cuerpo = `<div class="listaed" id="e_l">${l.map((g, i) => linGol(g, i)).join('')}</div><button type="button" class="btn" id="e_add" style="margin-top:10px;width:100%">${ico('mas')}Añadir gol</button>${jugadores().length ? '<p class="nota">Toca un jugador para añadir su gol:</p>' + chipsDe(jugadores(), 'jug') : ''}`;
     } else if (k === 'once') {
@@ -500,6 +545,7 @@
       const j = e.target.closest('[data-jug]');
       if (j) { const l = h.querySelector('#e_l'); const n = l.children.length; const vac = [...l.querySelectorAll('[data-nom]')].find(x => !x.value.trim()); if (vac) vac.value = j.dataset.jug; else l.insertAdjacentHTML('beforeend', k === 'once' ? linOnce({ dorsal: null, nombre: j.dataset.jug }, n) : linGol({ min: null, nombre: j.dataset.jug }, n)); return; }
       if (e.target.closest('#e_add')) { const l = h.querySelector('#e_l'), n = l.children.length; l.insertAdjacentHTML('beforeend', k === 'once' ? linOnce({ dorsal: null, nombre: '' }, n) : linGol({ min: null, nombre: '' }, n)); const ins = l.lastElementChild.querySelector('[data-nom]'); if (ins && !matchMedia('(pointer:coarse)').matches) ins.focus(); return; }
+      const qe = e.target.closest('[data-eq]'); if (qe) { const r = qe.classList.toggle('riv'); qe.querySelector('span').textContent = nomEq(r); return; }
       const q = e.target.closest('.quita'); if (q) { q.closest('.lin').remove(); }
     });
     const fi = h.querySelector('#e_f');
@@ -509,16 +555,17 @@
       e.preventDefault();
       const val = id => { const i = h.querySelector('#' + id); return i ? i.value.trim() : ''; };
       if (k === 'gf' || k === 'gc') for (const x of ['gf', 'gc']) { const n = val('e_' + x).replace(/\D/g, ''); d[x] = n === '' ? null : +n; }
-      else if (k === 'goles') d.goles = [...h.querySelectorAll('.lin')].map(l => ({ nombre: l.querySelector('[data-nom]').value.trim() || null, min: l.querySelector('[data-num]').value === '' ? null : +l.querySelector('[data-num]').value })).filter(g => g.nombre || g.min != null).sort((a, b) => (a.min ?? 999) - (b.min ?? 999));
+      else if (k === 'goles') d.goles = [...h.querySelectorAll('.lin')].map(l => ({ nombre: l.querySelector('[data-nom]').value.trim() || null, min: l.querySelector('[data-num]').value === '' ? null : +l.querySelector('[data-num]').value, eq: l.querySelector('[data-eq].riv') ? 'rival' : undefined })).filter(g => g.nombre || g.min != null).sort((a, b) => (a.min ?? 999) - (b.min ?? 999));
       else if (k === 'once') d.once = [...h.querySelectorAll('.lin')].map(l => ({ dorsal: l.querySelector('[data-num]').value === '' ? null : +l.querySelector('[data-num]').value, nombre: l.querySelector('[data-nom]').value.trim() })).filter(x => x.nombre);
       else if (k === 'goleador' || k === 'minuto') { d.goleador = val('e_v') || null; const m = val('e_min').replace(/\D/g, ''); if (h.querySelector('#e_min')) d.minuto = m === '' ? null : +m; if (d.goleador && Array.isArray(d.goles) && !d.goles.length) d.goles = [{ min: d.minuto ?? null, nombre: d.goleador }]; }
       else if (k === 'jornada') { const n = val('e_v').replace(/\D/g, ''); d.jornada = n === '' ? null : +n; }
       else { const v = val('e_v'); d[k] = v === '' ? null : v; if (k === 'rival' && escNuevo) d.escudoRival = escNuevo; }
-      if (k === 'goles' && d.goles.length && !d.goleador) d.goleador = d.goles[0].nombre;
+      if (k === 'goles' && d.goles.length && !d.goleador) d.goleador = (d.goles.find(g => g.eq !== 'rival') || {}).nombre || null;
       cierraHoja(); cambiado();
     };
   }
-  const linGol = (g, i) => `<div class="lin"><input data-nom placeholder="Quién marca" value="${esc(g.nombre || '')}" aria-label="Goleador ${i + 1}" autocomplete="off"><div class="num"><button type="button" data-paso="-1" data-for="g${i}" aria-label="Menos">−</button><input data-num="g${i}" inputmode="numeric" placeholder="min" value="${esc(g.min ?? '')}" data-max="130" aria-label="Minuto"><button type="button" data-paso="1" data-for="g${i}" aria-label="Más">+</button></div><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`;
+  const nomEq = r => r ? (S.datos.rival ? corto(S.datos.rival) : 'Rival') : (S.datos.corto || (S.datos.club && corto(S.datos.club)) || 'Nuestro');
+  const linGol = (g, i) => `<div class="lin"><button type="button" class="eqg ${g.eq === 'rival' ? 'riv' : ''}" data-eq aria-label="De qué equipo es el gol (toca para cambiar)"><i></i><span>${esc(nomEq(g.eq === 'rival'))}</span></button><input data-nom placeholder="Quién marca" value="${esc(g.nombre || '')}" aria-label="Goleador ${i + 1}" autocomplete="off"><div class="num"><button type="button" data-paso="-1" data-for="g${i}" aria-label="Menos">−</button><input data-num="g${i}" inputmode="numeric" placeholder="min" value="${esc(g.min ?? '')}" data-max="130" aria-label="Minuto"><button type="button" data-paso="1" data-for="g${i}" aria-label="Más">+</button></div><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`;
   const linOnce = (x, i) => `<div class="lin"><div class="num"><button type="button" data-paso="-1" data-for="o${i}" aria-label="Menos">−</button><input data-num="o${i}" inputmode="numeric" placeholder="nº" value="${esc(x.dorsal ?? '')}" data-max="99" aria-label="Dorsal"><button type="button" data-paso="1" data-for="o${i}" aria-label="Más">+</button></div><input data-nom placeholder="Nombre" value="${esc(x.nombre || '')}" aria-label="Jugador ${i + 1}" autocomplete="off"><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`;
 
   // ---------- FOTO ----------
@@ -535,7 +582,7 @@
         <label class="btn ${f.src ? '' : 'pri'}" style="position:relative">${ico('subir')}${f.src ? 'Otra foto' : 'Subir foto'}<input type="file" accept="image/*" id="fotoIn" style="position:absolute;inset:0;opacity:0"></label>
         ${f.tipo === 'equipo' && S.fotoClub && S.fotoClub.src !== f.src ? `<button type="button" class="btn" id="fotoClub">${ico('escudo')}Usar la del club</button>` : ''}</div></div>`;
       if (f.src) h += `<div class="seg" role="group" aria-label="Cómo va la foto" style="margin-top:12px"><button type="button" data-fm="recorte" aria-pressed="${f.modo === 'recorte'}">${ico('tijera')}Recortada</button><button type="button" data-fm="cuadro" aria-pressed="${f.modo === 'cuadro'}">${ico('cuadro')}En un cuadro</button></div>`;
-      h += `<p class="nota">${f.src ? (f.modo === 'recorte' ? 'Le quitamos el fondo aquí, en tu móvil.' : 'La foto tal cual, con un marco fino.') : `Si no subes foto, el vídeo sale sin foto. ${c && c.fotoTipo === 'equipo' ? 'Este estilo luce con una foto de grupo.' : ''}`}</p>`;
+      h += `<p class="nota">${f.src ? (f.modo === 'recorte' ? 'Le quitamos el fondo aquí, en tu móvil.' : 'La foto tal cual, con un marco fino.') : `Si no subes foto, el vídeo sale sin foto. ${c && c.fotoTipo === 'equipo' ? 'Este estilo luce con una foto de grupo.' : ''}`}${c && c.extra ? ' En este diseño la foto va en un hueco libre, detrás de los textos y con la cara a la vista.' : ''}</p>`;
     }
     $('foto').innerHTML = h;
   }
@@ -592,13 +639,14 @@
     const m = S.momento, f = S.formato, fav = Almacen.favoritos();
     let l = recomendados(m, f, 4);
     if (!l.includes(S.pieza.estilo)) l = [S.pieza.estilo, ...l.slice(0, 3)];
-    $('recos').innerHTML = `<div class="recos">${l.map(e => { const p = piezaDe(e, m, f) || piezaDe(e, m, 'story'); return p ? `<button type="button" class="reco ${p.formato === 'post' ? 'post' : ''}" data-e="${esc(e)}" aria-pressed="${e === S.pieza.estilo}" aria-label="Estilo ${esc(p.nombreEstilo)}"><img loading="lazy" src="${esc(p.mini)}" alt=""><span class="fav ${fav.includes(e) ? 'on' : ''}" data-fav="${esc(e)}" role="button" aria-label="Favorito">${ico('estrella')}</span><span class="n">${esc(p.nombreEstilo)}</span></button>` : ''; }).join('')}</div>
+    $('recos').innerHTML = `<div class="interruptor" data-confoto role="group" aria-label="Diseños con foto o sin foto"></div><div class="recos">${l.map(e => { const p = piezaDe(e, m, f) || piezaDe(e, m, 'story'); return p ? `<button type="button" class="reco ${p.formato === 'post' ? 'post' : ''}" data-e="${esc(e)}" aria-pressed="${e === S.pieza.estilo}" aria-label="Estilo ${esc(p.nombreEstilo)}"><img loading="lazy" src="${esc(miniDe(p))}" alt=""><span class="fav ${fav.includes(e) ? 'on' : ''}" data-fav="${esc(e)}" role="button" aria-label="Favorito">${ico('estrella')}</span><span class="n">${esc(p.nombreEstilo)}</span></button>` : ''; }).join('')}</div>
       <button type="button" class="btn ver-todos" data-ir="estilos">${ico('grid')}Ver los ${S.estilos.length} estilos</button>`;
     $('estiloSub').textContent = '«' + nomEstilo(S.pieza) + '»';
+    pintaInterruptores();
   }
   $('recos').addEventListener('click', e => {
     const fv = e.target.closest('[data-fav]'); if (fv) { e.stopPropagation(); const on = Almacen.cambiaFavorito(fv.dataset.fav); fv.classList.toggle('on', on); toast(on ? 'Guardado en favoritos' : 'Quitado de favoritos'); return; }
-    const b = e.target.closest('[data-e]'); if (b) { const p = piezaDe(b.dataset.e, S.momento, S.formato); if (p) ponPieza(p); }
+    const b = e.target.closest('[data-e]'); if (b) { const p = piezaDe(b.dataset.e, S.momento, S.formato); if (p) { modoDeGaleria(); ponPieza(p); } }
   });
 
   // ---------- más opciones (plegado) ----------
@@ -719,7 +767,7 @@
   function abreHerr(k) {
     if (ESCRITORIO()) { const n = HERR[k][1]()[0]; if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     S.herr = k; pintaCrear();
-    if (k === 'foto' && !tieneFoto()) { toast('Este estilo no lleva foto. Prueba otro en «Estilo».', 3200); return; }
+    if (k === 'foto' && !tieneFoto()) { toast('Este diseño no tiene sitio para una foto (la cara quedaría tapada). Prueba otro en «Estilo».', 3600); return; }
     if (k === 'formato') { pintaColores('formato'); }
     else if (k === 'colores') pintaColores('colores');
     if (k === 'datos') $('mas').open = false;
@@ -893,11 +941,11 @@
       ['final', 'dia', 'once', 'gol', 'mvp', ...OTROS_M].filter(x => S.piezas.some(p => p.momento === x && p.formato === f)).map(x => `<button type="button" class="chip" data-fil="${x}" aria-pressed="${x === m}">${NOM_M[x]}</button>`).join('');
     const todos = S.estilos.map(e => S.piezas.find(p => p.estilo === e && p.momento === m && p.formato === f)).filter(Boolean);
     const recos = recomendados(m, f, 4), favs = todos.filter(p => fav.includes(p.estilo) && !recos.includes(p.estilo));
-    const tarjeta = p => `<button type="button" class="tarjeta ${p.id === S.pieza.id ? 'sel' : ''}" data-id="${esc(p.id)}" aria-label="Estilo ${esc(p.nombreEstilo)}"><img loading="lazy" decoding="async" src="${esc(p.mini)}" alt="">${p.video ? `<video muted loop playsinline preload="none" data-src="${esc(p.video)}" aria-hidden="true"></video>` : ''}${p.id === S.pieza.id ? '<span class="tag">Elegido</span>' : ''}<span class="fav ${fav.includes(p.estilo) ? 'on' : ''}" data-fav="${esc(p.estilo)}" role="button" aria-label="Favorito">${ico('estrella')}</span><span class="pie-t">${esc(p.nombreEstilo)}</span></button>`;
+    const tarjeta = p => `<button type="button" class="tarjeta ${p.id === S.pieza.id ? 'sel' : ''}" data-id="${esc(p.id)}" aria-label="Estilo ${esc(p.nombreEstilo)}"><img loading="lazy" decoding="async" src="${esc(miniDe(p))}" alt="">${videoDe(p) ? `<video muted loop playsinline preload="none" data-src="${esc(videoDe(p))}" aria-hidden="true"></video>` : ''}${p.id === S.pieza.id ? '<span class="tag">Elegido</span>' : ''}<span class="fav ${fav.includes(p.estilo) ? 'on' : ''}" data-fav="${esc(p.estilo)}" role="button" aria-label="Favorito">${ico('estrella')}</span><span class="pie-t">${esc(p.nombreEstilo)}</span></button>`;
     const rej = l => `<div class="rejilla ${f === 'post' ? 'post' : ''}">${l.map(tarjeta).join('')}</div>`;
     $('estCont').innerHTML = `<div class="secc">Recomendados para «${NOM_M[m]}»</div>${rej(recos.map(e => todos.find(p => p.estilo === e)).filter(Boolean))}${favs.length ? `<div class="secc">Tus favoritos</div>${rej(favs)}` : ''}<div class="secc">Todos (${todos.length})</div>${rej(todos.filter(p => !recos.includes(p.estilo)))}`;
     $('estSub').textContent = `${S.estilos.length} estilos. Todos se adaptan a tu escudo y tus colores. Toca la estrella para guardar tus favoritos.`;
-    observaVideos();
+    observaVideos(); pintaInterruptores();
   }
   $('estFil').onclick = e => {
     const fb = e.target.closest('[data-f]'); if (fb) { cambiaFormato(fb.dataset.f); setTimeout(pintaEstilos, 50); return; }
@@ -907,7 +955,7 @@
     const fv = e.target.closest('[data-fav]'); if (fv) { e.stopPropagation(); const on = Almacen.cambiaFavorito(fv.dataset.fav); fv.classList.toggle('on', on); toast(on ? 'Guardado en favoritos' : 'Quitado de favoritos'); return; }
     const t = e.target.closest('.tarjeta'); if (!t) return;
     const p = S.porId.get(t.dataset.id); if (!p) return;
-    await ponPieza(p);
+    modoDeGaleria(); await ponPieza(p);
     if (S.otroEstilo) { ir('crear'); crear(); } else { toast('«' + p.nombreEstilo + '» elegido'); ir('crear'); }
   });
   const vis = new Set(); let rt;
@@ -1060,7 +1108,7 @@
     S.piezas = Motor.piezas(); S.piezas.forEach(p => S.porId.set(p.id, p));
     S.estilos = [...new Set(S.piezas.map(p => p.estilo))];
     $('nEst').textContent = Math.floor(S.estilos.length / 10) * 10 + '+';
-    S.club = Almacen.club();
+    S.club = Almacen.club(); S.conFoto = Almacen.conFoto();
     if (S.club && S.club.patrocinador && !S.club.patrocinadores) S.club.patrocinadores = [S.club.patrocinador];
     const u = Almacen.ultimo();
     if (u) { if (u.datos) S.datos = u.datos; if (u.estilos) S.estiloElegido = u.estilos; if (u.equipo) S.equipo = u.equipo; if (u.foto) Object.assign(S.foto, u.foto); }

@@ -39,6 +39,10 @@
  *      fotoRecorte: PNG ya recortado (si no, el motor recorta solo) · escudo: si no hay foto y queda hueco grande,
  *      el escudo del club va en su sitio. Sin foto: con conEjemplo sale la del ejemplo; si no, «Sin foto» (se
  *      esconden la foto, sus marcos y sombras). w.__fotos / crearVideo().fotos = {modo, huecos, principal, aviso?}.
+ *      Plantillas SIN hueco de foto: si datos.foto/fotoRecorte llega, la foto se añade en un sitio libre del diseño
+ *      (por detrás del contenido, cara sin nada encima en el final de la animación; recortada pegada abajo). Si no hay
+ *      sitio, no se pone (w.__fotos = {modo:'ninguna', extra:true, sinHueco:true}). Lista en fotos_extra.json.
+ *  Grada.minisFoto() → {extra:[ids que admiten foto añadida], sinHueco:[ids], minis:{id:{sf|cf: miniatura}}}
  *  Grada.foto() → Promise<GradaFoto> (lib/fotos.js, se carga solo al usarla: recortar, cuadro, comprimir).
  *  Grada.esPersona(nombre) / Grada.fotosDe(pieza): qué imágenes de la pieza son fotos de persona.
  */
@@ -58,6 +62,9 @@
   // ── manifiesto y piezas ──
   let MANI = null; const PZ = {};
   G.piezas = async () => (MANI = MANI || await json('piezas.json'));
+  // miniaturas «con foto» / «sin foto» y plantillas que admiten foto añadida (lo hace _build/minis_foto.mjs)
+  let MF = null;
+  G.minisFoto = async () => (MF = MF || await json('fotos_extra.json').catch(() => ({ extra: [], sinHueco: [], minis: {} })));
   G.pieza = async (id) => (PZ[id] = PZ[id] || await json('p/' + id + '.json'));
   // si un campo «derivado» sale de un dato común (p. ej. «{club}») que la pieza no pide, ese dato se añade a la lista:
   // así el formulario lo pregunta y la fila no se queda vacía
@@ -71,6 +78,8 @@
     // foto de persona (jugador o equipo): un campo más, al final
     const fs = G.fotosDe(pz);
     if (fs.length) cs.push({ id: 'foto', etiqueta: 'Foto', tipo: 'foto', clase: 'dato', grupo: 'Foto', ejemplo: U('r/' + fs[0].nombre), fotoTipo: fs[0].grupo ? 'equipo' : 'jugador', n: fs.length });
+    // sin hueco de foto: si el diseño tiene sitio libre (lista de fotos_extra.json), la foto se añade en ese sitio
+    else if ((await G.minisFoto()).extra.includes(pz.id || id)) cs.push({ id: 'foto', etiqueta: 'Foto', tipo: 'foto', clase: 'dato', grupo: 'Foto', ejemplo: U('r/fotos_cut_ia_fin_grito.png.webp'), fotoTipo: 'jugador', n: 1, extra: true });
     return cs;
   };
   // fotos de personas que lleva la plantilla (recortes cut_/kits_, fotos ia_/comp_ con fondo, y sus versiones en papel,
@@ -783,7 +792,10 @@
     // «Sin foto» y la persona ocupaba mucho: en su sitio va el escudo del club (si lo hay y no sale ya grande)
     if (modo === 'ninguna') {
       const hp = hs.filter((h) => h.nombre === principal).sort((a, b) => b.area - a.area)[0];
-      const rel = await rellenoEscudo(w, pz, datos, hp);
+      // con el ejemplo (miniaturas «sin foto»), el escudo del club de ejemplo
+      let dr = datos;
+      if (!datos.escudo && conEjemplo && pz.ejemplo && typeof pz.ejemplo.escudo === 'string' && /^r\//.test(pz.ejemplo.escudo)) { try { dr = Object.assign({}, datos, { escudo: await aData(U(pz.ejemplo.escudo), 'escudo_ejemplo.png') }); } catch (e) { /* sin escudo */ } }
+      const rel = await rellenoEscudo(w, pz, dr, hp);
       if (rel) {
         info.relleno = 'escudo';
         for (const h of hs) if (h !== hp) escondeFoto(w, h);
@@ -887,10 +899,211 @@
     c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
     const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = tinta; g.globalAlpha = 0.94; g.fillRect(0, 0, c.width, c.height);
     w.document.documentElement.style.setProperty('--gfe', 'url("' + conNombre(c.toDataURL('image/png'), 'cut_escudo_relleno.png') + '")');
-    const V = corta(hp.per, hp.lienzo), T = { x: V.x + V.w * 0.19, y: V.y + V.h * 0.22, w: V.w * 0.62, h: V.h * 0.5 };
-    pintaFoto(w, hp, '--gfe', encaja(c.width, c.height, T, 'centro'));
+    // centrado en el hueco que se ve (no en la persona, que suele ir a un lado); si el hueco ocupa casi todo el ancho,
+    // centrado en la pieza
+    const V = corta(hp.per, hp.lienzo), Lz = hp.lienzo, rr = hp.el.getBoundingClientRect(), kx = rr.width / Math.max(1, hp.el.offsetWidth) || 1;
+    let cx = Lz.x + Lz.w / 2;
+    if (Lz.w * kx >= W * 0.8) cx = (W / 2 - rr.left) / kx;
+    const tw = Math.min(V.w * 0.62, Lz.w * 0.8), T = { x: cx - tw / 2, y: V.y + V.h * 0.22, w: tw, h: V.h * 0.5 };
+    const E = encaja(c.width, c.height, T, 'centro');
+    pintaFoto(w, hp, '--gfe', E);
+    // para comprobar el centrado: caja del escudo y del hueco en la pieza
+    w.__relleno = { cx: rr.left + (E.x + E.w / 2) * kx, hueco: rr.left + (Lz.x + Lz.w / 2) * kx, anchoHueco: Lz.w * kx, W };
     return true;
   }
+
+  // ── foto de jugador en plantillas SIN hueco de foto (13/12/2026) ──
+  // La foto va POR DETRÁS de lo que hay (textos, tarjetas, escudos) y por delante del fondo, pero la CARA tiene que
+  // quedar libre: sin nada encima en la parte final de la animación (50 %, 75 % y 100 %). Recortada: pegada abajo.
+  // En un cuadro: donde quepa. Aparece con un fundido al 45 %. Si no hay sitio para una foto digna, no se pone.
+  function ocupacion(w, W, H, tiempos) {
+    const g = w.__grada, C = 20, nx = Math.ceil(W / C), ny = Math.ceil(H / C), occ = new Uint8Array(nx * ny), d = w.document;
+    const marca = (q, pad) => {
+      const a = Math.max(0, Math.floor((q.left - pad) / C)), b = Math.min(nx - 1, Math.floor((q.right + pad) / C)), c = Math.max(0, Math.floor((q.top - pad) / C)), e = Math.min(ny - 1, Math.floor((q.bottom + pad) / C));
+      for (let y = c; y <= e; y++) for (let x = a; x <= b; x++) occ[y * nx + x] = 1;
+    };
+    const ops = new Map(), opa = (e) => { if (!e || e === d.documentElement) return 1; if (ops.has(e)) return ops.get(e); const v = +w.getComputedStyle(e).opacity * opa(e.parentElement); ops.set(e, v); return v; };
+    const alfa = (c) => { const v = (String(c).match(/[\d.]+/g) || []).map(Number); return v.length >= 4 ? v[3] : v.length ? 1 : 0; };
+    let fondos = [], contenido = [];
+    const t0 = g.tl.time(); g.tl.pause();
+    tiempos.forEach((t, ti) => {
+      g.tl.seek(t, false); ops.clear();
+      const ultimo = ti === tiempos.length - 1;
+      for (const el of d.body.querySelectorAll('*')) {
+        if (el.hasAttribute('data-foto-extra')) continue;
+        const cs = w.getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || /^(SCRIPT|STYLE|PRE)$/.test(el.tagName) || +cs.zIndex >= 2147483000) continue;
+        const o = opa(el); if (o < 0.08) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1 || r.right < 0 || r.bottom < 0 || r.left > W || r.top > H) continue;
+        const area = r.width * r.height;
+        if (area > W * H * 0.45) { if (ultimo) fondos.push(el); continue; }
+        let ocupa = false;
+        if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+          // letras fantasma (contorno o casi transparentes) son fondo
+          const recortado = /text/.test(cs.webkitBackgroundClip || '') || /text/.test(cs.backgroundClip || '');
+          const fantasma = !recortado && o * Math.max(alfa(cs.color), parseFloat(cs.webkitTextStrokeWidth) > 0 ? 0.25 * alfa(cs.webkitTextStrokeColor) : 0) < 0.35;
+          if (!fantasma) { const rg = d.createRange(); rg.selectNodeContents(el); for (const q of rg.getClientRects()) if (q.width > 1 && q.height > 1) { marca(q, 10); ocupa = true; } }
+        }
+        // barras y tarjetas pintadas con degradado también cuentan (las capas grandes de degradado, no: son fondo)
+        const bg = alfa(cs.backgroundColor) * o > 0.25 || (/gradient\(/.test(cs.backgroundImage || '') && area < W * H * 0.2), im = /url\(/.test(cs.backgroundImage || '') || /^(IMG|svg|CANVAS|VIDEO)$/i.test(el.tagName);
+        // líneas y pistas de barras (finas, aunque sean semitransparentes) y bordes visibles
+        const fina = Math.min(r.width, r.height) < 14 && Math.max(r.width, r.height) > 40 && (alfa(cs.backgroundColor) * o > 0.08 || /gradient\(/.test(cs.backgroundImage || ''));
+        const borde = ['Top', 'Bottom', 'Left', 'Right'].some((k) => parseFloat(cs['border' + k + 'Width']) >= 1 && alfa(cs['border' + k + 'Color']) * o > 0.15 && cs['border' + k + 'Style'] !== 'none');
+        if (((bg || im) && o > 0.3) || fina || borde) { marca(r, 6); ocupa = true; }
+        if (ocupa && ultimo) contenido.push(el);
+      }
+    });
+    g.tl.seek(t0, false);
+    return { occ, nx, ny, C, fondos, contenido };
+  }
+  // dónde está la cabeza en la foto (proporciones): primeras filas con algo opaco
+  async function cabezaDe(src, cuadro) {
+    if (cuadro) return { x: 0.15, y: 0.05, w: 0.7, h: 0.55 };
+    const i = await imagen(src), k = 120 / Math.max(i.naturalWidth, i.naturalHeight), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
+    const g = c.getContext('2d'); g.drawImage(i, 0, 0, c.width, c.height); const a = g.getImageData(0, 0, c.width, c.height).data;
+    let top = 0; find: for (; top < c.height; top++) for (let x = 0; x < c.width; x++) if (a[(top * c.width + x) * 4 + 3] > 128) break find;
+    const hh = Math.round(Math.min(c.height, c.width * 1.1) * 0.34); let x0 = c.width, x1 = 0;
+    for (let y = top; y < Math.min(c.height, top + hh * 0.75); y++) for (let x = 0; x < c.width; x++) if (a[(y * c.width + x) * 4 + 3] > 128) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    if (x1 <= x0) return { x: 0.25, y: 0, w: 0.5, h: 0.3 };
+    const mx = (x1 - x0) * 0.15;
+    return { x: Math.max(0, x0 - mx) / c.width, y: top / c.height, w: Math.min(c.width, x1 - x0 + 2 * mx) / c.width, h: Math.min(1, hh / c.height + 0.04) };
+  }
+  async function fotoExtra(w, pz, datos) {
+    const modo = datos.fotoModo || 'recorte';
+    if (modo === 'ninguna' || (!datos.foto && !datos.fotoRecorte) || !w.__grada || G.fotosDe(pz).length) return null;
+    const W = pz.w, H = pz.h, tipo = datos.fotoTipo === 'equipo' ? 'equipo' : 'jugador';
+    let img = null, aviso = null, m = modo;
+    try {
+      const F = await cargaFotos();
+      if (m === 'recorte') {
+        try {
+          img = datos.fotoRecorte ? await cacheFoto('r|' + datos.fotoRecorte, async () => Object.assign({ src: datos.fotoRecorte }, await medidas(datos.fotoRecorte)))
+            : await cacheFoto('c|' + tipo + '|' + datos.foto, () => F.recortar(datos.foto, { tipo }).then((r) => ({ src: r.png, w: r.w, h: r.h })));
+        } catch (e) { m = 'cuadro'; aviso = 'No se pudo quitar el fondo: va en un cuadro'; }
+      }
+      if (m === 'cuadro') {
+        const angulo = [-2.6, 2.2, -1.6, 2.8, -2.2, 1.8][hashTxt(pz.id) % 6];
+        const c = await cacheFoto('q|' + angulo + '|' + (datos.foto || datos.fotoRecorte), () => F.cuadro(datos.foto || datos.fotoRecorte, { angulo, borde: '#ffffff', max: 1000 }));
+        img = { src: c.png, w: c.w, h: c.h };
+      }
+    } catch (e) { return { modo: 'ninguna', extra: true, aviso: 'No se pudo usar la foto' }; }
+    const g = w.__grada, dur = g.dur, O = ocupacion(w, W, H, [0.5, 0.75, 1].map((k) => k * dur));
+    const cab = await cabezaDe(img.src, m === 'cuadro'), ar = img.w / img.h;
+    // máscara de la foto (dónde hay jugador de verdad), para que nada pise el cuerpo
+    const MK = await (async () => {
+      if (m === 'cuadro') return null;
+      try {
+        const i = await imagen(img.src), mw = 64, mh = Math.max(1, Math.round(64 * i.naturalHeight / i.naturalWidth)), cv = document.createElement('canvas');
+        cv.width = mw; cv.height = mh; const cx = cv.getContext('2d'); cx.drawImage(i, 0, 0, mw, mh);
+        const px = cx.getImageData(0, 0, mw, mh).data, a = new Uint8Array(mw * mh); for (let k = 0; k < a.length; k++) a[k] = px[k * 4 + 3] > 60 ? 1 : 0;
+        return { a, mw, mh };
+      } catch (x) { return null; }
+    })();
+    // cuánto del cuerpo (en proporción de la foto) queda bajo un rectángulo
+    const bajoCuerpo = (c, r) => {
+      if (!MK) return 1;
+      const x0 = Math.max(0, Math.floor((r.left - c.x) / c.pw * MK.mw)), x1 = Math.min(MK.mw - 1, Math.floor((r.right - c.x) / c.pw * MK.mw)), y0 = Math.max(0, Math.floor((r.top - c.y) / c.ph * MK.mh)), y1 = Math.min(MK.mh - 1, Math.floor((r.bottom - c.y) / c.ph * MK.mh));
+      let n = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) n += MK.a[y * MK.mw + x];
+      return n;
+    };
+    const libre = (x, y, ww, hh) => {
+      const a = Math.max(0, Math.floor(x / O.C)), b = Math.min(O.nx - 1, Math.floor((x + ww) / O.C)), c = Math.max(0, Math.floor(y / O.C)), e = Math.min(O.ny - 1, Math.floor((y + hh) / O.C));
+      for (let yy = c; yy <= e; yy++) for (let xx = a; xx <= b; xx++) if (O.occ[yy * O.nx + xx]) return false;
+      return true;
+    };
+    const tapado = (x, y, ww, hh) => { let n = 0; const a = Math.max(0, Math.floor(x / O.C)), b = Math.min(O.nx - 1, Math.floor((x + ww) / O.C)), c = Math.max(0, Math.floor(y / O.C)), e = Math.min(O.ny - 1, Math.floor((y + hh) / O.C)); for (let yy = c; yy <= e; yy++) for (let xx = a; xx <= b; xx++) n += O.occ[yy * O.nx + xx]; return n / Math.max(1, (b - a + 1) * (e - c + 1)); };
+    const cands = [];
+    for (let ph = H * 0.62; ph >= H * 0.27; ph *= 0.93) {
+      const pw = ph * ar; if (pw > W * 0.92) continue;
+      const ys = m === 'recorte' ? [H - ph] : [...Array(24).keys()].map((k) => H * 0.04 + k * (H * 0.92 - ph) / 23).filter((y) => y + ph <= H * 0.97);
+      for (const y of ys) for (let x = W * 0.02; x + pw <= W * 0.98; x += W * 0.02) {
+        const f = { x: x + cab.x * pw, y: y + cab.y * ph, w: cab.w * pw, h: cab.h * ph };
+        if (f.y < H * 0.03 || !libre(f.x, f.y, f.w, f.h)) continue;
+        const tp = tapado(x, y, pw, ph);
+        cands.push({ x, y, pw, ph, ocupado: tp > 0, nota: ph / H - 0.6 * tp - 0.15 * Math.abs(x + pw / 2 - W / 2) / W });
+      }
+    }
+    cands.sort((a, b) => b.nota - a.nota);
+    if (!cands.length) return { modo: 'ninguna', extra: true, sinHueco: true, aviso: 'Este diseño no tiene sitio para la foto' };
+    // dónde va en el HTML: justo detrás de lo primero que es contenido (encima del último fondo grande)
+    const d = w.document, e = d.createElement('img');
+    e.setAttribute('data-foto-extra', ''); e.alt = '';
+    e.src = conNombre(img.src, m === 'recorte' ? 'cut_usuario.png' : 'cut_usuario_cuadro.png');
+    try { await e.decode(); } catch (x) { /* sigue */ }
+    const ultimoFondo = O.fondos.filter((f) => f !== d.body && !f.contains(O.contenido[0] || null)).pop();
+    const coloca = (c, z) => {
+      e.style.cssText = `position:fixed;left:${c.x.toFixed(1)}px;top:${c.y.toFixed(1)}px;width:${c.pw.toFixed(1)}px;height:${c.ph.toFixed(1)}px;z-index:${z};margin:0;max-width:none;max-height:none;opacity:1;transform:none`;
+      if (ultimoFondo && ultimoFondo.parentElement) ultimoFondo.after(e); else d.body.insertBefore(e, d.body.firstChild);
+      // si algún padre tiene transformación, «fixed» va respecto a él: se corrige con lo que mide
+      const r = e.getBoundingClientRect();
+      if (Math.abs(r.left - c.x) > 1 || Math.abs(r.top - c.y) > 1 || Math.abs(r.width - c.pw) > 1) {
+        const k = c.pw / Math.max(1, r.width);
+        e.style.left = (c.x + (c.x - r.left) * k).toFixed(1) + 'px'; e.style.top = (c.y + (c.y - r.top) * k).toFixed(1) + 'px';
+        e.style.width = (c.pw * k).toFixed(1) + 'px'; e.style.height = (c.ph * k).toFixed(1) + 'px';
+      }
+    };
+    // comprobación: la cara se ve (nada encima) y lo que pisa la foto queda por encima de ella
+    // ¿este elemento tapa lo que hay debajo? (fondo de color, imagen o letras que se ven)
+    const pinta = (q) => {
+      if (q === d.body || q === d.documentElement) return false;
+      const cs = w.getComputedStyle(q); if (+cs.opacity < 0.25) return false;
+      // capas de textura por encima de todo (grano, luz, papel): se ven a través, no tapan
+      const r = q.getBoundingClientRect();
+      if (r.width * r.height > W * H * 0.45 && (cs.mixBlendMode !== 'normal' || +cs.opacity < 0.75)) return false;
+      const v = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      if (v.length >= 3 && (v.length < 4 || v[3] > 0.35)) return true;
+      if (/url\(/.test(cs.backgroundImage || '') || /^(IMG|CANVAS|VIDEO)$/i.test(q.tagName)) return true;
+      if (/gradient\(/.test(cs.backgroundImage || '') && r.width * r.height < W * H * 0.2) return true;
+      return false;
+    };
+    const comprueba = (c) => {
+      const pe = d.createElement('style'); pe.textContent = '*{pointer-events:auto!important}'; d.head.appendChild(pe);
+      try {
+        const encima = (x, y) => { const l = d.elementsFromPoint(x, y).filter((q) => q === e || !(+w.getComputedStyle(q).zIndex >= 2147483000)); return l; };
+        for (const [fx, fy] of [[0.5, 0.35], [0.3, 0.5], [0.7, 0.5], [0.5, 0.8]]) {
+          const l = encima(c.x + (cab.x + cab.w * fx) * c.pw, c.y + (cab.y + cab.h * fy) * c.ph);
+          const i = l.indexOf(e); if (i < 0) return false;
+          if (l.slice(0, i).some((q) => O.contenido.includes(q) || O.contenido.some((k) => k.contains(q)) || pinta(q))) return false;
+        }
+        for (const el of O.contenido) {
+          const r = el.getBoundingClientRect(), ix = Math.max(r.left, c.x), iy = Math.max(r.top, c.y), ax = Math.min(r.right, c.x + c.pw), ay = Math.min(r.bottom, c.y + c.ph);
+          if (ax - ix < 4 || ay - iy < 4) continue;
+          // la cara (con un margen) no la toca nada, ni siquiera de lado
+          const fx0 = c.x + (cab.x - cab.w * 0.15) * c.pw, fy0 = c.y + (cab.y - cab.h * 0.1) * c.ph, fx1 = c.x + (cab.x + cab.w * 1.15) * c.pw, fy1 = c.y + (cab.y + cab.h * 1.1) * c.ph;
+          if (Math.min(r.right, fx1) - Math.max(r.left, fx0) > 2 && Math.min(r.bottom, fy1) - Math.max(r.top, fy0) > 2) return false;
+          // nada solapado: ningún texto, cifra o barra encima del cuerpo del jugador (solo puede rozar el borde)
+          if (MK ? bajoCuerpo(c, r) >= 2 : true) {
+            const bx = Math.max(r.left, c.x + c.pw * 0.18), by = Math.max(r.top, c.y + cab.y * c.ph), bx2 = Math.min(r.right, c.x + c.pw * 0.82), by2 = Math.min(r.bottom, c.y + c.ph);
+            const texto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+            const l2 = encima((ix + ax) / 2, (iy + ay) / 2), ie2 = l2.indexOf(e), ik2 = l2.findIndex((q) => q === el || el.contains(q));
+            if (MK && (texto || (ik2 >= 0 && (ie2 < 0 || ik2 < ie2)))) return false;
+            if (!MK && (bx2 - bx > 6 && by2 - by > 6 && (bx2 - bx) * (by2 - by) > c.pw * c.ph * 0.0015)) return false;
+            if (!MK && bx2 - bx > c.pw * 0.12 && by2 - by > 1) return false; // barras finas que cruzan el cuerpo
+          }
+          const l = encima((ix + ax) / 2, (iy + ay) / 2), ie = l.indexOf(e), ik = l.findIndex((q) => q === el || el.contains(q));
+          if (ie >= 0 && ik >= 0 && ie < ik) return false;
+        }
+        return true;
+      } finally { pe.remove(); }
+    };
+    const t0 = g.tl.time(); g.tl.pause(); g.tl.seek(dur, false);
+    let hecho = null;
+    for (const c of cands.slice(0, 40)) {
+      coloca(c, 'auto'); if (comprueba(c)) { hecho = c; break; }
+      // si la foto entera cae en sitio libre (nada de contenido en ningún momento del final), va por encima
+      if (!c.ocupado) { coloca(c, '2147482000'); if (comprueba(c)) { hecho = c; break; } }
+      if (hecho) break;
+      if (cands.indexOf(c) > 12 && c.ph < cands[0].ph * 0.7) break;
+    }
+    g.tl.seek(t0, false);
+    if (!hecho) { e.remove(); return { modo: 'ninguna', extra: true, sinHueco: true, aviso: 'Este diseño no tiene sitio para la foto' }; }
+    w.gsap.set(e, { opacity: 0 });
+    g.tl.fromTo(e, { opacity: 0, y: m === 'recorte' ? 50 : 20 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out', immediateRender: false }, dur * 0.45);
+    return Object.assign({ modo: m, extra: true, huecos: 1, sitio: { x: hecho.x / W, y: hecho.y / H, w: hecho.pw / W, h: hecho.ph / H } }, aviso ? { aviso } : {});
+  }
+  G._fotoExtra = fotoExtra; G._ocupacion = ocupacion;
 
   // el fundido de cortes deja máscaras con listas de distinto largo («…, none, none»): en la captura (SVG) eso
   // esconde la capa entera. Se reescriben todas las listas con el mismo número de capas que la imagen de máscara.
@@ -946,6 +1159,7 @@
     COREO = COREO || await texto('lib/coreografia.js');
     w.eval(COREO);
     if (!w.__grada) throw new Error('La animación no ha arrancado');
+    if (!w.__fotos) { const x = await fotoExtra(w, pz, datos || {}); if (x) w.__fotos = x; }
     w.__pieza = pz;
     return w;
   };
