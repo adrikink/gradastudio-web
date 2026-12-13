@@ -344,16 +344,41 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-mic]'); if (!b) return;
     const caja = b.closest('form'), t = caja.querySelector('textarea');
-    if (oyendo && rec) { rec.stop(); return; }
+    if (oyendo && rec) { (rec.__parar || rec.stop).call(rec); return; }
     if (!SR) { toast('Toca el micro del teclado de tu móvil y habla: se escribe solo.', 4200); t.focus(); return; }
-    let dicho = '';
-    try { rec = new SR(); } catch (er) { toast('No se pudo abrir el micro. Escríbelo si prefieres.'); return; }
-    rec.lang = 'es-ES'; rec.interimResults = true; rec.continuous = false;
-    rec.onresult = ev => { let x = ''; for (let i = 0; i < ev.results.length; i++) x += ev.results[i][0].transcript; dicho = x; t.value = x; };
-    rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('No tengo permiso para el micrófono. Escríbelo o usa el micro del teclado.', 4200); else if (ev.error === 'no-speech') toast('No te he oído. Toca el micro y prueba otra vez.'); };
-    rec.onend = () => { oyendo = false; caja.classList.remove('oye'); if (dicho.trim()) procesa(dicho.trim()); };
+    // escucha seguida: no se corta en las pausas. Termina al tocar el micro o tras 4 s callado (si ya has hablado).
+    const base = t.value.trim() ? t.value.trim() + ' ' : '';
+    let fijo = '', parcial = '', parar = false, silencio = null, reintentos = 0;
+    const junta = () => (base + fijo + parcial).replace(/\s+/g, ' ').trim();
+    const espera = () => { clearTimeout(silencio); silencio = setTimeout(() => { parar = true; try { rec.stop(); } catch (er) {} }, 4000); };
+    const abre = () => {
+      try { rec = new SR(); } catch (er) { toast('No se pudo abrir el micro. Escríbelo si prefieres.'); return false; }
+      rec.lang = 'es-ES'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+      rec.onresult = ev => {
+        parcial = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const x = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) fijo += x.trim() + ' '; else parcial += x;
+        }
+        t.value = junta(); reintentos = 0; espera();
+      };
+      rec.onerror = ev => {
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { parar = true; toast('No tengo permiso para el micrófono. Escríbelo o usa el micro del teclado.', 4200); }
+        else if (ev.error === 'no-speech' && !fijo && !parcial) { parar = true; toast('No te he oído. Toca el micro y prueba otra vez.'); }
+      };
+      rec.onend = () => {
+        // el navegador corta solo en las pausas (sobre todo en iPhone): si no has terminado, sigue escuchando
+        if (parcial) { fijo += parcial.trim() + ' '; parcial = ''; }
+        if (!parar && reintentos++ < 20) { if (abre()) { try { rec.start(); return; } catch (er) {} } }
+        clearTimeout(silencio); oyendo = false; caja.classList.remove('oye');
+        const dicho = junta(); t.value = dicho; if (dicho) procesa(dicho);
+      };
+      return true;
+    };
+    if (!abre()) return;
     try { rec.start(); } catch (er) { toast('No se pudo abrir el micro.'); return; }
-    oyendo = true; caja.classList.add('oye'); toast('Te escucho… toca el micro para terminar', 2500);
+    rec.__parar = () => { parar = true; clearTimeout(silencio); try { rec.stop(); } catch (er) {} };
+    oyendo = true; caja.classList.add('oye'); toast('Te escucho. Cuéntalo todo seguido; toca el micro cuando acabes.', 3200);
   });
 
   // =================================================================

@@ -91,6 +91,18 @@
       if (v !== null) hits.push([m.index, m.index + m[0].length, v]);
     }
     for (let k = hits.length - 1; k >= 0; k--) pon(hits[k][0], hits[k][1], hits[k][2]);
+    // dictado por voz: «hemos ganado 4 2» / «quedado 42» / «empatado 22» -> marcador «4-2»
+    const VERBO = '(?:ganad\\w*|ganamos|perdid\\w*|perdimos|empatad\\w*|empatamos|quedad\\w*|quedamos|acabad\\w*|acabamos|terminad\\w*|terminamos|resultado|final|vamos|ganando|perdiendo|empatando)';
+    let mv = new RegExp('\\b' + VERBO + '\\s+(?:por\\s+)?(\\d{1,3})\\s+(\\d{1,3})\\b(?!\\s*(?:\'|min|h\\b|horas|de la|a\\s+\\d|-))', 'i').exec(b);
+    if (mv) { const i = mv.index + mv[0].length - mv[2].length - 1; pon(i, i + 1, '-'); }
+    else if ((mv = new RegExp('\\b' + VERBO + '\\s+(?:por\\s+)?(\\d)(\\d)\\b(?!\\s*(?:-|a\\s+\\d|x|:|\'|min|puntos|h\\b|horas))', 'i').exec(b))) {
+      const i = mv.index + mv[0].length - 1; pon(i, i, '-');
+    }
+    // dictado sin comas: «goles de marin 2 ruiz y pol» -> «marin 2, ruiz y pol»
+    for (const m2 of [...b.matchAll(/\b([a-z]{3,}) (\d{1,2}) (?!(?:a|y|e|o|de|del|en|al|el|la|los|las|con|contra|goles?|min\w*|puntos?|horas?|h|partidos?|asist\w*)\b)(?=[a-z]{3,})/g)].reverse()) {
+      if (/^(?:jornada|las?|minuto|min|dorsal|numero|ganad\w*|perdid\w*|empatad\w*|quedad\w*|ganamos|perdimos|vamos)$/.test(m2[1])) continue;
+      const i = m2.index + m2[1].length + 1 + m2[2].length; pon(i, i, ',');
+    }
     return { o, b };
   }
 
@@ -239,10 +251,10 @@
 
     // --- marcador ---
     let gA = null, gB = null, scoreIni = -1, scoreFin = -1, ordenExplicito = null;
-    const reScore = /(?<![\d\/:.])(\d{1,2})\s*(?:-|a|x|:)\s*(\d{1,2})(?![\d\/:'h]|\s*(?:'|min|de la))/g;
+    const reScore = /(?<![\d\/:.])(\d{1,3})\s*(?:-|a|x|:)\s*(\d{1,3})(?![\d\/:'h]|\s*(?:'|min|de la))/g;
     while ((m = reScore.exec(mk))) {
       const x = +m[1], y = +m[2];
-      if (x > 30 || y > 30) continue;
+      if ((x > 30 || y > 30) && !(x >= 15 && y >= 15 && x <= 200 && y <= 200)) continue;   // básquet / balonmano: 103-98, 31-27
       gA = x; gB = y; scoreIni = m.index; scoreFin = m.index + m[0].length; break;
     }
     if (gA === null) {
