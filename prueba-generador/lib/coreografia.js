@@ -3,6 +3,14 @@
 // con un movimiento de su tipo, en orden de lectura, con la «personalidad» del diseño (papel, noche o claro).
 // Deja window.__grada = {tl, dur, eventos:[[t, sfx, vol]]}.
 (function () {
+  // plantillas con coreografía propia (p. ej. «vestuario», premium_tanda8.py): la pieza trae window.__coreoPropia(tl, eventos, DUR, gsap)
+  if (typeof window.__coreoPropia === 'function') {
+    const tl = gsap.timeline({ paused: true }), eventos = [], DUR = 6.5;
+    window.__coreoPropia(tl, eventos, DUR, gsap);
+    tl.to({}, { duration: 0 }, DUR);
+    window.__grada = { tl, dur: DUR, eventos, pers: 'propia', n: 0, roles: {}, enorme: 0 };
+    return;
+  }
   const W = innerWidth, H = innerHeight, AREA = W * H;
   const DUR = 6.5;
   const tl = gsap.timeline({ paused: true });
