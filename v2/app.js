@@ -66,6 +66,7 @@
     document.body.classList.toggle('editor', v === 'crear' && !ESCRITORIO());
     if (v !== 'crear' && !ESCRITORIO()) { quitaVideo(); if (ventana && ventana.__grada) ventana.__grada.tl.pause(); }
     if (v === 'crear') requestAnimationFrame(() => document.documentElement.style.setProperty('--herr', $('herr').offsetHeight + 'px'));
+    if (v !== 'estilos') document.querySelectorAll('.tarjeta video').forEach(x => { x.pause(); if (x.getAttribute('src')) { x.classList.remove('on'); x.removeAttribute('src'); x.load(); } });
     if (v === 'estilos') pintaEstilos();
     if (v === 'mis') pintaMis();
     if (v === 'club') pintaClub();
@@ -877,7 +878,8 @@
       if (!blob || !blob.size) throw new Error('El vídeo ha salido vacío');
       const seg = Math.round((performance.now() - t0) / 1000);
       const item = { id: 'v' + Date.now(), fecha: Date.now(), pieza: p.id, estilo: p.estilo, nombre: nomEstilo(p), momento: p.momento, formato: p.formato, datos: Object.assign({}, S.datos), raw: Object.assign({}, S.raw), blob, seg, dur: r.duracion || 6.5, fotos: r.fotos || null };
-      S.resultado = item; S.ultimoVideo = r;
+      if (r.url) URL.revokeObjectURL(r.url); // el motor devuelve también un enlace al vídeo: aquí no se usa y retendría el vídeo en memoria
+      S.resultado = item;
       Almacen.sumaHecho(); pintaGratis();
       // las listas se guardan solas: rivales y jugadores usados
       if (S.datos.rival) Almacen.recuerda('rivales', S.datos.rival);
@@ -904,7 +906,7 @@
   }
   const nombreArchivo = it => `grada-${it.momento}-${new Date(it.fecha).toISOString().slice(0, 10)}.mp4`;
   function descargar(blob, nombre) {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
     toast('Descargando el vídeo');
   }
   async function compartir(blob, nombre) {
@@ -959,13 +961,19 @@
     if (S.otroEstilo) { ir('crear'); crear(); } else { toast('«' + p.nombreEstilo + '» elegido'); ir('crear'); }
   });
   const vis = new Set(); let rt;
-  const io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) vis.add(e.target); else { vis.delete(e.target); e.target.pause(); } }); clearTimeout(rt); rt = setTimeout(reparteVideos, 250); }, { threshold: 0.6 });
-  function observaVideos() { vis.clear(); io.disconnect(); document.querySelectorAll('.tarjeta video').forEach(v => io.observe(v)); }
+  // Muestras en vídeo: como mucho 2 cargadas en el móvil (4 en el ordenador). El resto se descarga del todo
+  // (sin src): en iPhone, decenas de vídeos cargados a la vez llenan la memoria y la página se cuelga.
+  const io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) vis.add(e.target); else { vis.delete(e.target); descarga(e.target); } }); clearTimeout(rt); rt = setTimeout(reparteVideos, 250); }, { threshold: 0.6 });
+  function descarga(v) { v.pause(); if (v.getAttribute('src')) { v.classList.remove('on'); v.removeAttribute('src'); v.load(); } }
+  function observaVideos() { document.querySelectorAll('.tarjeta video').forEach(descarga); vis.clear(); io.disconnect(); document.querySelectorAll('.tarjeta video').forEach(v => io.observe(v)); }
   function reparteVideos() {
-    if (S.vista !== 'estilos') { document.querySelectorAll('.tarjeta video').forEach(v => v.pause()); return; }
-    [...vis].slice(0, ESCRITORIO() ? 4 : 2).forEach(v => { if (!v.src) { v.addEventListener('loadeddata', () => v.classList.add('on'), { once: true }); v.preload = 'auto'; v.src = v.dataset.src; } v.play().catch(() => {}); });
+    const todos = document.querySelectorAll('.tarjeta video');
+    if (S.vista !== 'estilos' || document.hidden) { todos.forEach(descarga); return; }
+    const toca = [...vis].filter(v => v.isConnected).slice(0, ESCRITORIO() ? 4 : 2);
+    todos.forEach(v => { if (!toca.includes(v)) descarga(v); });
+    toca.forEach(v => { if (!v.getAttribute('src')) { v.addEventListener('loadeddata', () => v.classList.add('on'), { once: true }); v.preload = 'auto'; v.src = v.dataset.src; } v.play().catch(() => {}); });
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) document.querySelectorAll('.tarjeta video').forEach(v => v.pause()); else reparteVideos(); });
+  document.addEventListener('visibilitychange', reparteVideos);
 
   // =================================================================
   // MIS VÍDEOS

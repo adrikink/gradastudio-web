@@ -1191,7 +1191,7 @@
     const avisa = alProgreso || (() => {});
     const t0 = performance.now();
     if (!('VideoEncoder' in window)) throw new Error('Este navegador no puede crear vídeo (no tiene WebCodecs).');
-    let propioIframe = false;
+    let propioIframe = false, ve = null;
     if (!iframe) {
       iframe = document.createElement('iframe'); propioIframe = true;
       iframe.style.cssText = 'position:fixed;left:-99999px;top:0;border:0;visibility:hidden';
@@ -1211,7 +1211,7 @@
       const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: OW, height: OH, frameRate: FPS },
         ...(ac ? { audio: { codec: 'aac', sampleRate: ac.sampleRate, numberOfChannels: ac.numberOfChannels } } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
       let fallo = null;
-      const ve = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { fallo = e; } });
+      ve = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { fallo = e; } });
       ve.configure(vc);
       const cv = document.createElement('canvas'); cv.width = OW; cv.height = OH; const g = cv.getContext('2d');
       const foto = capturador(w, W, H);
@@ -1256,6 +1256,8 @@
       avisa('listo', 1, '');
       return { blob, url: URL.createObjectURL(blob), segundos: +s.toFixed(1), mb: blob.size / 1e6, ancho: OW, alto: OH, audio: !!ac, codec: vc.codec, msFoto: Math.round(tCap / N), ajustes: w.__ajustes, fotos: w.__fotos || null };
     } finally {
+      // si se corta a medias, se suelta el codificador (si no, en el móvil se queda ocupando memoria)
+      try { if (ve && ve.state !== 'closed') ve.close(); } catch (e) { /* ya cerrado */ }
       if (propioIframe) iframe.remove();
     }
   };
