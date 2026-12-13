@@ -141,7 +141,9 @@
   //  · campos «diseno» (palabras del diseño: «¡GOL!», «Notas de la»): la del diseño
   //  · colores: los del ejemplo · escudos: ninguno (transparente) · todo lo demás («dato»): vacío
   //  Con {conEjemplo:true} lo que falte sale del club de ejemplo (para enseñar la pieza tal cual).
-  const VACIO = '\u2063';   // marca de hueco vacío: se limpia al montar (separadores sueltos, filas vacías)
+  const VACIO = '\u2063';   
+  const LLENO = '\u2064';   // marca de hueco con valor (solo en texto visible): se quita al montar
+   // marca de hueco vacío: se limpia al montar (separadores sueltos, filas vacías)
   const TRANSPARENTE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
   const dado = (datos, f) => datos && datos[f] != null && datos[f] !== undefined;
   function valores(pz, datos, conEjemplo) {
@@ -160,6 +162,11 @@
       base['campo_corto.1'] = dado(datos, 'campo_corto.1') ? datos['campo_corto.1'] : (cw.length > 1 ? cw[cw.length - 1] : (cw.length ? '' : null)); }
     return (f) => {
       if (dado(datos, f)) return datos[f];
+      // oscuro / caja que el usuario no da: si en el ejemplo eran del mismo tono que el vivo, siguen a su vivo
+      if (/^colores\.(oscuro|caja)$/.test(f) && dado(datos, 'colores.vivo') && /^#[0-9a-f]{6}$/i.test(pz.ejemplo['colores.vivo'] || '')) {
+        const a = hsl(pz.ejemplo['colores.vivo']), b = hsl(pz.ejemplo[f]), dh = ((b[0] - a[0]) % 360 + 540) % 360 - 180;
+        if (a[1] > 0.2 && b[1] > 0.2 && Math.abs(dh) <= 25) return tono({ k: [dh, b[1] / a[1], b[2] - a[2]], m: 'hex' }, datos['colores.vivo'], null);
+      }
       if (conEjemplo) return pz.ejemplo[f];
       if (f in base && base[f] != null) return base[f];
       const c = C.get(f) || {};
@@ -174,18 +181,42 @@
       return '';
     };
   }
+  function hsl(v) {
+    const n = parseInt(String(v).slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let H = 0, S = 0; const L = (mx + mn) / 2;
+    if (mx !== mn) { const dd = mx - mn; S = L > 0.5 ? dd / (2 - mx - mn) : dd / (mx + mn); H = mx === r ? (g - b) / dd + (g < b ? 6 : 0) : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; H *= 60; }
+    return [H, S, L];
+  }
+  // tono derivado del color del club (h.k = [giro de tono, factor de saturación, cambio de luz] respecto al ejemplo)
+  function tono(h, v, ej) {
+    if (!v || (ej && v.toLowerCase() === String(ej).toLowerCase())) return h.x;
+    const n = parseInt(v.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let H = 0, S = 0; const L = (mx + mn) / 2;
+    if (mx !== mn) { const dd = mx - mn; S = L > 0.5 ? dd / (2 - mx - mn) : dd / (mx + mn); H = mx === r ? (g - b) / dd + (g < b ? 6 : 0) : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; H *= 60; }
+    const cl = (x) => Math.min(1, Math.max(0, x));
+    const H2 = ((H + h.k[0]) % 360 + 360) % 360, S2 = cl(S * h.k[1]), L2 = cl(L + h.k[2]);
+    const q = L2 < 0.5 ? L2 * (1 + S2) : L2 + S2 - L2 * S2, p = 2 * L2 - q;
+    const c = (t) => { t = (t % 1 + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    const rgb = [c(H2 / 360 + 1 / 3), c(H2 / 360), c(H2 / 360 - 1 / 3)].map((x) => Math.round(x * 255));
+    return h.m === 'rgb' ? rgb.join(', ') : '#' + rgb.map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
   function rellena(pz, datos, conEjemplo) {
     const val = valores(pz, datos, conEjemplo);
     const v2 = datos && datos.enCasa === false && pz.fuera ? pz.fuera : pz;
-    return v2.html.replace(/\ue000(\d+)\ue001/g, (_, i) => {
+    const enTexto = (off, all) => {
+      if (all.lastIndexOf('<', off) > all.lastIndexOf('>', off)) return false;   // dentro de una etiqueta (atributo)
+      for (const t of ['style', 'script']) if (all.lastIndexOf('<' + t, off) > all.lastIndexOf('</' + t, off)) return false;
+      return true;
+    };
+    return v2.html.replace(/\ue000(\d+)\ue001/g, (_, i, off, all) => {
       const h = v2.huecos[+i], v = val(h.f);
       let out;
       if (h.t === 's') out = String(v).trim() ? textoHueco(h, v) : '';
       else if (h.t === 'n') out = fmtNum(v, h.m);
       else if (h.t === 'd') { const d = new Date(v + 'T12:00:00Z'); out = isNaN(d) ? '' : h.m.map((t) => typeof t === 'string' ? t : esc(caso(compFecha(d, t[0]), t[1]))).join(''); }
-      else if (h.t === 'c') return /^#[0-9a-f]{6}$/i.test(v) ? v : pz.ejemplo[h.f];
+      else if (h.t === 'c') return h.k ? tono(h, /^#[0-9a-f]{6}$/i.test(v) ? v : pz.ejemplo[h.f], pz.ejemplo[h.f]) : /^#[0-9a-f]{6}$/i.test(v) ? v : pz.ejemplo[h.f];
       else return v || TRANSPARENTE; // escudo
-      return out === '' ? VACIO : out;
+      return out === '' ? VACIO : (enTexto(off, all) ? LLENO + out : out);
     });
   }
   G._rellena = rellena;
@@ -369,6 +400,7 @@
     let n; while ((n = tw.nextNode())) nodos.push(n);
     const SEP = '[\\s·•|,/–—\\-]';
     const vacios = [];
+    const conV = nodos.filter((t) => t.textContent.includes(VACIO));
     // «.º» / «ª» en su propio elemento detrás de un número vacío («{pos}<i>.º</i>»): también se va
     nodos.forEach((t, i) => {
       if (i && /^\s*\.?[ºª°]\s*$/.test(t.textContent) && /\u2063\s*$/.test(nodos[i - 1].textContent)) t.textContent = '';
@@ -382,6 +414,8 @@
       s = s.replace(/\u2063[′']/g, '\u2063')        // ′ sin minuto
         // unidades y etiquetas pegadas a un dato vacío («{hora} H», «MINUTO {min}», «{n} PTS») también se van
         .replace(/\u2063\s*(?:H|h|PTS|pts|Pts|PUNTOS|puntos|Puntos|%|\.?º|\.?ª|MIN|min)(?![\p{L}\p{N}])/gu, '\u2063')
+        // «VS» / «v» al lado de un equipo vacío
+        .replace(/(?<![\p{L}\p{N}])(?:VS|Vs|vs|V|v)\.?\s*\u2063/gu, '\u2063').replace(/\u2063\s*(?:VS|Vs|vs|V|v)\.?(?![\p{L}\p{N}])/gu, '\u2063')
         .replace(/(?<![\p{L}\p{N}])(?:MINUTO|Minuto|minuto|MIN|Min|min\.?|J|Jornada|JORNADA|DORSAL|Dorsal|#)\s*\u2063/gu, '\u2063')
         .replace(new RegExp(SEP + '*\u2063(' + SEP + '*\u2063)*' + SEP + '*', 'g'), (m, _, off, all) => {
           const ini = off === 0 || /[(\[«"]$/.test(all.slice(0, off)), fin = off + m.length >= all.length || /^[)\]»"]/.test(all.slice(off + m.length));
@@ -390,6 +424,8 @@
           return sep === ',' ? ', ' : sep === ' ' ? ' ' : ' ' + sep + ' ';
         })
         .replace(/\u2063/g, '');
+      // lo que queda en el nodo sin ningún valor relleno es la etiqueta de ese dato («LIGA», «GOLES DE»): fuera
+      if (!s.includes(LLENO) && /[\p{L}\p{N}]/u.test(s) && s.trim().split(/\s+/).length <= 4 && !/^(SCRIPT|STYLE)$/.test(t.parentElement.tagName)) s = '';
       t.textContent = s;
       if (!/[\p{L}\p{N}]/u.test(s)) vacios.push(t);
       if (!/[\p{L}\p{N}]/u.test(s)) {
@@ -398,6 +434,7 @@
         if (p && !/[\p{L}\p{N}]/u.test(p.textContent.replace(/\u2063/g, '')) && !p.querySelector('img,svg,canvas')) {
           const pos = w.getComputedStyle(p).position;
           if (pos === 'absolute' || pos === 'fixed') p.style.visibility = 'hidden'; else p.style.display = 'none';
+          (w.__escondidos = w.__escondidos || []).push(p);
         }
       }
     }
@@ -418,9 +455,77 @@
       else if (ri && !L) R.textContent = R.textContent.replace(INI, '');
       for (const x of [L, R]) if (x && !/[\p{L}\p{N}]/u.test(x.textContent)) x.textContent = '';
     }
+    etiquetasSinDato(w, conV, conTexto);
     // y ninguna marca dentro de atributos
-    for (const e of d.querySelectorAll('*')) for (const at of [...e.attributes]) if (at.value.includes(VACIO)) e.setAttribute(at.name, at.value.replace(/\u2063/g, ''));
-    for (const t of nodos) if (t.textContent.includes(VACIO)) t.textContent = t.textContent.replace(/\u2063/g, '');
+    for (const e of d.querySelectorAll('*')) for (const at of [...e.attributes]) if (at.value.includes(VACIO) || at.value.includes(LLENO)) e.setAttribute(at.name, at.value.replace(/[\u2063\u2064]/g, ''));
+    for (const t of nodos) if (/[\u2063\u2064]/.test(t.textContent)) t.textContent = t.textContent.replace(/[\u2063\u2064]/g, '');
+  }
+  // Regla general: si el valor de una fila etiqueta+valor queda vacío, se esconde la fila entera (etiqueta, separador
+  // y valor); si una lista o caja se queda sin nada visible, se esconde el bloque (rayas y fondos incluidos).
+  // Lo que no se pueda esconder sin riesgo (títulos grandes, bloques enormes) se apunta en w.__etiquetasSinDato.
+  function etiquetasSinDato(w, conV, conTexto) {
+    const d = w.document, AREA = w.innerWidth * w.innerHeight;
+    const oculto = (e) => { for (; e && e !== d.body; e = e.parentElement) if (e.style.display === 'none' || e.style.visibility === 'hidden') return true; return false; };
+    const textos = (e) => { const tw = d.createTreeWalker(e, NodeFilter.SHOW_TEXT), o = []; let n; while ((n = tw.nextNode())) if (conTexto(n)) o.push(n); return o; };
+    const letras = (s) => (s.replace(/[\u2063\u2064]/g, '').match(/[\p{L}\p{N}]/gu) || []).length;
+    const esconde = (e) => { const p = w.getComputedStyle(e).position; if (p === 'absolute' || p === 'fixed') e.style.visibility = 'hidden'; else e.style.display = 'none'; };
+    const imagen = (e) => {
+      for (const x of [e, ...e.querySelectorAll('*')]) {
+        if (oculto(x)) continue;
+        if (/^(IMG|SVG|CANVAS|VIDEO|svg)$/.test(x.tagName)) return true;
+        const cs = w.getComputedStyle(x);
+        for (const v of [cs.backgroundImage, cs.webkitMaskImage || cs.maskImage]) if (v && /url\(/.test(v) && !v.includes(TRANSPARENTE.slice(22, 80))) return true;
+      }
+      return false;
+    };
+    const area = (e) => { const r = e.getBoundingClientRect(); return r.width * r.height / AREA; };
+    const letraMax = (ts) => Math.max(0, ...ts.map((t) => parseFloat(w.getComputedStyle(t.parentElement).fontSize) || 0));
+    const escondidos = [];
+    // columnas paralelas (etiquetas en una columna y valores en otra, como «RIVAL / DÍA / HORA» | valores):
+    // si el valor i queda vacío, se esconde también la etiqueta i
+    const soloEtiquetas = (c) => [...c.children].every((x) => { const s = x.textContent; return !/[\u2063\u2064]/.test(s) && letras(s) <= 25; });
+    for (const t of conV) {
+      let V = t.parentElement;
+      while (V && V.parentElement && V.parentElement !== d.body && V.parentElement.children.length < 2) V = V.parentElement;
+      if (!V || !V.parentElement || V.parentElement === d.body) continue;
+      if (letras(textos(V).map((x) => x.textContent).join('')) && textos(V).some((x) => x.textContent.includes(LLENO))) continue;
+      const C = V.parentElement, i = [...C.children].indexOf(V), n = C.children.length;
+      const cands = [];
+      for (let P = C.parentElement, k = 0; P && P !== d.body && k < 2; P = P.parentElement, k++) cands.push(...[...P.querySelectorAll(':scope > *, :scope > * > *')]);
+      const Cp = cands.find((x) => x !== C && !x.contains(C) && !C.contains(x) && x.children.length === n && n >= 1 && soloEtiquetas(x) && letras(x.textContent));
+      if (Cp) { for (const e of [Cp.children[i], V]) if (!oculto(e)) { esconde(e); escondidos.push(e); } }
+    }
+    for (const t of conV) {
+      if (!t.parentElement) continue;
+      let cand = null;
+      for (let e = t.parentElement, k = 0; e && e !== d.body && k < 4; e = e.parentElement, k++) {
+        const ts = textos(e), s = ts.map((x) => x.textContent).join(' ');
+        if (s.includes(LLENO)) break;                               // aquí ya hay un dato: no se toca
+        if (oculto(e.parentElement) && e.parentElement !== d.body) break;
+        if (letras(s) > 40 || area(e) > 0.25 || letraMax(ts) > 90) break;
+        cand = e;
+      }
+      if (cand && !(letras(textos(cand).map((x) => x.textContent).join('')) === 0 && imagen(cand))) { esconde(cand); escondidos.push(cand); }
+    }
+    // bloques que se quedan sin nada visible (la raya de una lista sin filas)
+    for (const e0 of escondidos.concat(w.__escondidos || [])) {
+      for (let e = e0.parentElement, k = 0; e && e !== d.body && k < 3; e = e.parentElement, k++) {
+        if (oculto(e)) break;
+        if (letras(textos(e).map((x) => x.textContent).join('')) || imagen(e) || area(e) > 0.4) break;
+        esconde(e);
+      }
+    }
+    // lo que queda: etiquetas visibles junto a un dato vacío
+    const sueltas = [];
+    for (const t of conV) {
+      for (let e = t.parentElement, k = 0; e && e !== d.body && k < 3; e = e.parentElement, k++) {
+        if (oculto(e)) break;
+        const s = textos(e).map((x) => x.textContent).join(' ');
+        if (s.includes(LLENO)) break;
+        if (letras(s)) { sueltas.push(s.replace(/[\u2063\u2064]/g, '').replace(/\s+/g, ' ').trim().slice(0, 50)); break; }
+      }
+    }
+    w.__etiquetasSinDato = [...new Set(sueltas)];
   }
   // el fundido de cortes deja máscaras con listas de distinto largo («…, none, none»): en la captura (SVG) eso
   // esconde la capa entera. Se reescriben todas las listas con el mismo número de capas que la imagen de máscara.
