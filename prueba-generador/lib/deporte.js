@@ -20,6 +20,7 @@
  *  ejemplo(valor, de, a, idioma) → valor         estadística o posición de ejemplo del otro deporte
  *  filas(id) → nº de filas de alineación de la pieza (o 0)   ·  n(deporte) → titulares (11, 5, 5, 7, 6)
  *  mini(id, deporte, k) → miniatura del deporte ('cf' con foto | 'sf' sin foto) o null
+ *  cambiaCa(id, deporte?) · miniCa(id, deporte|null, k) ('o'|'sf'|'cf') · videoCa(id) → lo mismo en catalán (ca_minis.json)
  */
 (function () {
   'use strict';
@@ -33,6 +34,9 @@
     // miniaturas por deporte (las hace _build/minis_deporte.mjs; si aún no están, se usa la del deporte original)
     .then((j) => fetch(new URL('deporte_minis.json', base || raiz || (window.Grada && window.Grada.base) || location.href).href)
       .then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => { if (m && m.minis) j.minis = m.minis; return j; }))
+    // miniaturas y vídeos en catalán (_build/ca_minis.mjs); sin ellas, la galería usa las de español
+    .then((j) => fetch(new URL('ca_minis.json', base || raiz || (window.Grada && window.Grada.base) || location.href).href)
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => { if (m) { j.caM = m; j.caSet = new Set(m.lista || []); } return j; }))
     .then((j) => { J = j; prepara(); return j; })
     .catch((e) => { CARGA = null; throw e; }));
   D.listo = () => !!J;
@@ -179,6 +183,10 @@
   };
   D.n = (dep) => (J ? J.deportes[dep].n : { futbol: 11, sala: 5, basket: 5, balonmano: 7, voley: 6 }[dep]) || 11;
   D.filas = (id) => (J && J.filas[id]) || 0;
+  // catalán: ¿cambia algún texto de la pieza (en su deporte o en otro)? Si no, vale la miniatura o el vídeo de español
+  D.cambiaCa = (id, dep) => !J || !J.caM ? true : dep ? !!(J.caM.listaDep && (J.caM.listaDep[id] || []).includes(dep)) : J.caSet.has(id);
+  D.miniCa = (id, dep, k) => { const m = J && J.caM; if (!m) return null; const o = dep ? m.dep && m.dep[id] && m.dep[id][dep] : m.minis && m.minis[id]; return (o && o[k]) || null; };
+  D.videoCa = (id) => (J && J.caM && J.caM.videos && J.caM.videos[id]) || null;
   D.mini = (id, dep, k) => (J && J.minis && J.minis[id] && J.minis[id][dep] && J.minis[id][dep][k]) || null;
 
   // estadísticas y posiciones de ejemplo: la n-ésima del deporte de origen → la n-ésima del de destino

@@ -106,13 +106,33 @@
   // con otro deporte: la miniatura de ese deporte (si la pieza cambia de fondo o de jugador). Sin miniatura propia,
   // la del deporte con el que nació. La muestra en vídeo solo si la pieza se ve igual en este deporte.
   const otroDep = p => p.natal && vDep() !== p.natal;
+  // en catalán: la miniatura y el vídeo en catalán si la pieza cambia algún texto (ca_minis.json); si no cambia, vale la de español
+  const enCa = () => vIdi() === 'ca';
+  const abs = u => new URL(u, window.Grada.base).href;
   const miniDe = p => {
     const g = GD();
     // cf = con foto (jugador del deporte o foto de muestra en el hueco) · sf = sin foto; si falta una, la otra
-    if (g && otroDep(p)) { const m = S.conFoto ? g.mini(p.id, vDep(), 'cf') || g.mini(p.id, vDep(), 'sf') : g.mini(p.id, vDep(), 'sf') || g.mini(p.id, vDep(), 'cf'); if (m) return new URL(m, window.Grada.base).href; }
+    if (g && otroDep(p)) {
+      const ks = S.conFoto ? ['cf', 'sf'] : ['sf', 'cf'];
+      const ca = enCa() && g.cambiaCa(p.id, vDep()) ? (g.miniCa(p.id, vDep(), ks[0]) || g.miniCa(p.id, vDep(), ks[1])) : null;
+      const m = ca || g.mini(p.id, vDep(), ks[0]) || g.mini(p.id, vDep(), ks[1]);
+      if (m) return abs(m);   // si aún no está en catalán, la del deporte en español
+    }
+    if (g && enCa() && g.cambiaCa(p.id)) {
+      // la misma variante que en español: o = la original · sf = sin foto · cf = con la foto de muestra añadida
+      const k = S.conFoto ? (p.fotoAnadida ? 'cf' : 'o') : (p.miniSin && p.miniSin !== p.mini ? 'sf' : 'o');
+      const m = g.miniCa(p.id, null, k); if (m) return abs(m);
+    }
     return (S.conFoto ? p.miniCon : p.miniSin) || p.mini;
   };
-  const videoDe = p => (otroDep(p) || vIdi() === 'ca') ? null : (S.conFoto ? p.videoCon : p.videoSin);
+  const videoDe = p => {
+    const v = S.conFoto ? p.videoCon : p.videoSin;
+    if (!v || otroDep(p)) return null;
+    if (!enCa()) return v;
+    const g = GD(); if (!g) return null;
+    if (!g.cambiaCa(p.id)) return v;   // no cambia ningún texto: el vídeo en español sirve
+    const c = g.videoCa(p.id); return c ? abs(c) : null;
+  };
   // alineaciones: solo las que tienen sitio para los titulares de este deporte (11, 5, 5, 7, 6) y no les sobran muchas filas
   function valeAlineacion(p) {
     if (!p.filas) return true;

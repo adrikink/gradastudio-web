@@ -75,6 +75,11 @@
       const k = m[1]; if (hay.has(k)) continue; hay.add(k);
       cs.unshift({ id: k, etiqueta: ETQ[k] || k, tipo: 'texto', clase: 'dato', ejemplo: (pz.ejemplo && pz.ejemplo[k]) || (c.deriva === '{' + k + '}' ? c.ejemplo : ''), grupo: c.grupo });
     }
+    // colores del diseño que siguen al club (SIGUE): si la pieza no pedía ese color del club, se pide
+    for (const h of pz.huecos) {
+      const k = h.t === 'c' && SIGUE[h.f]; if (!k || hay.has(k)) continue;
+      hay.add(k); cs.push({ id: k, etiqueta: k === 'colores.vivo' ? 'Color principal' : 'Color oscuro', tipo: 'color', clase: 'diseno', grupo: 'Tu club', ejemplo: pz.ejemplo[h.f] });
+    }
     // foto de persona (jugador o equipo): un campo más, al final
     const fs = G.fotosDe(pz);
     if (fs.length) cs.push({ id: 'foto', etiqueta: 'Foto', tipo: 'foto', clase: 'dato', grupo: 'Foto', ejemplo: U('r/' + fs[0].nombre), fotoTipo: fs[0].grupo ? 'equipo' : 'jugador', n: fs.length });
@@ -233,16 +238,134 @@
     const rgb = [c(H2 / 360 + 1 / 3), c(H2 / 360), c(H2 / 360 - 1 / 3)].map((x) => Math.round(x * 255));
     return h.m === 'rgb' ? rgb.join(', ') : '#' + rgb.map((x) => x.toString(16).padStart(2, '0')).join('');
   }
-  function rellena(pz, datos, conEjemplo) {
+
+  // ── COLOR DEL CLUB EN OKLCH (13/12/2026) ──
+  // Cada color del diseño conserva su LUZ (L) y su intensidad relativa (C) y solo toma el TONO (H) del club.
+  // El naranja vivo sobre fondo oscuro pasa a un azul igual de vivo (no al azul marino tal cual); los fondos oscuros
+  // siguen oscuros y los brillos suaves. Blancos, negros y grises del diseño no cambian. Con los colores del ejemplo
+  // sale exactamente el original. Campos del club: colores.vivo (principal), colores.oscuro, colores.caja (segundo).
+  const CLUB_F = /^colores\.(vivo|oscuro|caja)$/;
+  // colores propios de un diseño que en realidad son el color del club del ejemplo (el verde claro de «Grada», el morado
+  // de fondo de «Victoria»…): si el usuario no los da, siguen a ese color del club con la misma regla
+  const SIGUE = { 'descanso_azul.claro': 'colores.vivo', 'jugador_jornada.panel': 'colores.vivo', 'temporada.color_casa': 'colores.vivo',
+    color_medio: 'colores.oscuro', 'colores.seda1': 'colores.oscuro', 'colores.seda2': 'colores.oscuro', 'sets_montana.fondo': 'colores.oscuro', 'pitido_final.panel': 'colores.oscuro' };
+  const campoClub = (f, datos) => CLUB_F.test(f) ? f : (SIGUE[f] && !dado(datos, f) ? SIGUE[f] : null);
+  const ACROMA = 0.03;   // por debajo, el color es blanco / negro / gris
+  const aRGB = (s) => { s = String(s).trim(); if (s[0] !== '#') return s.split(',').map(Number); if (s.length === 4) s = '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]; const n = parseInt(s.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const lin = (c) => (c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  const gam = (c) => c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  function okDe(s) {
+    const [r, g, b] = aRGB(s).map(lin);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), q = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * q, B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * q;
+    return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * q, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+  }
+  function okA(L, C, H) {
+    const A = C * Math.cos(H * Math.PI / 180), B = C * Math.sin(H * Math.PI / 180);
+    const l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3), m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3), q = Math.pow(L - 0.0894841775 * A - 1.2914855480 * B, 3);
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * q, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * q, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * q];
+  }
+  const cabe = (v) => v.every((x) => x >= -1e-4 && x <= 1 + 1e-4);
+  // la C más alta que cabe en sRGB con esa luz y ese tono
+  function maxC(L, H) { let a = 0, b = 0.4; for (let i = 0; i < 16; i++) { const c = (a + b) / 2; if (cabe(okA(L, c, H))) a = c; else b = c; } return a; }
+  const difH = (a, b) => ((a - b) % 360 + 540) % 360 - 180;
+  // escribe el color con el mismo formato que el original (hex o «r, g, b»)
+  function okTexto(L, C, H, comoE) {
+    const rgb = okA(Math.min(1, Math.max(0, L)), C, H).map((x) => Math.round(Math.min(1, Math.max(0, gam(Math.min(1, Math.max(0, x))))) * 255));
+    if (String(comoE).trim()[0] !== '#') return rgb.join(/,\s/.test(comoE) ? ', ' : ',');
+    return '#' + rgb.map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
+  // colores del club que pide el usuario (lo que no da, sale del ejemplo) y si alguno cambia
+  function coloresClub(pz, datos) {
+    const U = {}, EJ = {}, dio = {}; let cambia = false;
+    for (const k of ['vivo', 'oscuro', 'caja']) {
+      const f = 'colores.' + k, ej = pz.ejemplo && pz.ejemplo[f], v = datos && datos[f];
+      EJ[k] = /^#[0-9a-f]{6}$/i.test(ej || '') ? ej : null;
+      dio[k] = /^#[0-9a-f]{6}$/i.test(v || '') && (!EJ[k] || v.toLowerCase() !== EJ[k].toLowerCase());
+      U[k] = dio[k] ? v : EJ[k];
+      if (dio[k]) cambia = true;
+    }
+    return { U, EJ, dio, cambia };
+  }
+  // E: color del diseño (hueco o tono derivado, tal como está en el original); f: campo del club del que depende
+  // (CC.mapa guarda color nuevo → color del ejemplo: así contrasteClub sabe cuánto contraste tenía cada texto)
+  const claveRGB = (s) => aRGB(s).map((x) => Math.round(x)).join(',');
+  function colorClub(E, f, CC) {
+    const o = colorClub0(E, f, CC);
+    // si dos colores del ejemplo acaban en el mismo color nuevo, no se sabe cuál era: '?' (se exige el mínimo de WCAG)
+    if (CC.mapa && o !== E) { const k = claveRGB(o), v = claveRGB(E); CC.mapa.set(k, CC.mapa.has(k) && CC.mapa.get(k) !== v ? '?' : v); }
+    return o;
+  }
+  function colorClub0(E, f, CC) {
+    if (!CC.cambia) return E;
+    const k = f.slice(8), e = okDe(E);
+    if (e[1] < ACROMA) return E;                                   // blanco, negro o gris del diseño: se queda
+    const ok = (x) => x ? okDe(x) : null, vivoC = (x) => x && x[1] >= ACROMA;
+    const ejF = ok(CC.EJ[k]) || e, ejV = ok(CC.EJ.vivo), uF = ok(CC.U[k]), uV = ok(CC.U.vivo);
+    // diseño de un solo tono: este color iba con el tono del principal
+    const mono = k !== 'vivo' && vivoC(ejF) && vivoC(ejV) && Math.abs(difH(ejF[2], ejV[2])) <= 30;
+    let fuente = null;   // [color del usuario en OKLCH, color del ejemplo con el que se compara el tono]
+    // toma el tono del principal del club; el giro de tono se mide contra el color base de ESTE campo en el ejemplo
+    // (la rejilla celeste derivada del marino sigue siendo «el marino aclarado», ahora en el tono del club)
+    const sigueVivo = () => { if (vivoC(uV)) return [uV, ejF]; for (const o of ['caja', 'oscuro']) { const u = ok(CC.dio[o] && CC.U[o]); if (vivoC(u)) return [u, ejF]; } return null; };
+    if (k === 'vivo') {
+      if (vivoC(uF)) fuente = [uF, ejF];
+      else for (const o of ['caja', 'oscuro']) { const u = ok(CC.dio[o] && CC.U[o]); if (vivoC(u)) { fuente = [u, ejF]; break; } }   // club blanco/negro + otro color
+    } else if (!CC.dio[k]) {
+      if (!mono || !CC.dio.vivo) return E;                         // el usuario no lo da y no depende del principal
+      fuente = sigueVivo();
+    } else {
+      // ¿el color del club encaja con el papel de este color en el diseño? (un negro o un marino para un fondo oscuro)
+      const encaja = Math.abs(uF[0] - ejF[0]) < 0.25;
+      if (vivoC(uF)) fuente = mono && !encaja ? (sigueVivo() || [uF, ejF]) : [uF, ejF];
+      else fuente = encaja ? null : sigueVivo();                   // blanco donde el diseño pone un oscuro: tono del principal
+    }
+    if (!fuente) {
+      // neutro (club blanco y negro). Los colores vivos se reparten en tres: los claros (≥ 0,72: amarillo, naranja claro)
+      // pasan a casi blanco, los oscuros (< 0,4) a casi negro y los de luz media (verde, naranja, rojo) a un gris medio
+      // (0,5): se ve sobre negro y sobre blanco y aguanta letra blanca o negra encima (probado: rayas de «Pizarra» sobre
+      // oscuro, fondo verde de «Eco» con letra blanca, título verde de «Clásico» sobre blanco). Los colores suaves (fondos,
+      // sombras, rejillas pálidas) conservan su luz. (pz.luz, luz media del fondo del ejemplo, queda en CC.luz.)
+      const rel = e[1] / Math.max(1e-6, maxC(e[0], e[2]));
+      const L = rel > 0.4 && e[1] > 0.1 ? (e[0] >= 0.72 ? Math.max(e[0], 0.96) : e[0] < 0.4 ? Math.min(e[0], 0.18) : 0.5) : e[0];
+      return okTexto(L, 0, 0, E);
+    }
+    const [u, ref] = fuente;
+    const H = (u[2] + (vivoC(ref) ? difH(e[2], ref[2]) : 0) + 360) % 360;
+    const rel = Math.min(1, e[1] / Math.max(1e-6, maxC(e[0], e[2])));
+    // que el tono se siga reconociendo: un rojo con mucha luz se ve rosa y un amarillo con poca, mostaza
+    let L = e[0];
+    if (L > 0.5 && rel > 0.4) {
+      if (H >= 10 && H <= 45 && L > 0.65) L = Math.max(0.65, L - 0.14);
+      else if (H >= 80 && H <= 115 && L < 0.8) L = Math.min(0.8, L + 0.14);
+    }
+    return okTexto(L, rel * maxC(L, H), H, E);
+  }
+  G._colorClub = (E, f, pz, datos) => colorClub(E, f, coloresClub(pz, datos));
+  // colores fijos del diseño mezclados con uno del club (color-mix con #ff2a6a…): giran igual que su pareja
+  function mezclasClub(html, huecos, CC) {
+    if (!CC.cambia) return html;
+    const club = (i) => { const h = huecos[+i]; return h && h.t === 'c' ? campoClub(h.f, CC.datos) : null; };
+    return html
+      .replace(/(color-mix\(in [\w-]+,\s*\ue000(\d+)\ue001[^,()]*,\s*)(#[0-9a-f]{6}|#[0-9a-f]{3})(?![0-9a-z])/gi, (m, a, i, hx) => club(i) ? a + colorClub(hx, club(i), CC) : m)
+      .replace(/(color-mix\(in [\w-]+,\s*)(#[0-9a-f]{6}|#[0-9a-f]{3})(?![0-9a-z])([^,()]*,\s*\ue000(\d+)\ue001)/gi, (m, a, hx, b, i) => club(i) ? a + colorClub(hx, club(i), CC) + b : m);
+  }
+  function rellena(pz, datos, conEjemplo, mapa) {
     const val = valores(pz, datos, conEjemplo);
     const v2 = datos && datos.enCasa === false && pz.fuera ? pz.fuera : pz;
+    const CC = coloresClub(pz, datos); CC.mapa = mapa; CC.luz = typeof pz.luz === 'number' ? pz.luz : null; CC.datos = datos;
+    const html = mezclasClub(v2.html, v2.huecos, CC);
     const enTexto = (off, all) => {
       if (all.lastIndexOf('<', off) > all.lastIndexOf('>', off)) return false;   // dentro de una etiqueta (atributo)
       for (const t of ['style', 'script']) if (all.lastIndexOf('<' + t, off) > all.lastIndexOf('</' + t, off)) return false;
       return true;
     };
-    return v2.html.replace(/\ue000(\d+)\ue001/g, (_, i, off, all) => {
-      const h = v2.huecos[+i], v = val(h.f);
+    return html.replace(/\ue000(\d+)\ue001/g, (_, i, off, all) => {
+      const h = v2.huecos[+i];
+      // colores del club: OKLCH (misma luz y viveza del dise\u00f1o, tono del club)
+      const fc = h.t === 'c' && campoClub(h.f, datos);
+      if (fc && /^(#[0-9a-f]{6}|#[0-9a-f]{3}|\d{1,3},\s*\d{1,3},\s*\d{1,3})$/i.test(String(h.k ? h.x : pz.ejemplo[h.f]).trim())) return colorClub(h.k ? h.x : pz.ejemplo[h.f], fc, CC);
+      const v = val(h.f);
       let out;
       if (h.t === 's') out = String(v).trim() ? textoHueco(h, v) : '';
       else if (h.t === 'n') out = fmtNum(v, h.m);
@@ -323,7 +446,8 @@
     // deporte e idioma (lib/deporte.js): otro deporte o catalán → imágenes, palabras y fechas de ese deporte/idioma
     const GD = datos && (datos.deporte || datos.idioma === 'ca') ? await cargaDeporte() : null;
     if (GD) ({ pz, datos } = GD.antes(pz, datos, conEjemplo));
-    let h = rellena(pz, datos, conEjemplo);
+    const mapa = new Map();   // color del club puesto → color del ejemplo (para contrasteClub)
+    let h = rellena(pz, datos, conEjemplo, mapa);
     if (GD) h = GD.despues(h, pz, datos);
     // escudos subidos: el nombre lleva «escudo» (como los de siempre)
     const nombres = {};
@@ -331,7 +455,7 @@
     // el script que funde los cortes de los recortes se ejecuta a mano (antes de animar), no con su temporizador
     let cortes = null;
     h = h.replace(/<script>setTimeout\(\(\)=>\{([\s\S]*?)\},1200\)<\/script>/, (m, js) => { cortes = js; return ''; });
-    return { h, nombres, cortes };
+    return { h, nombres, cortes, mapa };
   }
   // mide cada texto que ha cambiado y, si ocupa más que el de ejemplo (o se sale del lienzo), lo encoge:
   // - si en el ejemplo iba en una línea: se estrecha/encoge con transform (sin mover nada de alrededor)
@@ -903,7 +1027,9 @@
     }
     if (lum == null) { const c = (w.getComputedStyle(w.document.body).backgroundColor.match(/[\d.]+/g) || [0, 0, 0]).map(Number); lum = c.length >= 4 && c[3] === 0 ? 0 : (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; }
     const vivo = /^#[0-9a-f]{6}$/i.test(datos['colores.vivo'] || '') ? datos['colores.vivo'] : (pz.ejemplo && pz.ejemplo['colores.vivo']) || '#222222';
-    const tinta = lum < 0.55 ? '#ffffff' : vivo;
+    // sobre claro, el principal solo si es bastante oscuro para leerse (un amarillo o un celeste no): si no, el oscuro o casi negro
+    const osc = /^#[0-9a-f]{6}$/i.test(datos['colores.oscuro'] || '') ? datos['colores.oscuro'] : '#161616';
+    const tinta = lum < 0.55 ? '#ffffff' : okDe(vivo)[0] <= 0.62 ? vivo : okDe(osc)[0] <= 0.5 ? osc : '#161616';
     let im; try { im = await imagen(esc); } catch (e) { return false; }
     const k = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
@@ -1115,6 +1241,112 @@
   }
   G._fotoExtra = fotoExtra; G._ocupacion = ocupacion;
 
+  // ── CONTRASTE de los textos con los colores del club (13/12/2026) ──
+  // Cada texto se compara con lo que tiene detrás (lo que se ve en ese punto: caja, degradado, forma SVG o fondo).
+  // Si con los colores del club se lee peor que en el ejemplo y no llega a 4.5 (letra pequeña) o 3 (grande, ≥ 40 px
+  // en el lienzo), se sube o se baja la LUZ del texto, con el mismo tono. Solo actúa si se han puesto colores del club
+  // (mapa con algo: con el ejemplo no cambia nada). Con foto o textura detrás no se toca (no se sabe qué hay).
+  function rgbaDe(s) {
+    s = String(s || '');
+    let m = s.match(/^rgba?\(([^)]+)\)/);
+    if (m) { const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; }
+    m = s.match(/^color\(srgb ([^)]+)\)/);
+    // color(srgb …) = resultado de un color-mix (casi siempre con un color del club): se marca como «mezcla»
+    if (m) { const v = m[1].split(/[\s/]+/).filter(Boolean).map(Number), c = [v[0] * 255, v[1] * 255, v[2] * 255, v.length > 3 ? v[3] : 1]; c.mezcla = true; return c; }
+    return null;
+  }
+  const Yrel = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const razon = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  function contrasteClub(w, mapa) {
+    if (!mapa || !mapa.size) return [];
+    const d = w.document, W = w.innerWidth, H = w.innerHeight, hechos = [];
+    // las capas de fondo (.capa) no reciben el ratón: para mirar qué hay detrás, todas cuentan un momento
+    const pe = d.createElement('style'); pe.textContent = '*{pointer-events:auto!important}'; d.head.appendChild(pe);
+    try { return contrasteClub1(w, mapa, d, W, H, hechos); } finally { pe.remove(); }
+  }
+  function contrasteClub1(w, mapa, d, W, H, hechos) {
+    // color del ejemplo que había en ese sitio; si no se sabe (dos posibles o una mezcla), NaN → se exige el mínimo WCAG
+    const ej = (c) => { if (c.mezcla) return [NaN, NaN, NaN, c[3]]; const k = mapa.get(c.slice(0, 3).map(Math.round).join(',')); return k === '?' ? [NaN, NaN, NaN, c[3]] : k ? k.split(',').map(Number).concat(c[3]) : c; };
+    const colores = (s) => [...String(s).matchAll(/rgba?\([^)]+\)|color\(srgb [^)]+\)/g)].map((m) => rgbaDe(m[0])).filter((c) => c && c[3] > 0.4);
+    const media = (cl, f) => cl.reduce((s, c) => s + Yrel(f(c)), 0) / cl.length;
+    // luz de lo que hay detrás de un punto del texto: [Y con el club, Y en el ejemplo] o null (foto, textura, nada)
+    function fondo(el, x, y) {
+      const pila = d.elementsFromPoint(x, y);
+      for (const e of pila) {
+        const cs = w.getComputedStyle(e);
+        if (cs.visibility === 'hidden' || +cs.opacity < 0.4) continue;
+        // texturas por encima (grano, papel, polvo: con mezcla o casi transparentes) no tapan: se mira lo de debajo
+        const velo = (cs.mixBlendMode && cs.mixBlendMode !== 'normal') || +cs.opacity < 0.7;
+        // …salvo las que oscurecen mucho (pared o papel en «multiplicar» casi opaco): ahí no se sabe qué luz queda
+        if (/url\(/.test(cs.backgroundImage || '') && /multiply|darken|color-burn/.test(cs.mixBlendMode || '') && +cs.opacity >= 0.6) return null;
+        if (/^(IMG|CANVAS|VIDEO|image)$/.test(e.tagName)) { if (velo) continue; return null; }
+        if (w.SVGGeometryElement && e instanceof w.SVGGeometryElement) {
+          const f = rgbaDe(cs.fill); if (f && f[3] > 0.5 && +cs.fillOpacity > 0.5) return [Yrel(f), Yrel(ej(f))];
+          continue;
+        }
+        const recorta = /text/.test(cs.webkitBackgroundClip || cs.backgroundClip || '');
+        const bi = cs.backgroundImage;
+        if (!recorta && bi && bi !== 'none') {
+          if (/url\(/.test(bi)) { if (velo || (cs.backgroundBlendMode && cs.backgroundBlendMode !== 'normal' && rgbaDe(cs.backgroundColor) && rgbaDe(cs.backgroundColor)[3] > 0.5)) { const bc = rgbaDe(cs.backgroundColor); if (!velo && bc) return [Yrel(bc), Yrel(ej(bc))]; continue; } return null; }
+          // degradado opaco = fondo; con partes transparentes (viñetas, brillos) es un velo: se mira lo de debajo
+          const cl = [...String(bi).matchAll(/rgba?\([^)]+\)|color\(srgb [^)]+\)/g)].map((m) => rgbaDe(m[0])).filter(Boolean);
+          if (cl.length && cl.every((c) => c[3] > 0.9)) return [media(cl, (c) => c), media(cl, ej)];
+        }
+        const bc = rgbaDe(cs.backgroundColor);
+        if (!recorta && bc && bc[3] > 0.5) return [Yrel(bc), Yrel(ej(bc))];
+      }
+      return null;
+    }
+    for (const el of d.body.querySelectorAll('*')) {
+      if (el.closest('svg')) continue;
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.textContent))) continue;
+      const cs = w.getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4 || r.right < 0 || r.bottom < 0 || r.left > W || r.top > H) continue;
+      let tc = rgbaDe(cs.webkitTextFillColor); if (!tc || tc[3] < 0.5) tc = rgbaDe(cs.color);
+      // texto con degradado recortado (background-clip:text): cuenta la luz media de sus colores
+      let grad = null;
+      if (!tc || tc[3] < 0.5) {
+        const cl = /text/.test(cs.webkitBackgroundClip || cs.backgroundClip || '') ? colores(cs.backgroundImage) : [];
+        if (!cl.length) continue;
+        grad = cl; tc = null;
+      }
+      const ys = [];
+      for (const fx of [0.3, 0.5, 0.7]) {
+        const x = Math.min(W - 1, Math.max(0, r.left + r.width * fx)), y = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
+        const f = fondo(el, x, y); if (f) ys.push(f);
+      }
+      if (!ys.length) continue;
+      ys.sort((a, b) => a[0] - b[0]);
+      const [yb, ybEj] = ys[ys.length >> 1], yt = grad ? media(grad, (c) => c) : Yrel(tc), ytEj = grad ? media(grad, ej) : Yrel(ej(tc));
+      const rN = razon(yt, yb), rE = isNaN(ytEj) || isNaN(ybEj) ? Infinity : razon(ytEj, ybEj);
+      const objetivo = Math.min(parseFloat(cs.fontSize) >= 40 ? 3 : 4.5, rE * 0.95);
+      if (rN >= objetivo) continue;
+      if (grad) {
+        // degradado: se aclara u oscurece entero con un filtro de brillo (mismos colores, otra luz)
+        const con = (k) => razon(media(grad, (c) => c.map((v, i) => i < 3 ? Math.min(255, v * k) : v)), yb);
+        let k = 1;
+        if (yt > yb) { while (k < 4 && con(k) < objetivo) k += 0.1; } else { while (k > 0.1 && con(k) < objetivo) k -= 0.05; }
+        if (Math.abs(k - 1) < 0.04) continue;
+        el.style.setProperty('filter', ((cs.filter && cs.filter !== 'none') ? cs.filter + ' ' : '') + 'brightness(' + k.toFixed(2) + ')');
+        hechos.push({ texto: el.textContent.trim().slice(0, 24), antes: +rN.toFixed(2), ejemplo: +rE.toFixed(2), brillo: +k.toFixed(2) });
+        continue;
+      }
+      // sube o baja la luz del texto (mismo tono y viveza) hasta llegar; se elige el camino más corto
+      const t = okDe(tc.slice(0, 3).map(Math.round).join(',')), prueba = (L) => { const C = Math.min(t[1], maxC(L, t[2])); const c = okA(L, C, t[2]).map((v) => Math.min(1, Math.max(0, gam(Math.min(1, Math.max(0, v))))) * 255); return [razon(Yrel(c), yb), c]; };
+      let mejor = null;
+      for (const dir of [1, -1]) for (let L = t[0]; L >= 0 && L <= 1; L += dir * 0.02) { const [q, c] = prueba(L); if (q >= objetivo) { const dl = Math.abs(L - t[0]); if (!mejor || dl < mejor[0]) mejor = [dl, c]; break; } }
+      // texto gris (club blanco y negro): directamente casi blanco o casi negro, el que más se lea
+      if (t[1] < ACROMA || !mejor) { const a = prueba(0.97), b = prueba(0.13); mejor = [1, a[0] >= b[0] ? a[1] : b[1]]; }
+      const nuevo = 'rgb(' + mejor[1].map(Math.round).join(',') + ')';
+      el.style.setProperty('color', nuevo, 'important');
+      if (cs.webkitTextFillColor && rgbaDe(cs.webkitTextFillColor) && rgbaDe(cs.webkitTextFillColor)[3] > 0.5) el.style.setProperty('-webkit-text-fill-color', nuevo, 'important');
+      hechos.push({ texto: el.textContent.trim().slice(0, 24), antes: +rN.toFixed(2), ejemplo: +rE.toFixed(2), color: nuevo });
+    }
+    return hechos;
+  }
+
   // el fundido de cortes deja máscaras con listas de distinto largo («…, none, none»): en la captura (SVG) eso
   // esconde la capa entera. Se reescriben todas las listas con el mismo número de capas que la imagen de máscara.
   function arreglaMascaras(w) {
@@ -1141,7 +1373,7 @@
     const avisa = op.alProgreso || (() => {});
     avisa('preparando', 0, '');
     const pz = await G.pieza(id);
-    const { h: h0, nombres, cortes } = await preparaHTML(pz, datos || {}, op.conEjemplo);
+    const { h: h0, nombres, cortes, mapa } = await preparaHTML(pz, datos || {}, op.conEjemplo);
     const ejemplo = (await preparaHTML(pz, { enCasa: (datos || {}).enCasa }, true)).h;
     avisa('letras', 0, '');
     let h = h0.replace(/<head>/i, '<head><base href="' + G.base + '">');
@@ -1164,6 +1396,9 @@
     w.__fotos = await aplicaFoto(w, pz, datos || {}, op.conEjemplo);
     if (cortes) { try { w.eval('(()=>{' + cortes + '})()'); } catch (e) { /* sin fundido */ } }
     arreglaMascaras(w);
+    // colores del club: cada texto, como mínimo tan legible como en el ejemplo (si no, se ajusta su luz)
+    w.__mapaColor = mapa;
+    try { w.__contraste = contrasteClub(w, mapa); } catch (e) { w.__contraste = []; w.__contrasteError = String(e && e.message || e); }
     if (op.antesDeAnimar) op.antesDeAnimar(w);
     w.__VAR = pz.var; w.__PAPEL = pz.papel;
     COREO = COREO || await texto('lib/coreografia.js');
