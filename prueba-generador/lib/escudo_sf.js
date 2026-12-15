@@ -86,10 +86,14 @@
       const m = h.q('.marc')[0], t = h.q('.tit')[0]; if (!t) return;
       h.top(t, (m ? h.r(m).bottom : h.H * 0.2) + h.H * 0.01);
     } },
-    mvp: { pos: 'arriba', fantasma: '.franja, .funde', prep(h) {
-      // como ChatGPT: el escudo grande arriba en la columna izquierda, junto a los datos
+    mvp: { pos: 'centro', fantasma: '.franja, .funde', prep(h) {
+      // Focus (referencia de Adri, _test/manlleu/ref_chatgpt.jpg): grande, a media altura, a la izquierda del «+3»
       const d = h.q('.der')[0]; if (!d) return; const a = h.W * 0.03, b = h.r(d).left - h.W * 0.01;
-      return { cx: (a + b) / 2 / h.W, anchoMax: (b - a) * 0.95 / h.W, y1: 0.6 };
+      const mas = [...d.querySelectorAll('*')].filter((e) => /^\+\s*\d/.test((e.textContent || '').trim()) && e.children.length === 0)[0];
+      const q = mas ? h.r(mas) : null, cy = q ? (q.top + q.height / 2) : h.H * 0.5;
+      const alto = Math.min((b - a) * 1.25, h.H * (h.H > h.W * 1.5 ? 0.3 : 0.42));
+      return { cx: (a + b) / 2 / h.W, anchoMax: (b - a) * 0.95 / h.W, alto: alto / h.H,
+        y0: Math.max(0.03, (cy - alto * 0.62) / h.H), y1: Math.min(0.97, (cy + alto * 0.62) / h.H) };
     } },
     mes_story: { pos: 'abajo', solo: true, fantasma: 'body > div:not([class])' },
     casa_calendario: { pos: 'abajo', fantasma: 'body > svg' },

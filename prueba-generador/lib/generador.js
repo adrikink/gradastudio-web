@@ -305,6 +305,8 @@
     if (blancoVivo && !acento && !fondo && viva(uV)) acento = uV;
     return { U, EJ, dio, cambia, fondo, acento, blancoVivo };
   }
+  // giro de tono permitido: ±15°, y los rojos no giran hacia el magenta ni los amarillos hacia el verde (más de 5°)
+  const giroTono = (h, g) => { g = Math.max(-15, Math.min(15, g)); if (h >= 10 && h <= 45) g = Math.max(g, -5); if (h >= 80 && h <= 115) g = Math.min(g, 5); return g; };
   // luz mínima para que un tono se reconozca (OKLCH): por debajo el rojo es granate, el amarillo oliva, el naranja marrón
   const luzTono = (H) => H < 20 ? 0.55 : H < 45 ? 0.5 : H < 70 ? 0.62 : H < 115 ? 0.8 : H < 170 ? 0.5 : H < 230 ? 0.6 : H < 330 ? 0.4 : 0.55;
   // E: color del diseño (hueco o tono derivado, tal como está en el original); f: campo del club del que depende
@@ -322,11 +324,12 @@
     const ok = (x) => x ? okDe(x) : null, vivoC = (x) => x && x[1] >= ACROMA;
     const ejF = ok(CC.EJ[k]) || e, ejV = ok(CC.EJ.vivo), uF = ok(CC.U[k]), uV = ok(CC.U.vivo);
     if (e[1] < ACROMA) return E;                                   // blanco, negro o gris del diseño: se queda
-    // tonos más claros del fondo oscuro (el brillo del degradado, la luz del centro): llevan el otro color vivo del club
+    // tonos más claros del fondo oscuro (el brillo del degradado, la luz del centro) en diseños de acento blanco (Foco):
+    // ahí el principal del diseño es blanco y el otro color vivo del club no tendría dónde verse; llevan ese color
     // con su luz (el amarillo junto al rojo, como una senyera); en los diseños de principal blanco, el principal
     // (solo si los dos tonos casan en un degradado: rojo→amarillo sí; azul→amarillo pasaría por gris y no)
     const base = CC.fondo || uF;
-    if (k === 'oscuro' && CC.acento && (CC.fondo || CC.blancoVivo) && e[0] > ejF[0] + 0.08 && !(base && base[1] >= 0.06 && Math.abs(difH(CC.acento[2], base[2])) > 90)) {
+    if (k === 'oscuro' && CC.acento && CC.blancoVivo && e[0] > ejF[0] + 0.08 && !(base && base[1] >= 0.06 && Math.abs(difH(CC.acento[2], base[2])) > 90)) {
       const a = CC.acento, L = Math.max(a[0], luzTono(a[2]));
       return okTexto(L, Math.min(a[1], maxC(L, a[2])), a[2], E);
     }
@@ -335,7 +338,7 @@
     if (k === 'oscuro' && CC.fondo) {
       // hasta 0,55 de luz: el color se reconoce y la letra blanca del diseño se sigue leyendo encima
       const u = CC.fondo, Lt = Math.min(0.55, Math.max(0.42, u[0]));
-      const H = (u[2] + (vivoC(ejF) ? difH(e[2], ejF[2]) : 0) + 360) % 360;
+      const H = (u[2] + (vivoC(ejF) ? giroTono(u[2], difH(e[2], ejF[2])) : 0) + 360) % 360;
       let L = Math.min(0.92, Math.max(0.05, e[0] + Lt - ejF[0]));
       if (H >= 10 && H <= 45 && L > 0.62) L = 0.62 + (L - 0.62) * 0.3;   // los rojos aclarados se van a rosa
       const rel = Math.min(1, u[1] / Math.max(1e-6, maxC(u[0], u[2])));
@@ -375,7 +378,9 @@
       return okTexto(L, 0, 0, E);
     }
     const [u, ref] = fuente;
-    const H = (u[2] + (vivoC(ref) ? difH(e[2], ref[2]) : 0) + 360) % 360;
+    // el giro de tono del diseño (el «rojo de casa» junto al naranja) como mucho ±15°: con más, un rojo de club se iba a
+    // magenta y un amarillo a verde (15/12/2026, Temporada con club rojo: «FINAL» y etiquetas moradas)
+    const H = (u[2] + (vivoC(ref) ? giroTono(u[2], difH(e[2], ref[2])) : 0) + 360) % 360;
     let rel = Math.min(1, e[1] / Math.max(1e-6, maxC(e[0], e[2])));
     // el 2.º color del club en el sitio del principal del diseño: con su propia viveza (un amarillo apagado es mostaza)
     if (CC.fondo && u === CC.acento && Math.abs(e[0] - ejF[0]) < 0.06) rel = Math.max(rel, Math.min(1, u[1] / Math.max(1e-6, maxC(u[0], u[2]))));
@@ -453,6 +458,79 @@
     })());
     return FUENTES.get(href);
   }
+  // ── imágenes con el color del club dentro (15/12/2026): bandera de «Temporada», duotonos de «Bloques» y «Agenda»,
+  // pinceladas de «Montaña». Mapa de color por píxel en OKLCH: cada zona de color de la imagen (su color clave) pasa
+  // al color del club conservando pliegues y brillos (la luz se reparte como un mapa de degradado: el negro sigue negro,
+  // el blanco sigue blanco y la luz de la clave pasa a la del color nuevo). Con los colores del ejemplo no se toca.
+  // zonas: [color clave de la imagen, papel] · papel 'vivo' = como el resto del diseño (colorClub), 'principal' = el
+  // principal del club con su luz, 'segundo' = 2.º color vivo del club (o blanco)
+  const TINTES = [
+    { re: /bandera_neutra_[a-z0-9]+\.png\.webp$/, zonas: [['#7a2a12', 'principal'], ['#c08a28', 'segundo']] },
+    { re: /fotos_tex_(?:duo|semitono|pincel)_[^/]*\.(?:png|jpg)\.webp$/ },     // clave = el primer color del nombre
+  ];
+  const TINTE_CACHE = new Map();
+  function claveTinte(nombre) {
+    for (const t of TINTES) {
+      if (!t.re.test(nombre)) continue;
+      if (t.zonas) return t.zonas;
+      // duotonos (fondos de foto): el principal del club con su luz; pinceladas (acentos): como el resto del diseño
+      const m = nombre.match(/_([0-9a-f]{6})(?=[0-9a-f]{6}|[_.])/);
+      return m ? [['#' + m[1], /pincel/.test(nombre) ? 'vivo' : 'principal']] : null;
+    }
+    return null;
+  }
+  async function tiñeImagenes(h, pz, datos) {
+    const CC = coloresClub(pz, datos); CC.datos = datos;
+    if (!CC.cambia) return h;
+    const nombres = [...new Set([...h.matchAll(/r\/([A-Za-z0-9_.\-]+\.(?:png|jpg)\.webp)/g)].map((m) => m[1]))].filter((n) => claveTinte(n));
+    if (!nombres.length) return h;
+    const ok = (x) => x ? okDe(x) : null, vivaO = (o) => !!o && o[1] >= 0.06;
+    const princ = ok(CC.U.vivo), caja = CC.dio.caja ? ok(CC.U.caja) : null;
+    const segundo = CC.acento && CC.acento !== princ ? CC.acento : caja && (vivaO(caja) || Math.abs(caja[0] - (princ ? princ[0] : 0.5)) > 0.3) ? caja : [0.95, 0, 0];
+    for (const n of nombres) {
+      const zonas = claveTinte(n).map(([k, papel]) => {
+        const kk = okDe(k);
+        let t = papel === 'principal' ? (CC.fondo || princ) : papel === 'segundo' ? segundo : okDe(colorClub0(k, 'colores.vivo', CC));
+        if (papel === 'principal' && t && t[1] >= 0.06) t = [Math.max(t[0], Math.min(0.62, luzTono(t[2]))), t[1], t[2]];
+        return [kk, t || kk];
+      });
+      const clave = n + '|' + JSON.stringify(zonas.map((z) => z[1].map((v) => +v.toFixed(3))));
+      if (!TINTE_CACHE.has(clave)) TINTE_CACHE.set(clave, (async () => {
+        const im = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('tinte')); i.src = U('r/' + n); });
+        const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+        const id = g.getImageData(0, 0, c.width, c.height), d = id.data;
+        const memo = new Map();
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+          let o = memo.get(key);
+          if (o === undefined) {
+            const p = okDe(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
+            // zona más parecida (por tono y viveza, la luz cuenta poco: las sombras de una zona siguen en su zona)
+            let z = zonas[0], dm = 1e9;
+            for (const zz of zonas) { const a = zz[0], dh = Math.abs(difH(p[2], a[2])) / 60 * Math.min(p[1], a[1]) * 10, e2 = dh * dh + ((p[1] - a[1]) * 4) ** 2 + ((p[0] - a[0]) * 0.8) ** 2; if (e2 < dm) { dm = e2; z = zz; } }
+            const [k, t] = z;
+            // luz como un mapa de degradado: negro → negro, clave → color nuevo, blanco → blanco
+            const L = p[0] <= k[0] ? p[0] * t[0] / Math.max(1e-3, k[0]) : 1 - (1 - p[0]) * (1 - t[0]) / Math.max(1e-3, 1 - k[0]);
+            const C = k[1] > 1e-3 ? p[1] * t[1] / k[1] : 0, H = t[1] < 0.02 ? 0 : (t[2] + giroTono(t[2], difH(p[2], k[2])) + 360) % 360;
+            // los grises de la imagen (casi sin color) se quedan como estaban
+            const w = Math.max(0, Math.min(1, (p[1] - 0.015) / 0.04));
+            const Lf = p[0] + (L - p[0]) * w, Cf = Math.min(C * w, maxC(Lf, H));
+            const rgb = okA(Math.min(1, Math.max(0, Lf)), Cf, H).map((x) => Math.round(Math.min(1, Math.max(0, gam(Math.min(1, Math.max(0, x))))) * 255));
+            o = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2]; memo.set(key, o);
+          }
+          d[i] = o >> 16; d[i + 1] = (o >> 8) & 255; d[i + 2] = o & 255;
+        }
+        g.putImageData(id, 0, 0);
+        return c.toDataURL('image/webp', 0.9);
+      })().catch(() => null));
+      const url = await TINTE_CACHE.get(clave);
+      if (url) h = h.split('r/' + n).join(url);
+    }
+    return h;
+  }
+
   async function incrustar(h, nombres) {
     for (const m of [...h.matchAll(/<link href="(https:\/\/fonts\.googleapis\.com\/[^"]+)" rel="stylesheet">/g)]) {
       let css = '';
@@ -1453,6 +1531,7 @@
     const ejemplo = (await preparaHTML(pz, { enCasa: (datos || {}).enCasa }, true)).h;
     avisa('letras', 0, '');
     let h = h0.replace(/<head>/i, '<head><base href="' + G.base + '">');
+    try { h = await tiñeImagenes(h, pz, datos || {}); } catch (e) { /* sin teñir: queda la imagen del ejemplo */ }
     h = await incrustar(h, Object.assign({}, nombres, pz.nombres || {}));
     avisa('imagenes', 0, '');
     h = h.replace(/<\/body>/i, '<script src="lib/gsap.min.js"><\/script></body>');
