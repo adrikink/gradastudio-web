@@ -390,6 +390,22 @@
     const ce = $('chipEsc'); ce.style.setProperty('--c1', c.c1 || '#12a150'); ce.style.backgroundImage = c.escudo ? `url('${c.escudo}')` : ''; ce.textContent = c.escudo ? '' : (c.nombre ? Entiende.nucleo(c.nombre).charAt(0).toUpperCase() : '+');
   }
   $('chipClub').onclick = () => (S.club && S.club.nombre ? eligeEquipo() : ir('club'));
+  // ---------- idioma con banderas (cabecera) ----------
+  const pintaIdi = () => { const k = window.Textos ? Textos.idioma() : 'es'; $('idiBand').className = 'band ' + k; $('idiCod').textContent = k.toUpperCase(); $('idiM').querySelectorAll('[data-idim]').forEach(b => b.setAttribute('aria-checked', b.dataset.idim === k)); };
+  const idiAbre = (on) => { $('idiM').classList.toggle('on', on); $('idiB').setAttribute('aria-expanded', on); };
+  $('idiB').onclick = (e) => { e.stopPropagation(); idiAbre(!$('idiM').classList.contains('on')); };
+  $('idiM').onclick = (e) => {
+    const b = e.target.closest('[data-idim]'); if (!b) return; const k = b.dataset.idim; idiAbre(false);
+    if (window.Textos) Textos.pon(k);
+    if (S.club && S.club.nombre) { S.club.idioma = k; Almacen.guardaClub(S.club); if (S.datos.idioma === k) delete S.datos.idioma; }
+    const ci = document.getElementById('cIdi'); if (ci) ci.querySelectorAll('[data-idi]').forEach(x => x.setAttribute('aria-pressed', x.dataset.idi === k));
+    pintaIdi();
+    // lo que se pintó ya traducido (títulos, listas) se vuelve a pintar en el idioma nuevo
+    try { const sc = $('v-' + S.vista), y = sc ? sc.scrollTop : 0; if (S.vista) ir(S.vista); if (sc) sc.scrollTop = y; const p = S.pieza; if (p) { $('edMom').textContent = nomM(p.momento) || tt_('Tu vídeo'); $('edEst').textContent = tt_('Estilo') + ' «' + tt_(p.nombreEstilo) + '»' + (p.formato === 'post' ? ' · Post' : ' · ' + tt_('Historia')); } pintaAcciones(); pintaDisenos(); } catch (er) { /* vista sin crear */ }
+  };
+  document.addEventListener('click', (e) => { if (!e.target.closest('.idi')) idiAbre(false); const v = e.target.closest('[data-idiv]'); if (v) { const k = v.dataset.idiv; if (k === idiClub()) delete S.datos.idioma; else S.datos.idioma = k; v.parentElement.querySelectorAll('[data-idiv]').forEach(x => x.setAttribute('aria-pressed', x === v)); cambiado(); pintaAcciones(); pintaDisenos(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') idiAbre(false); });
+  pintaIdi();
   function eligeEquipo() {
     const eqs = (S.club && S.club.equipos) || [];
     const h = abreHoja(`<h2 id="hojaTit">¿Para qué equipo?</h2><p class="sub">Sale en los vídeos que lo usen (categoría). Los equipos se añaden en «Mi club».</p>
@@ -738,7 +754,7 @@
     for (const k of ['mister', 'golDorsal', 'mvpDorsal', 'entraD', 'saleD']) if (usa(k)) h += filaTxt(k, PD(SEM[k]), /D$|Dorsal/.test(k) ? 'num' : null);
     // este vídeo de otro deporte o en otro idioma (clubes con varias secciones); por defecto, lo del club
     n++; h += `<div class="campo medio"><label for="m_deporte">${tt_('Deporte de este vídeo')}</label><select id="m_deporte" data-mk="deporte">${DEPORTES.map(([k, nm]) => `<option value="${k === depClub() ? '' : k}" ${k === vDep() ? 'selected' : ''}>${esc(tt_(nm))}${k === depClub() ? ' ✓' : ''}</option>`).join('')}</select></div>`;
-    n++; h += `<div class="campo medio"><label for="m_idioma">${tt_('Idioma del vídeo')}</label><select id="m_idioma" data-mk="idioma">${[['es', 'Español'], ['ca', 'Català']].map(([k, nm]) => `<option value="${k === idiClub() ? '' : k}" ${k === vIdi() ? 'selected' : ''}>${nm}${k === idiClub() ? ' ✓' : ''}</option>`).join('')}</select></div>`;
+    n++; h += `<div class="campo medio"><label>${tt_('Idioma del vídeo')}</label><div class="seg" role="group" aria-label="${tt_('Idioma del vídeo')}" data-no-t>${[['es', 'Español'], ['ca', 'Català']].map(([k, nm]) => `<button type="button" data-idiv="${k}" aria-pressed="${k === vIdi()}"><i class="band ${k}"></i>${nm}</button>`).join('')}</div></div>`;
     const g = GD(), et = t => (g ? g.etiqueta(t, vDep(), window.Textos ? Textos.idioma() : 'es') : t);
     const ejD = v => (g && v ? g.palabra(v, S.pieza.natal || 'futbol', vDep(), vIdi()) : v), ejO = v => { if (!g || !v) return v; const x = g.ejemplo(v, S.pieza.natal || 'futbol', vDep(), vIdi()); return x !== v || vIdi() !== 'ca' ? x : g.palabra(v, S.pieza.natal || 'futbol', vDep(), 'ca'); };
     const otros = S.cs.filter(x => !x.s && x.clase === 'dato' && x.tipo !== 'color' && x.tipo !== 'escudo' && x.tipo !== 'foto');
@@ -1208,7 +1224,7 @@
        <div class="colores" style="margin-top:10px">${col('cC1', c.c1 || '#12a150', 'Principal')}${col('cC3', c.c3 || '#ffffff', 'Segundo')}${col('cC2', c.c2 || '#003016', 'Oscuro')}</div></div>
       <div class="campo"><label>Deporte</label><div class="deportes" id="cDep" role="group" aria-label="Deporte">${DEPORTES.map(([k, nm, ic]) => `<button type="button" data-dep="${k}" aria-pressed="${(c.deporte || 'futbol') === k}">${ico(ic)}<span>${esc(nm)}</span></button>`).join('')}</div>
        <p class="nota" style="margin:6px 0 0">Cambia fondos, jugador de ejemplo y palabras (GOL, PUNTOS…).</p></div>
-      <div class="campo"><label>Idioma de la web y de los vídeos</label><div class="seg" id="cIdi" role="group" aria-label="Idioma">${[['es', 'Español'], ['ca', 'Català']].map(([k, nm]) => `<button type="button" data-idi="${k}" aria-pressed="${(c.idioma || (window.Textos ? Textos.idioma() : 'es')) === k}" data-no-t>${nm}</button>`).join('')}</div></div>
+      <div class="campo"><label>Idioma de la web y de los vídeos</label><div class="seg" id="cIdi" role="group" aria-label="Idioma">${[['es', 'Español'], ['ca', 'Català']].map(([k, nm]) => `<button type="button" data-idi="${k}" aria-pressed="${(c.idioma || (window.Textos ? Textos.idioma() : 'es')) === k}" data-no-t><i class="band ${k}"></i>${nm}</button>`).join('')}</div></div>
       <div class="campo"><label>Escudo <em style="font-style:normal;color:var(--mute)">(foto, captura o PNG: lo pasamos a una tinta)</em></label><label class="subir"><input type="file" accept="image/*" id="cEsc"><span id="cEscV">${htmlEscudo(c.escudo ? c : null, 48)}</span><span><b id="cEscT">${c.escudo ? 'Cambiar escudo' : 'Subir escudo'}</b>Se queda en tu móvil</span></label><div class="ops oculto" id="cOps"></div></div>`;
     if (!minimo) h += `
       <div class="campo medio"><label for="cCorto">Nombre corto</label><input id="cCorto" maxlength="16" value="${esc(c.corto && c.corto !== corto(c.nombre) ? c.corto : '')}" placeholder="${esc(c.nombre ? corto(c.nombre) : 'Pradera')}"></div>
@@ -1240,7 +1256,7 @@
     // deporte e idioma: el idioma cambia la web al momento (se guarda con «Guardar»)
     let depTmp = c.deporte || 'futbol', idiTmp = c.idioma || (window.Textos ? Textos.idioma() : 'es');
     q('#cDep').onclick = e => { const b = e.target.closest('[data-dep]'); if (!b) return; depTmp = b.dataset.dep; q('#cDep').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); const l = q('label[for="cCampo"]'); if (l) l.textContent = tt_(PD('Vuestro campo', depTmp)); const i = q('#cCampo'); if (i) i.placeholder = tt_(PD('Campo Municipal', depTmp)); };
-    q('#cIdi').onclick = e => { const b = e.target.closest('[data-idi]'); if (!b) return; idiTmp = b.dataset.idi; q('#cIdi').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (window.Textos) Textos.pon(idiTmp); };
+    q('#cIdi').onclick = e => { const b = e.target.closest('[data-idi]'); if (!b) return; idiTmp = b.dataset.idi; q('#cIdi').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (window.Textos) Textos.pon(idiTmp); pintaIdi(); };
     montaClub.valores = () => ({ deporte: depTmp, idioma: idiTmp });
     q('#cEsc').onchange = async e => { const f = e.target.files[0]; if (!f) return; await eligeEscudo(f, q('#cOps'), (u, col) => { escTmp = u; escColTmp = col || null; pintaEsc(); }, q('#cC1').value); e.target.value = ''; };
     const anade = (inp, lista, id) => { const v = q(inp).value.trim(); if (!v) return; if (!lista.includes(v)) lista.push(v); q(inp).value = ''; etq(id, lista); };
@@ -1278,6 +1294,7 @@
       const red = v('#cRedes');
       S.club = Object.assign({}, viejo, { nombre, corto: v('#cCorto') || corto(nombre), c1: q('#cC1').value, c2: q('#cC2').value, c3: q('#cC3').value, escudo: escTmp !== undefined ? escTmp : viejo.escudo || null, escudoColor: escTmp !== undefined ? escColTmp : viejo.escudoColor || null }, montaClub.valores());
       if (window.Textos) Textos.pon(S.club.idioma);
+      pintaIdi();
       if (S.datos.deporte === S.club.deporte) delete S.datos.deporte;
       if (S.datos.idioma === S.club.idioma) delete S.datos.idioma;
       if (!minimo) Object.assign(S.club, { siglas: v('#cSiglas'), redes: red && !red.startsWith('@') ? '@' + red : red, campo: v('#cCampo'), mister: v('#cMister'), equipos: eqsTmp, patrocinadores: patsTmp });
@@ -1313,6 +1330,7 @@
     $('nEst').textContent = Math.floor(S.estilos.length / 10) * 10 + '+';
     S.club = Almacen.club(); S.conFoto = Almacen.conFoto();
     if (S.club && S.club.idioma && window.Textos && Textos.idioma() !== S.club.idioma) Textos.pon(S.club.idioma);
+    pintaIdi();
     if (S.club && S.club.patrocinador && !S.club.patrocinadores) S.club.patrocinadores = [S.club.patrocinador];
     const u = Almacen.ultimo();
     if (u) { if (u.datos) S.datos = u.datos; if (u.estilos) S.estiloElegido = u.estilos; if (u.equipo) S.equipo = u.equipo; if (u.foto) Object.assign(S.foto, u.foto); }
