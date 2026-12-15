@@ -285,8 +285,28 @@
       U[k] = dio[k] ? v : EJ[k];
       if (dio[k]) cambia = true;
     }
-    return { U, EJ, dio, cambia };
+    // Papeles (15/12/2026, caso real de Adri: rojo + amarillo + «Oscuro» blanco en «Foco» salía granate y sin amarillo).
+    // Si el «Oscuro» del club no vale para el fondo oscuro del diseño (es claro) y el club tiene DOS colores vivos, el más
+    // oscuro de los dos hace de fondo con SU luz (rojo de verdad, no granate) y el otro va en los acentos (el amarillo).
+    // En los diseños cuyo principal del ejemplo es blanco (Foco, Dorado…) el principal del club no tenía dónde verse:
+    // su blanco se queda (la franja, las tarjetas); con fondo oscuro que no vale, el vivo hace de fondo, y si no, el
+    // principal va en los tonos claros del fondo (degradado).
+    const okv = (x) => x ? okDe(x) : null, viva = (o) => !!o && o[1] >= 0.06 && o[1] / Math.max(1e-6, maxC(o[0], o[2])) > 0.4;
+    const uV = okv(U.vivo), uC = dio.caja ? okv(U.caja) : null, uO = okv(U.oscuro), eO = okv(EJ.oscuro), eV = okv(EJ.vivo);
+    // (solo en diseños de fondo oscuro, pz.luz = luz media del fondo del ejemplo: en los claros el «oscuro» es tinta de letra)
+    const oscNoVa = !!(dio.oscuro && eO && uO && eO[1] >= ACROMA && eO[0] < 0.5 && uO[0] - eO[0] >= 0.25 && !(typeof pz.luz === 'number' && pz.luz > 0.35));
+    const blancoVivo = !!(eV && eV[1] < ACROMA && eV[0] > 0.9);
+    let fondo = null, acento = null;
+    const vivos = [uV, uC].filter(viva);
+    if (oscNoVa && (vivos.length === 2 || blancoVivo)) {
+      const ord = vivos.slice().sort((a, b) => a[0] - b[0]);
+      if (ord.length && ord[0][0] <= 0.72) { fondo = ord[0]; acento = ord[1] || null; }
+    }
+    if (blancoVivo && !acento && !fondo && viva(uV)) acento = uV;
+    return { U, EJ, dio, cambia, fondo, acento, blancoVivo };
   }
+  // luz mínima para que un tono se reconozca (OKLCH): por debajo el rojo es granate, el amarillo oliva, el naranja marrón
+  const luzTono = (H) => H < 20 ? 0.55 : H < 45 ? 0.5 : H < 70 ? 0.62 : H < 115 ? 0.8 : H < 170 ? 0.5 : H < 230 ? 0.6 : H < 330 ? 0.4 : 0.55;
   // E: color del diseño (hueco o tono derivado, tal como está en el original); f: campo del club del que depende
   // (CC.mapa guarda color nuevo → color del ejemplo: así contrasteClub sabe cuánto contraste tenía cada texto)
   const claveRGB = (s) => aRGB(s).map((x) => Math.round(x)).join(',');
@@ -299,9 +319,28 @@
   function colorClub0(E, f, CC) {
     if (!CC.cambia) return E;
     const k = f.slice(8), e = okDe(E);
-    if (e[1] < ACROMA) return E;                                   // blanco, negro o gris del diseño: se queda
     const ok = (x) => x ? okDe(x) : null, vivoC = (x) => x && x[1] >= ACROMA;
     const ejF = ok(CC.EJ[k]) || e, ejV = ok(CC.EJ.vivo), uF = ok(CC.U[k]), uV = ok(CC.U.vivo);
+    if (e[1] < ACROMA) return E;                                   // blanco, negro o gris del diseño: se queda
+    // tonos más claros del fondo oscuro (el brillo del degradado, la luz del centro): llevan el otro color vivo del club
+    // con su luz (el amarillo junto al rojo, como una senyera); en los diseños de principal blanco, el principal
+    // (solo si los dos tonos casan en un degradado: rojo→amarillo sí; azul→amarillo pasaría por gris y no)
+    const base = CC.fondo || uF;
+    if (k === 'oscuro' && CC.acento && (CC.fondo || CC.blancoVivo) && e[0] > ejF[0] + 0.08 && !(base && base[1] >= 0.06 && Math.abs(difH(CC.acento[2], base[2])) > 90)) {
+      const a = CC.acento, L = Math.max(a[0], luzTono(a[2]));
+      return okTexto(L, Math.min(a[1], maxC(L, a[2])), a[2], E);
+    }
+    // fondo oscuro con un «Oscuro» del club que no vale: el color vivo más oscuro del club con su luz (y lo que sale de él,
+    // como la rejilla o el degradado, se mueve la misma luz)
+    if (k === 'oscuro' && CC.fondo) {
+      // hasta 0,55 de luz: el color se reconoce y la letra blanca del diseño se sigue leyendo encima
+      const u = CC.fondo, Lt = Math.min(0.55, Math.max(0.42, u[0]));
+      const H = (u[2] + (vivoC(ejF) ? difH(e[2], ejF[2]) : 0) + 360) % 360;
+      let L = Math.min(0.92, Math.max(0.05, e[0] + Lt - ejF[0]));
+      if (H >= 10 && H <= 45 && L > 0.62) L = 0.62 + (L - 0.62) * 0.3;   // los rojos aclarados se van a rosa
+      const rel = Math.min(1, u[1] / Math.max(1e-6, maxC(u[0], u[2])));
+      return okTexto(L, rel * maxC(L, H), H, E);
+    }
     // diseño de un solo tono: este color iba con el tono del principal
     const mono = k !== 'vivo' && vivoC(ejF) && vivoC(ejV) && Math.abs(difH(ejF[2], ejV[2])) <= 30;
     let fuente = null;   // [color del usuario en OKLCH, color del ejemplo con el que se compara el tono]
@@ -309,7 +348,12 @@
     // (la rejilla celeste derivada del marino sigue siendo «el marino aclarado», ahora en el tono del club)
     const sigueVivo = () => { if (vivoC(uV)) return [uV, ejF]; for (const o of ['caja', 'oscuro']) { const u = ok(CC.dio[o] && CC.U[o]); if (vivoC(u)) return [u, ejF]; } return null; };
     if (k === 'vivo') {
-      if (vivoC(uF)) fuente = [uF, ejF];
+      if (CC.acento && CC.fondo) {
+        // el otro color vivo va en los acentos; sus tonos oscuros, si ese color no aguanta oscurecerse (un amarillo
+        // oscuro es oliva), salen del color de fondo
+        fuente = e[0] < ejF[0] - 0.06 && e[0] < luzTono(CC.acento[2]) - 0.1 ? [CC.fondo, ejF] : [CC.acento, ejF];
+      }
+      else if (vivoC(uF)) fuente = [uF, ejF];
       else for (const o of ['caja', 'oscuro']) { const u = ok(CC.dio[o] && CC.U[o]); if (vivoC(u)) { fuente = [u, ejF]; break; } }   // club blanco/negro + otro color
     } else if (!CC.dio[k]) {
       if (!mono || !CC.dio.vivo) return E;                         // el usuario no lo da y no depende del principal
@@ -332,14 +376,18 @@
     }
     const [u, ref] = fuente;
     const H = (u[2] + (vivoC(ref) ? difH(e[2], ref[2]) : 0) + 360) % 360;
-    const rel = Math.min(1, e[1] / Math.max(1e-6, maxC(e[0], e[2])));
+    let rel = Math.min(1, e[1] / Math.max(1e-6, maxC(e[0], e[2])));
+    // el 2.º color del club en el sitio del principal del diseño: con su propia viveza (un amarillo apagado es mostaza)
+    if (CC.fondo && u === CC.acento && Math.abs(e[0] - ejF[0]) < 0.06) rel = Math.max(rel, Math.min(1, u[1] / Math.max(1e-6, maxC(u[0], u[2]))));
     // que el tono se siga reconociendo: un rojo con mucha luz se ve rosa y un amarillo con poca, mostaza
     let L = e[0];
     if (L > 0.5 && rel > 0.4) {
       if (H >= 10 && H <= 45 && L > 0.65) L = Math.max(0.65, L - 0.14);
       else if (H >= 80 && H <= 115 && L < 0.8) L = Math.min(0.8, L + 0.14);
     }
-    return okTexto(L, rel * maxC(L, H), H, E);
+    // el principal (acento) del club tiene que reconocerse: si el diseño lo pone oscuro, sube hasta la luz de su tono
+    // (sin pasar de la suya). Solo el campo del principal, con colores vivos del diseño y no en sus tonos oscuros (fondos)
+    if (k === 'vivo' && rel > 0.4 && u[1] >= 0.06 && e[0] >= ejF[0] - 0.1) L = Math.max(L, Math.min(u[0], luzTono(H)));    return okTexto(L, rel * maxC(L, H), H, E);
   }
   G._colorClub = (E, f, pz, datos) => colorClub(E, f, coloresClub(pz, datos));
   // colores fijos del diseño mezclados con uno del club (color-mix con #ff2a6a…): giran igual que su pareja
@@ -1007,12 +1055,13 @@
   G._huecosFoto = huecosFoto;
   // escudo del club teñido (blanco sobre oscuro, color del club sobre claro) en el hueco de la persona principal
   async function rellenoEscudo(w, pz, datos, hp) {
-    const esc = datos.escudo;
+    // la versión en color del escudo (si la web la manda) va tal cual en este hueco grande; si no, la de una tinta
+    const esc = typeof datos.escudoColor === 'string' && datos.escudoColor.length > 40 ? datos.escudoColor : datos.escudo;
     if (!hp || !esc || typeof esc !== 'string' || esc === TRANSPARENTE) return false;
     const W = w.innerWidth, H = w.innerHeight;
     if (hp.area < W * H * 0.08) return false;
     // ¿ya hay un escudo grande a la vista?
-    const pref = esc.slice(0, 120);
+    const pref = String(datos.escudo || esc).slice(0, 120);
     for (const e of w.document.body.querySelectorAll('*')) {
       const src = e.tagName === 'IMG' ? e.getAttribute('src') || '' : '', bg = w.getComputedStyle(e).backgroundImage || '';
       if (!(src.startsWith(pref) || bg.includes(pref) || /escudo/i.test(nombreUrl(src)))) continue;
@@ -1046,7 +1095,11 @@
     let im; try { im = await imagen(esc); } catch (e) { return false; }
     const k = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
-    const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = tinta; g.globalAlpha = 0.94; g.fillRect(0, 0, c.width, c.height);
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height);
+    // escudo EN COLOR (opción «color» de lib/escudo.js, 15/12/2026): se pone tal cual; solo los de una tinta se tiñen
+    let enColor = false;
+    try { const px = g.getImageData(0, 0, c.width, c.height).data; let op = 0, viv = 0; for (let i = 0; i < px.length; i += 16) { if (px[i + 3] < 128) continue; op++; if (Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]) > 60) viv++; } enColor = op > 0 && viv / op > 0.08; } catch (e) { enColor = false; }
+    if (!enColor) { g.globalCompositeOperation = 'source-in'; g.fillStyle = tinta; g.globalAlpha = 0.94; g.fillRect(0, 0, c.width, c.height); }
     w.document.documentElement.style.setProperty('--gfe', 'url("' + conNombre(c.toDataURL('image/png'), 'cut_escudo_relleno.png') + '")');
     // centrado en el hueco que se ve (no en la persona, que suele ir a un lado); si el hueco ocupa casi todo el ancho,
     // centrado en la pieza
@@ -1336,11 +1389,21 @@
       const rN = razon(yt, yb), rE = isNaN(ytEj) || isNaN(ybEj) ? Infinity : razon(ytEj, ybEj);
       const objetivo = Math.min(parseFloat(cs.fontSize) >= 40 ? 3 : 4.5, rE * 0.95);
       if (rN >= objetivo) continue;
+      // letra clara sobre un color vivo de luz media (rojo, naranja, verde del club): se queda blanca y se oscurece solo
+      // detrás de ella con una sombra (como en la referencia de Adri), sin cambiar el color del fondo ni el del texto
+      if (yt > 0.6 && yt > yb && rN >= 1.6) {
+        const px = parseFloat(cs.fontSize) || 20, a = rN < 2.3 ? 0.62 : 0.5;
+        el.style.setProperty('filter', ((cs.filter && cs.filter !== 'none') ? cs.filter + ' ' : '') +
+          `drop-shadow(0 0 ${(px * 0.2).toFixed(1)}px rgba(0,0,0,${a})) drop-shadow(0 ${(px * 0.04).toFixed(1)}px ${(px * 0.06).toFixed(1)}px rgba(0,0,0,${a}))`);
+        hechos.push({ texto: el.textContent.trim().slice(0, 24), antes: +rN.toFixed(2), ejemplo: +rE.toFixed(2), sombra: a });
+        continue;
+      }
       if (grad) {
         // degradado: se aclara u oscurece entero con un filtro de brillo (mismos colores, otra luz)
         const con = (k) => razon(media(grad, (c) => c.map((v, i) => i < 3 ? Math.min(255, v * k) : v)), yb);
         let k = 1;
-        if (yt > yb) { while (k < 4 && con(k) < objetivo) k += 0.1; } else { while (k > 0.1 && con(k) < objetivo) k -= 0.05; }
+        // (un texto ya blanco no se aclara más: entonces se oscurece)
+        if (yt > yb && con(4) >= objetivo) { while (k < 4 && con(k) < objetivo) k += 0.1; } else { while (k > 0.1 && con(k) < objetivo) k -= 0.05; }
         if (Math.abs(k - 1) < 0.04) continue;
         el.style.setProperty('filter', ((cs.filter && cs.filter !== 'none') ? cs.filter + ' ' : '') + 'brightness(' + k.toFixed(2) + ')');
         hechos.push({ texto: el.textContent.trim().slice(0, 24), antes: +rN.toFixed(2), ejemplo: +rE.toFixed(2), brillo: +k.toFixed(2) });

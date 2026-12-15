@@ -346,8 +346,34 @@
       sc: (x, k, o = '50% 0') => { for (const el of L(x)) { el.style.transformOrigin = o; el.style.scale = String(k); } },
     };
   }
+  // ── escudo EN COLOR (15/12/2026, referencia de Adri): entero, sin teñir, con borde blanco y canto fino oscuro ──
+  // (la placa de color y el bisel son solo para el de una tinta). La sombra la pone el filtro de la capa.
+  async function acabadoColor(src) {
+    const im = await imagen(src), L = 640, k = Math.min(L / im.naturalWidth, L / im.naturalHeight);
+    const iw = Math.max(1, Math.round(im.naturalWidth * k)), ih = Math.max(1, Math.round(im.naturalHeight * k));
+    const R = Math.round(Math.max(iw, ih) * 0.03), P = R + 4, cw = iw + 2 * P, ch = ih + 2 * P;
+    const lienzo = () => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
+    const E = lienzo(), ge = E.getContext('2d', { willReadFrequently: true }); ge.drawImage(im, P, P, iw, ih);
+    const a0 = ge.getImageData(0, 0, cw, ch).data;
+    let x0 = cw, y0 = ch, x1 = 0, y1 = 0;
+    for (let i = 0; i < cw * ch; i++) if (a0[i * 4 + 3] > 60) { const x = i % cw, y = (i - x) / cw; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    // borde blanco: la silueta ensanchada R px; por fuera, un canto oscuro muy fino para que se despegue de un fondo claro
+    const B = lienzo(), gb = B.getContext('2d');
+    for (let a = 0; a < 32; a++) for (const rr of [R * 0.5, R]) gb.drawImage(E, Math.cos(a / 32 * Math.PI * 2) * rr, Math.sin(a / 32 * Math.PI * 2) * rr);
+    gb.globalCompositeOperation = 'source-in'; gb.fillStyle = '#ffffff'; gb.fillRect(0, 0, cw, ch);
+    const O = lienzo(), go = O.getContext('2d');
+    for (let a = 0; a < 24; a++) go.drawImage(B, Math.cos(a / 24 * Math.PI * 2) * 1.6, Math.sin(a / 24 * Math.PI * 2) * 1.6);
+    go.globalCompositeOperation = 'source-in'; go.fillStyle = 'rgba(0,0,0,.35)'; go.fillRect(0, 0, cw, ch);
+    const out = lienzo(), g = out.getContext('2d');
+    g.drawImage(O, 0, 0); g.drawImage(B, 0, 0); g.drawImage(E, 0, 0);
+    const m = R + 2;
+    return { src: out.toDataURL('image/png'), cw, ch, caja: { x: Math.max(0, x0 - m), y: Math.max(0, y0 - m), w: Math.min(cw, x1 - x0 + 1 + 2 * m), h: Math.min(ch, y1 - y0 + 1 + 2 * m) } };
+  }
+
   async function colocar(w, pz, datos, op = {}) {
-    const esc = datos.escudo; if (!esc || typeof esc !== 'string' || /^data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB/.test(esc)) return null;
+    // si la web manda la versión en color del escudo (escudoColor, recorte limpio), va esa; si no, la de una tinta
+    const escCol = typeof datos.escudoColor === 'string' && datos.escudoColor.length > 40 ? datos.escudoColor : null;
+    const esc = escCol || datos.escudo; if (!esc || typeof esc !== 'string' || /^data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB/.test(esc)) return null;
     const W = pz.w, H = pz.h, d = w.document, conf = CONF[pz.d] || {};
     // reglas del estilo solo para «Sin foto»
     const tocados = new Map(), deshaz = () => { for (const [e, v] of tocados) { if (v == null) e.removeAttribute('style'); else e.setAttribute('style', v); } d.querySelectorAll('[data-escudo-sf-css]').forEach((e) => e.remove()); };
@@ -389,7 +415,7 @@
     const blanco = ['#ffffff', '#ffffff', hex(mezcla([255, 255, 255], rgbH(hh0, sat, 0.8), 0.35))];
     const mt = rgbH(hh0, Math.min(1, sat * 0.85), 0.62);
     const filo = ['#ffffff', hex(mezcla([255, 255, 255], mt, 0.55)), hex(mezcla(mt, [40, 40, 44], 0.35)), hex(mezcla([255, 255, 255], mt, 0.3)), hex(mezcla(mt, [60, 60, 64], 0.2))];
-    const A = await acabado(esc, (cob) => cob > 0.38
+    const A = escCol ? await acabadoColor(escCol) : await acabado(esc, (cob) => cob > 0.38
       // escudo macizo con letras caladas: el escudo toma el color y lo calado (letras) queda blanco
       ? { tinta: fill.map(hex), placa: blanco, filo }
       // escudo de líneas: el dibujo en blanco sobre la placa de color

@@ -3,7 +3,9 @@
 //  1) quita el fondo (si el PNG no trae transparencia): el color del borde y todo lo parecido conectado con el borde;
 //  2) agrupa el escudo en sus colores planos y decide cuáles van en tinta y cuáles en hueco para que se sigan viendo
 //     todas las fronteras (contorno, letras, rayas), como haría un diseñador.
-// Devuelve varias opciones ({auto, invertido, claro, silueta}) para que el usuario elija la que mejor se vea.
+// Devuelve varias opciones ({auto, invertido, claro, negativo, silueta, color}) para que el usuario elija la que mejor se vea.
+// 15/12/2026: el fondo se reconoce por los colores del borde (liso, o el falso «transparente» de cuadritos de internet)
+// y hay opción «color» (el escudo entero, sin fondo; colorLimpio = el recorte salió limpio).
 (function () {
   const LADO = 600;
 
@@ -22,21 +24,43 @@
     const id = g.getImageData(0, 0, w, h), d = id.data, N = w * h;
     let transp = 0;
     for (let i = 0; i < N; i++) if (d[i * 4 + 3] < 250) transp++;
-    if (transp > N * 0.01) return { d, w, h };
+    if (transp > N * 0.01) return { d, w, h, limpio: true };
     const col = p => [d[p * 4], d[p * 4 + 1], d[p * 4 + 2]];
     const dif = (p, q) => Math.hypot(d[p * 4] - d[q * 4], d[p * 4 + 1] - d[q * 4 + 1], d[p * 4 + 2] - d[q * 4 + 2]);
     const fuera = new Uint8Array(N), cola = new Int32Array(N);
     const vecinos = (p) => { const x = p % w, y = (p / w) | 0; return [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]; };
     // relleno «a pasitos»: avanza mientras cada vecino se parece al anterior (aguanta degradados, nubes, jpg)
     // y no se aleja demasiado del color de las semillas
-    function rellenar(semillas, PASO, LEJOS, permitido) {
+    // colores del fondo: los que dominan el borde de la imagen (uno si es liso; dos si es el falso «transparente» de
+    // cuadritos blancos y grises que traen muchas imágenes bajadas de internet)
+    const PAL = (() => {
+      const m = new Map();
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (x > 2 && y > 2 && x < w - 3 && y < h - 3) continue;
+        const p = y * w + x, k = (d[p * 4] >> 4) + ',' + (d[p * 4 + 1] >> 4) + ',' + (d[p * 4 + 2] >> 4);
+        const e = m.get(k) || [0, 0, 0, 0]; e[0] += d[p * 4]; e[1] += d[p * 4 + 1]; e[2] += d[p * 4 + 2]; e[3]++; m.set(k, e);
+      }
+      const tot = [...m.values()].reduce((a, e) => a + e[3], 0);
+      const cs = [...m.values()].sort((a, b) => b[3] - a[3]).map((e) => [e[0] / e[3], e[1] / e[3], e[2] / e[3], e[3] / tot]);
+      // juntar casillas vecinas (el ruido del jpg reparte un color en varias)
+      const g = [];
+      for (const c of cs) { const o = g.find((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < 14); if (o) o[3] += c[3]; else g.push(c.slice()); }
+      g.sort((a, b) => b[3] - a[3]);
+      return g.filter((c, i) => i === 0 || (i < 3 && c[3] > 0.12));
+    })();
+    const aPal = (p) => { let m = 1e9; for (const c of PAL) m = Math.min(m, Math.hypot(d[p * 4] - c[0], d[p * 4 + 1] - c[1], d[p * 4 + 2] - c[2])); return m; };
+    const cuadros = PAL.length >= 2 && PAL.slice(0, 2).every((c) => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) < 14 && c[0] > 150);
+    // relleno «a pasitos»: entra lo que se parece a un color del fondo, o lo que se parece al vecino ya quitado
+    // (aguanta degradados, sombras suaves y jpg) sin alejarse demasiado del fondo
+    function rellenar(semillas, PASO, LEJOS, permitido, conPal = true) {
       const ref = [0, 1, 2].map(k => { const v = semillas.map(p => d[p * 4 + k]).sort((a, b) => a - b); return v[v.length >> 1]; });
-      const lejos = p => Math.hypot(d[p * 4] - ref[0], d[p * 4 + 1] - ref[1], d[p * 4 + 2] - ref[2]);
+      const lejos = p => Math.min(conPal ? aPal(p) : 1e9, Math.hypot(d[p * 4] - ref[0], d[p * 4 + 1] - ref[1], d[p * 4 + 2] - ref[2]));
+      const CERCA = 30;
       let a = 0, b = 0, n = 0;
       for (const p of semillas) if (!fuera[p] && (!permitido || permitido[p]) && lejos(p) < LEJOS) { fuera[p] = 1; cola[b++] = p; n++; }
       while (a < b) {
         const p = cola[a++];
-        for (const q of vecinos(p)) if (q >= 0 && !fuera[q] && (!permitido || permitido[q]) && dif(p, q) < PASO && lejos(q) < LEJOS) { fuera[q] = 1; cola[b++] = q; n++; }
+        for (const q of vecinos(p)) if (q >= 0 && !fuera[q] && (!permitido || permitido[q]) && ((conPal && aPal(q) < CERCA) || (dif(p, q) < PASO && lejos(q) < LEJOS))) { fuera[q] = 1; cola[b++] = q; n++; }
       }
       return n;
     }
@@ -61,6 +85,16 @@
     for (let y = 1; y < h - 1; y++) borde.push(y * w, y * w + w - 1);
     rellenar(borde, 18, 120);
     limpiarSueltas(0.04);
+    if (cuadros) {
+      const c0 = PAL[0], c1 = PAL[1], cerca = (p, c) => Math.hypot(d[p * 4] - c[0], d[p * 4 + 1] - c[1], d[p * 4 + 2] - c[2]) < 12;
+      const visto = new Uint8Array(N);
+      for (let p0 = 0; p0 < N; p0++) {
+        if (fuera[p0] || visto[p0] || aPal(p0) >= 30) continue;
+        const zona = []; let a = 0, n0 = 0, n1 = 0; zona.push(p0); visto[p0] = 1;
+        while (a < zona.length) { const p = zona[a++]; if (cerca(p, c0)) n0++; else if (cerca(p, c1)) n1++; for (const q of vecinos(p)) if (q >= 0 && !fuera[q] && !visto[q] && aPal(q) < 30) { visto[q] = 1; zona.push(q); } }
+        if (zona.length > 60 && n0 > 0.15 * zona.length && n1 > 0.15 * zona.length) for (const p of zona) fuera[p] = 1;
+      }
+    }
     // 2) foto de perfil: si lo que queda es un círculo (o un círculo cortado por el borde), su fondo también se quita
     const dentro = new Uint8Array(N); let area = 0;
     for (let p = 0; p < N; p++) if (!fuera[p]) { dentro[p] = 1; area++; }
@@ -92,7 +126,7 @@
       const { cx, cy, r } = circulo, aro = [];
       for (let p = 0; p < N; p++) { if (!dentro[p]) continue; const dd = Math.hypot(p % w - cx, ((p / w) | 0) - cy); if (dd > r - 7 && dd < r - 2) aro.push(p); }
       const copia = fuera.slice();
-      const n2 = rellenar(aro, 16, 130, dentro);
+      const n2 = rellenar(aro, 16, 130, dentro, false);
       // solo si de verdad era un fondo grande alrededor del escudo (no el aro fino de un escudo redondo)
       if (n2 < 0.2 * area || area - n2 < 0.08 * area) fuera.set(copia);
       else limpiarSueltas(0.04);
@@ -105,7 +139,9 @@
       if (vs.length) { const m = Math.min(...vs.map(q => dif(p, q))); d[p * 4 + 3] = Math.max(0, Math.min(255, Math.round((m - 8) / 40 * 255))); }
     }
     void ref0;
-    return { d, w, h };
+    // recorte limpio = el fondo rodeaba al escudo: casi todo el borde de la imagen se ha quitado (en una foto no)
+    let bq = 0; for (const p of borde) if (fuera[p]) bq++;
+    return { d, w, h, limpio: bq > 0.9 * borde.length };
   }
 
   // recorta al escudo y lo escala a LADO
@@ -198,9 +234,15 @@
     return c.toDataURL('image/png');
   }
 
+  // el escudo tal cual, en color, ya sin fondo (PNG transparente)
+  function enColor({ d, w, h }) {
+    const c = lienzo(w, h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d), w, h), 0, 0);
+    return c.toDataURL('image/png');
+  }
+
   async function convertir(src) {
     const img = await cargar(src);
-    const base = encuadrar(quitarFondo(img));
+    const sinFondo = quitarFondo(img), base = encuadrar(sinFondo);
     const { d, w, h } = base, N = w * h;
     const oa = new Uint8Array(N); for (let p = 0; p < N; p++) oa[p] = d[p * 4 + 3];
     const R = regiones(base), asg = elegir(R, w, h);
@@ -236,15 +278,21 @@
     let oscuro = 0, tot = 0; for (let p = 0; p < N; p++) if (R.dentro[p]) { tot++; if (0.3 * d[p * 4] + 0.59 * d[p * 4 + 1] + 0.11 * d[p * 4 + 2] < 50) oscuro++; }
     // escudos con trazos negros (balón, contorno): «sin lo negro» suele ser la que mejor se ve
     const notas = { auto: nota(auto), invertido: nota(inv), claro: nota(cla), negativo: nota(neg) * (oscuro / Math.max(1, tot) > 0.08 ? 1.15 : 1) };
+    // 15/12/2026: ¿el fondo se ha quitado bien? (queda hueco transparente alrededor, no es un recuadro ni una foto)
+    let vacio = 0; for (let p = 0; p < N; p++) if (oa[p] < 128) vacio++;
+    const recorteBueno = sinFondo.limpio && vacio / N > 0.04 && vacio / N < 0.85;
+    // Se recomienda una tinta: las plantillas tiñen el escudo con máscaras (en color saldría una mancha lisa). «color» va
+    // aparte (colorLimpio dice si el recorte salió limpio) para los sitios donde se pinta grande y sin teñir.
     const recomendada = Object.keys(notas).sort((x, y) => notas[y] - notas[x])[0];
     return {
-      w, h, recomendada, notas,
+      w, h, recomendada, notas, colorLimpio: recorteBueno,
       opciones: {
         auto: aPng(auto, w, h, '#ffffff', oa),
         invertido: aPng(inv, w, h, '#ffffff', oa),
         claro: aPng(cla, w, h, '#ffffff', oa),
         negativo: aPng(neg, w, h, '#ffffff', oa),
         silueta: aPng(sil, w, h, '#ffffff', oa),
+        color: enColor(base),
       },
     };
   }

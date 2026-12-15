@@ -238,6 +238,7 @@
     const c = S.club; if (!c) return;
     if (c.nombre) { S.datos.club = c.nombre; S.datos.corto = c.corto || corto(c.nombre); }
     if (c.escudo) S.datos.escudo = c.escudo; else if (c.nombre) S.datos.escudo = monograma(c.nombre, c.c1, c.c3);
+    S.datos.escudoColor = c.escudo && c.escudoColor ? c.escudoColor : null;
     if (!S.datos.colorPropio) { if (c.c1) S.datos.c1 = c.c1; if (c.c2) S.datos.c2 = c.c2; if (c.c3) S.datos.c3 = c.c3; }
     for (const k of CLAVES_CLUB) if (c[k] && vacio(S.datos[k]) && !(k === 'campo' && S.datos.lado === 'fuera')) S.datos[k] = c[k];
     if (vacio(S.datos.categoria) && S.equipo) S.datos.categoria = S.equipo;
@@ -345,6 +346,8 @@
       if (f.tipo === 'ninguna' || !f.src) out.fotoModo = 'ninguna';
       else { out.foto = f.src; out.fotoModo = f.modo; out.fotoTipo = f.tipo; if (f.modo === 'recorte' && f.recorte) out.fotoRecorte = f.recorte; }
       if (S.datos.escudo) out.escudo = out.escudo || S.datos.escudo;
+      // versión en color del escudo del club, para el escudo grande de «Sin foto» (solo si el escudo es el del club)
+      if (S.datos.escudoColor && S.club && out.escudo === S.club.escudo) out.escudoColor = S.datos.escudoColor;
     }
     return out;
   }
@@ -355,6 +358,7 @@
       if (!S.pieza) return;
       const d = Object.assign({}, S.datos);
       if (S.club && (d.escudo === S.club.escudo || !S.club.escudo)) delete d.escudo;
+      delete d.escudoColor;
       const u = { pieza: S.pieza.id, datos: d, raw: S.raw, estilos: S.estiloElegido, equipo: S.equipo, foto: { tipo: S.foto.tipo, modo: S.foto.modo } };
       if (!Almacen.guardaUltimo(u)) { delete d.escudoRival; Almacen.guardaUltimo(u); }
     }, 400);
@@ -1075,16 +1079,20 @@
   // =================================================================
   // MI CLUB (y primera vez)
   // =================================================================
-  const NOM_ESC = { auto: 'Dibujo', invertido: 'Al revés', claro: 'Lo blanco', negativo: 'Sin lo negro', silueta: 'Silueta' };
+  // «En color» (15/12/2026): el escudo entero, sin fondo. Solo sale si el recorte es limpio (r.colorLimpio). Las plantillas
+  // siguen usando la de una tinta (la tiñen con máscaras); la de color va en el escudo grande de las piezas «Sin foto».
+  const NOM_ESC = { color: 'En color', auto: 'Dibujo', invertido: 'Al revés', claro: 'Lo blanco', negativo: 'Sin lo negro', silueta: 'Silueta' };
   async function eligeEscudo(file, ops, alElegir, color) {
     ops.classList.remove('oculto'); ops.style.setProperty('--c1', color || (S.club && S.club.c1) || '#12a150');
     ops.innerHTML = '<span style="grid-column:1/-1;font-size:14px;color:var(--soft)">Pasando el escudo a una tinta…</span>';
     try {
       const r = await Motor.escudo(file), o = r.opciones || r;
-      const ks = Object.keys(NOM_ESC).filter(k => o[k]);
-      ops.innerHTML = ks.map(k => `<div><button type="button" data-op="${k}" style="background-image:url('${o[k]}')" aria-label="${NOM_ESC[k]}"></button><small>${NOM_ESC[k]}${k === r.recomendada ? ' ★' : ''}</small></div>`).join('');
-      ops.onclick = ev => { const b = ev.target.closest('[data-op]'); if (!b) return; ops.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); alElegir(o[b.dataset.op]); };
-      const rec = ops.querySelector(`[data-op="${r.recomendada}"]`) || ops.querySelector('[data-op]'); if (rec) rec.click();
+      const ks = Object.keys(NOM_ESC).filter(k => o[k] && (k !== 'color' || r.colorLimpio));
+      // por defecto «En color» si el recorte es limpio; elegir una de una tinta = una tinta en todas partes
+      const rec = r.colorLimpio && o.color ? 'color' : r.recomendada;
+      ops.innerHTML = ks.map(k => `<div><button type="button" data-op="${k}" style="background-image:url('${o[k]}')" aria-label="${NOM_ESC[k]}"></button><small>${NOM_ESC[k]}${k === rec ? ' ★' : ''}</small></div>`).join('');
+      ops.onclick = ev => { const b = ev.target.closest('[data-op]'); if (!b) return; ops.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const k = b.dataset.op; alElegir(k === 'color' ? o[r.recomendada] : o[k], k === 'color' ? o.color : null); };
+      const bRec = ops.querySelector(`[data-op="${rec}"]`) || ops.querySelector('[data-op]'); if (bRec) bRec.click();
     } catch (err) { ops.innerHTML = '<span style="grid-column:1/-1;font-size:14px;color:#ffb8a8">No se pudo leer el escudo. Sube otra imagen (mejor PNG o una captura nítida).</span>'; }
   }
   // formulario de club: completo (Mi club) o mínimo (primera vez)
@@ -1114,10 +1122,10 @@
     if (!minimo) h += `<p class="nota">¿Compartes el móvil? <button type="button" id="cBorra" style="color:var(--o);font-weight:700;min-height:44px">Borrar mis datos de este dispositivo</button></p>`;
     return h;
   }
-  let escTmp, eqsTmp, patsTmp;
+  let escTmp, escColTmp, eqsTmp, patsTmp;
   function montaClub(cont, minimo) {
     const c = S.club || {};
-    escTmp = undefined; eqsTmp = [...(c.equipos || [])]; patsTmp = [...(c.patrocinadores || (c.patrocinador ? [c.patrocinador] : []))];
+    escTmp = undefined; escColTmp = undefined; eqsTmp = [...(c.equipos || [])]; patsTmp = [...(c.patrocinadores || (c.patrocinador ? [c.patrocinador] : []))];
     cont.innerHTML = htmlClub(c, minimo);
     const q = s => cont.querySelector(s);
     const pintaEsc = () => { const u = escTmp !== undefined ? escTmp : c.escudo; q('#cEscV').innerHTML = htmlEscudo(u ? { escudo: u, c1: q('#cC1').value } : null, 48); q('#cEscT').textContent = u ? 'Cambiar escudo' : 'Subir escudo'; };
@@ -1130,7 +1138,7 @@
     q('#cDep').onclick = e => { const b = e.target.closest('[data-dep]'); if (!b) return; depTmp = b.dataset.dep; q('#cDep').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); const l = q('label[for="cCampo"]'); if (l) l.textContent = tt_(PD('Vuestro campo', depTmp)); const i = q('#cCampo'); if (i) i.placeholder = tt_(PD('Campo Municipal', depTmp)); };
     q('#cIdi').onclick = e => { const b = e.target.closest('[data-idi]'); if (!b) return; idiTmp = b.dataset.idi; q('#cIdi').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (window.Textos) Textos.pon(idiTmp); };
     montaClub.valores = () => ({ deporte: depTmp, idioma: idiTmp });
-    q('#cEsc').onchange = async e => { const f = e.target.files[0]; if (!f) return; await eligeEscudo(f, q('#cOps'), u => { escTmp = u; pintaEsc(); }, q('#cC1').value); e.target.value = ''; };
+    q('#cEsc').onchange = async e => { const f = e.target.files[0]; if (!f) return; await eligeEscudo(f, q('#cOps'), (u, col) => { escTmp = u; escColTmp = col || null; pintaEsc(); }, q('#cC1').value); e.target.value = ''; };
     const anade = (inp, lista, id) => { const v = q(inp).value.trim(); if (!v) return; if (!lista.includes(v)) lista.push(v); q(inp).value = ''; etq(id, lista); };
     if (!minimo) {
       const jugs = () => etq('#cJugs', Almacen.lista('jugadores'));
@@ -1164,13 +1172,15 @@
       const v = s => (q(s) ? q(s).value.trim() : '');
       const viejo = S.club || {};
       const red = v('#cRedes');
-      S.club = Object.assign({}, viejo, { nombre, corto: v('#cCorto') || corto(nombre), c1: q('#cC1').value, c2: q('#cC2').value, c3: q('#cC3').value, escudo: escTmp !== undefined ? escTmp : viejo.escudo || null }, montaClub.valores());
+      S.club = Object.assign({}, viejo, { nombre, corto: v('#cCorto') || corto(nombre), c1: q('#cC1').value, c2: q('#cC2').value, c3: q('#cC3').value, escudo: escTmp !== undefined ? escTmp : viejo.escudo || null, escudoColor: escTmp !== undefined ? escColTmp : viejo.escudoColor || null }, montaClub.valores());
       if (window.Textos) Textos.pon(S.club.idioma);
       if (S.datos.deporte === S.club.deporte) delete S.datos.deporte;
       if (S.datos.idioma === S.club.idioma) delete S.datos.idioma;
       if (!minimo) Object.assign(S.club, { siglas: v('#cSiglas'), redes: red && !red.startsWith('@') ? '@' + red : red, campo: v('#cCampo'), mister: v('#cMister'), equipos: eqsTmp, patrocinadores: patsTmp });
       delete S.club.patrocinador;
       if (S.equipo && !(S.club.equipos || []).includes(S.equipo)) S.equipo = null;
+      // si no cabe, primero se quita la versión en color (la de una tinta es la que usan todas las plantillas)
+      if (!Almacen.guardaClub(S.club) && S.club.escudoColor) { S.club.escudoColor = null; }
       if (!Almacen.guardaClub(S.club)) { S.club.escudo = null; Almacen.guardaClub(S.club); toast('Guardado, pero el escudo no cabía en este dispositivo', 3600); }
       else toast(minimo ? '¡Listo! Ya puedes crear tu primer vídeo.' : 'Guardado. Sale solo en todos tus vídeos.');
       for (const k of CLAVES_CLUB) if (viejo[k] && S.datos[k] === viejo[k]) delete S.datos[k];
