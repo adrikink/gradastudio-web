@@ -557,14 +557,14 @@
     ] },
     // editor: en el ordenador todo está a la vista; en el móvil, contar el partido, momentos y datos viven en la hoja «Datos»
     editor: { k: 'grada_v2_tutorial_editor', vista: 'crear', pasos: () => ESCRITORIO() ? [
-      { sel: '#entrada2', tit: 'Cuenta el partido', txt: 'Escríbelo o díctalo con el micro y pulsa la flecha para enviar.' },
+      { sel: '#entrada2', tit: 'Atajo: cuenta el partido', txt: 'No es obligatorio. Si te va mejor, escríbelo o díctalo y rellenamos los datos solos.' },
       { sel: '#qmom', tit: '¿Qué vídeo haces?', txt: 'Elige el momento: previa, gol, resultado final…' },
       { sel: '#datosPanel', tit: 'Datos detectados', txt: 'Lo que hemos entendido. Toca un dato para cambiarlo.' },
       { sel: '#fotoPanel', tit: 'Foto', txt: 'Elige foto de jugador, de equipo o sin foto.' },
       { sel: '#marco', tit: 'Vista previa', txt: 'Así quedará. Pulsa una pieza del diseño para quitarla.' },
       { sel: '#pp .pp-acc', tit: 'Descargar y compartir', txt: 'Cuando te guste, descárgalo o compártelo.' },
     ] : [
-      { sel: '#hojaIn #entrada2', hoja: 'datos', tit: 'Cuenta el partido', txt: 'En «Datos» lo escribes o lo dictas con el micro, y pulsas la flecha.' },
+      { sel: '#hojaIn #entrada2', hoja: 'datos', tit: 'Atajo: cuenta el partido', txt: 'No es obligatorio. Si te va mejor, escríbelo o díctalo y rellenamos los datos solos.' },
       { sel: '#hojaIn #qmom', hoja: 'datos', tit: '¿Qué vídeo haces?', txt: 'Elige el momento: previa, gol, resultado final…' },
       { sel: '#hojaIn #datos', hoja: 'datos', tit: 'Datos detectados', txt: 'Lo que hemos entendido. Toca un dato para cambiarlo.' },
       { sel: '#herr [data-h=foto]', tit: 'Fotos', txt: 'Aquí eliges foto de jugador, de equipo o sin foto.' },
@@ -746,7 +746,7 @@
   function pintaPasos() {
     const hecho = [S.hecho.partido, S.hecho.estilo, !!S.resultado], on = hecho.indexOf(false);
     const pinta = (nombres, tag) => nombres.map((t, i) => `${i ? '<i></i>' : ''}<${tag} ${tag === 'button' ? `type="button" data-pasoh="${i}"` : ''} class="paso ${i === on ? 'on' : hecho[i] ? 'hecho' : ''}"><b>${hecho[i] ? '✓' : i + 1}</b>${t}</${tag}>`).join('');
-    $('pasos').innerHTML = pinta(['Cuéntanos el partido', 'Elige un estilo', 'Genera y comparte'], 'span');
+    $('pasos').innerHTML = pinta(['Pon los datos', 'Elige un estilo', 'Genera y comparte'], 'span');
     $('pasosM').innerHTML = pinta(['Partido', 'Estilo', 'Crear'], 'button');
   }
   const marcaHecho = k => { if (!S.hecho[k]) { S.hecho[k] = true; pintaPasos(); } };

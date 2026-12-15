@@ -28,7 +28,9 @@
     'Previa': 'Prèvia', 'Resultado': 'Resultat', 'Tu vídeo': 'El teu vídeo', 'Partido': 'Partit',
     // crear
     'Crea tu vídeo': 'Crea el teu vídeo', 'Volver al inicio': "Tornar a l'inici", 'Estilo': 'Estil',
-    'Cuéntanos el partido, revisa los datos y elige un estilo. En menos de un minuto lo tienes listo.': "Explica'ns el partit, revisa les dades i tria un estil. En menys d'un minut el tens a punt.",
+    'Pon los datos del partido y elige un estilo. En menos de un minuto lo tienes listo.': "Posa les dades del partit i tria un estil. En menys d'un minut el tens a punt.",
+    'Atajo opcional:': 'Drecera opcional:', 'escribe o dicta el partido y rellenamos los datos solos. Si lo prefieres, ponlos tú más abajo.': "escriu o dicta el partit i omplim les dades sols. Si ho prefereixes, posa-les tu més avall.",
+    'Pon los datos': 'Posa les dades', 'Atajo: cuenta el partido': "Drecera: explica el partit", 'No es obligatorio. Si te va mejor, escríbelo o díctalo y rellenamos los datos solos.': "No és obligatori. Si et va millor, escriu-lo o dicta'l i omplim les dades sols.",
     'Cuéntanos el partido': "Explica'ns el partit", 'Hemos ganado 3-1 al Ribera, goles de Marín 2 y Ruiz, MVP Marín': 'Hem guanyat 3-1 al Ribera, gols de Marín 2 i Ruiz, MVP Marín',
     'Datos detectados': 'Dades detectades', 'Foto': 'Foto', 'Más opciones': 'Més opcions', 'Colores': 'Colors', 'Formato': 'Format', 'Datos': 'Dades', 'Fotos': 'Fotos',
     'Datos del partido': 'Dades del partit', 'Herramientas del vídeo': 'Eines del vídeo',
