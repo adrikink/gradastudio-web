@@ -26,8 +26,8 @@
     'pp propia puerta penalti penalty falta cabeza tiro remate jornada liga copa amistoso torneo alineacion once titular titulares convocatoria convocados ' +
     'entra sale cambio cambios sustitucion por favor porfa porfavor pls plis video vídeo hacer haz hazme podeis puedes quiero queremos foto fotos ' +
     'estadisticas posesion tiros corners asistencia asistencias como esta estan este estos aqui alli no si x vs.').split(/\s+/));
-  const PREFIJOS = new Set('cf cd ud sd ad ce ue fc rcd sad cp ca ac cfi efb ef cb bm fs cv ch cbm ab ae club deportivo deportiva atletico real union sociedad'.split(' '));
-  const SIGLAS = new Set('cf cd ud sd ad ce ue fc rcd sad cp ca ac cfi efb ef cb bm fs cv ch cbm ab ae'.split(' '));
+  const PREFIJOS = new Set('cf cd ud sd ad ce ue fc rcd sad cp ca ac cfi efb ef cb bm fs cv ch cbm ab ae hc cph chp club deportivo deportiva atletico real union sociedad'.split(' '));
+  const SIGLAS = new Set('cf cd ud sd ad ce ue fc rcd sad cp ca ac cfi efb ef cb bm fs cv ch cbm ab ae hc cph chp'.split(' '));
 
   const sinTilde = c => {
     const n = c.normalize('NFD')[0];
@@ -211,6 +211,8 @@
   }
   function deporteDe(texto) {
     const b = llano(texto).toLowerCase();
+    // hockey patines (hoquei patins): «hockey», «hoquei», «patines/patins», «stick/estic»
+    if (/\b(hockey|hoquei|hoqui|rink hockey)\b|\b(hockey|hoquei) (sobre )?(patines|patins)\b|\b(stick|estic)\b/.test(b)) return 'hockey';
     if (/\b(futbol sala|futsal|f\. ?sala)\b/.test(b)) return 'sala';
     if (/\b(balonmano|handbol|handball)\b/.test(b)) return 'balonmano';
     if (/\b(voley|voleibol|volei|volley|voleyball)\b|\bsets\b|\b(primer|segundo|segon|tercer|quinto|cinque|ultimo|darrer) set\b|\bset \d/.test(b)) return 'voley';

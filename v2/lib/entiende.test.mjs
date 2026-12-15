@@ -184,6 +184,10 @@ CASOS.push(
   ['hemos ganado el partido de fútbol sala 5 a 3', { momento: 'final', gl: 5, gv: 3, deporte: 'sala' }],
   ['ganamos 2-0 al Ribera en el partido de fútbol', { deporte: 'futbol' }],
   ['ganamos 2-0 al Ribera', { deporte: null, idioma: 'es' }],
+  // hockey patines
+  ['hemos ganado el partido de hockey patines 5-3 al CP Ribera, goles de Marín 2, Ruiz y Soler 2', { momento: 'final', gl: 5, gv: 3, visitante: 'CP Ribera', deporte: 'hockey', goleadores: [G('Marín', 2), G('Ruiz'), G('Soler', 2)] }],
+  ["hem guanyat 4 a 2 al Ribera, partit d'hoquei patins, gols de Pol i Vidal", CA({ momento: 'final', gl: 4, gv: 2, deporte: 'hockey', goleadores: [G('Pol'), G('Vidal')] })],
+  ['dissabte a les 19:00 juguem a la pista del CH Olivar, hoquei', CA({ momento: 'dia', hora: '19:00', deporte: 'hockey' })],
 );
 
 // sin club guardado: "nosotros" queda vacío, no se inventa

@@ -875,6 +875,11 @@
     document.head.appendChild(s);
   }));
   G.foto = cargaFotos;
+  let ROT = null;
+  const cargaRotulos = () => window.GradaRotulos ? Promise.resolve(window.GradaRotulos) : (ROT = ROT || new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = U('lib/rotulos.js'); s.onload = () => ok(window.GradaRotulos); s.onerror = () => { ROT = null; ko(new Error('No se pudo cargar lib/rotulos.js')); };
+    document.head.appendChild(s);
+  }));
   let ESC_SF = null;
   const cargaEscudoSF = () => window.GradaEscudoSF ? Promise.resolve(window.GradaEscudoSF) : (ESC_SF = ESC_SF || new Promise((ok, ko) => {
     const s = document.createElement('script'); s.src = U('lib/escudo_sf.js'); s.onload = () => ok(window.GradaEscudoSF); s.onerror = () => { ESC_SF = null; ko(new Error('No se pudo cargar lib/escudo_sf.js')); };
@@ -1559,6 +1564,8 @@
     COREO = COREO || await texto('lib/coreografia.js');
     w.eval(COREO);
     if (!w.__grada) throw new Error('La animación no ha arrancado');
+    // 15/12/2026: acabado de los rótulos grandes como en ChatGPT (degradado, sombra doble, brillo del club): lib/rotulos.js
+    if (!op.sinRotulos) { try { (await cargaRotulos()).aplicar(w, pz, datos || {}); } catch (e) { w.__rotulosError = String(e && e.message || e); } }
     if (!w.__fotos) { const x = await fotoExtra(w, pz, datos || {}); if (x) w.__fotos = x; }
     w.__pieza = pz;
     return w;

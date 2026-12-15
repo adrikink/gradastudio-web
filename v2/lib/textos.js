@@ -123,6 +123,7 @@
     'Dibujo': 'Dibuix', 'Al revés': "A l'inrevés", 'Lo blanco': 'El blanc', 'Sin lo negro': 'Sense el negre', 'Silueta': 'Silueta',
     'Tu club,': 'El teu club,', 'una sola vez': 'una sola vegada', 'Nombre, colores y escudo. Lo guardamos en este móvil y sale solo en todos tus vídeos.': "Nom, colors i escut. Ho desem en aquest mòbil i surt sol a tots els teus vídeos.",
     'Deporte': 'Esport', 'Idioma': 'Idioma', 'Idioma de la web y de los vídeos': 'Idioma del web i dels vídeos', 'Español': 'Español', 'Català': 'Català',
+    'Hockey patines': 'Hoquei patins', 'Pista': 'Pista', 'Vuestra pista': 'La vostra pista', 'Pista Municipal': 'Pista Municipal', 'Pista (corta)': 'Pista (curta)',
     'Fútbol': 'Futbol', 'Fútbol sala': 'Futbol sala', 'Básquet': 'Bàsquet', 'Balonmano': 'Handbol', 'Vóley': 'Voleibol',
     'Cambia fondos, jugador de ejemplo y palabras (GOL, PUNTOS…).': 'Canvia fons, jugador d’exemple i paraules (GOL, PUNTS…).',
     // errores y avisos

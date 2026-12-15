@@ -196,5 +196,50 @@
   "licencia": "Licencia Unsplash: uso comercial gratis, sin atribución obligatoria (https://unsplash.com/license)",
   "que_es": "pabellón de baloncesto lleno de noche (marcas de los anillos LED difuminadas)",
   "como": "fondo de pabellón lleno + jugador de básquet de la biblioteca (mo_marina_puno) en el mismo sitio y tamaño"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_px_7513413_pabellon.jpg.webp",
+  "sustituye_a": "r/fotos_px_7513413_pabellon.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/sunlit-indoor-gymnasium-with-sports-equipment-38919355/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón vacío con porterías de fútbol sala/balonmano (la misma que en sala)",
+  "como": "copia de r_deporte/sala: el hockey patines se juega en pabellón"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_px_39588717_campo.jpg.webp",
+  "sustituye_a": "r/fotos_px_39588717_campo.jpg.webp",
+  "fuente": "https://www.pexels.com/photo/sunlit-indoor-gymnasium-with-sports-equipment-38919355/",
+  "licencia": "Licencia Pexels: uso comercial gratis, sin atribución obligatoria (https://www.pexels.com/license/)",
+  "que_es": "pabellón vacío con porterías de fútbol sala/balonmano (la misma que en sala)",
+  "como": "copia de r_deporte/sala: el hockey patines se juega en pabellón"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_px_14460275_estadio_noche.jpg.webp",
+  "sustituye_a": "r/fotos_px_14460275_estadio_noche.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri), 13/12/2026",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "pabellón de fútbol sala lleno de noche, pista y portería visibles (la misma que en sala)",
+  "como": "copia de r_deporte/sala: el hockey patines se juega en pabellón"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_comp_neon_arenal_ia.jpg.webp",
+  "sustituye_a": "r/fotos_comp_neon_arenal_ia.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri), 13/12/2026",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "pabellón de fútbol sala lleno de noche, pista y portería visibles (la misma que en sala)",
+  "como": "copia de r_deporte/sala: el hockey patines se juega en pabellón"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/texturas_pro_cesped.jpg.webp",
+  "sustituye_a": "r/texturas_pro_cesped.jpg.webp",
+  "fuente": "codigo",
+  "licencia": "generada con código (sin licencia de terceros)",
+  "que_es": "suelo de pista de hockey #24609e con grano, brillo y línea blanca",
+  "como": "deporte_imagenes.suelo()"
  }
 ]

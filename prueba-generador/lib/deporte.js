@@ -1,6 +1,6 @@
 /* Grada · DEPORTE e IDIOMA de las piezas (fase 2, 13/12/2026).
  *
- * Cualquier plantilla sirve para cualquier deporte (futbol | sala | basket | balonmano | voley) y en español o catalán.
+ * Cualquier plantilla sirve para cualquier deporte (futbol | sala | basket | balonmano | voley | hockey) y en español o catalán.
  * Al cambiar de deporte cambian los fondos (pabellón, campo), el jugador de ejemplo (misma pose), las palabras del
  * diseño («GOL» → «CANASTA», «1.ª PARTE» → «1.ª MITAD»), las estadísticas, las posiciones y las filas de la alineación.
  * En catalán se traducen las palabras del diseño, las fechas, los ordinales (1r, 2a) y los apóstrofos (GOL D'ÀLEX).
@@ -25,7 +25,7 @@
 (function () {
   'use strict';
   const D = {};
-  const DEPS = ['futbol', 'sala', 'basket', 'balonmano', 'voley'];
+  const DEPS = ['futbol', 'sala', 'basket', 'balonmano', 'voley', 'hockey'];
   D.DEPORTES = DEPS;
   let J = null, CARGA = null;
   const raiz = document.currentScript ? new URL('..', document.currentScript.src).href : null;
@@ -181,7 +181,7 @@
     const a = norm(datos.deporte), id = datos.idioma === 'ca' ? 'ca' : 'es';
     return id === 'ca' || (!!a && a !== D.natal(pz));
   };
-  D.n = (dep) => (J ? J.deportes[dep].n : { futbol: 11, sala: 5, basket: 5, balonmano: 7, voley: 6 }[dep]) || 11;
+  D.n = (dep) => (J ? J.deportes[dep].n : { futbol: 11, sala: 5, basket: 5, balonmano: 7, voley: 6, hockey: 5 }[dep]) || 11;
   D.filas = (id) => (J && J.filas[id]) || 0;
   // catalán: ¿cambia algún texto de la pieza (en su deporte o en otro)? Si no, vale la miniatura o el vídeo de español
   D.cambiaCa = (id, dep) => !J || !J.caM ? true : dep ? !!(J.caM.listaDep && (J.caM.listaDep[id] || []).includes(dep)) : J.caSet.has(id);
@@ -238,8 +238,8 @@
   // campos de ejemplo que son nombres (clubes, jugadores, patrocinador…): no se traducen nunca
   const NOMBRE = /(^|\.)(club|corto|rival|rival_corto|siglas|redes|jugador|nombre|autor|entra|sale|mvp|mister|entrenador|patrocinador|apodo|dorsal)(\.|$)|\.goles\.\d+\.\d|(^|\.)once\.|\.partidos\.\d+\.(rival|nombre)|equipos?\.\d+\.(nombre|corto)/;
 
-  const MARCADOR = { futbol: [[2, 1], [1, 3], [3, 2]], sala: [[4, 2], [3, 5], [5, 3]], basket: [[84, 79], [76, 81], [92, 88]], balonmano: [[28, 24], [25, 27], [31, 26]], voley: [[3, 1], [2, 3], [3, 0]] };
-  const GRUPO = { futbol: 'f', sala: 'f', basket: 'b', balonmano: 'm', voley: 'v' };
+  const MARCADOR = { futbol: [[2, 1], [1, 3], [3, 2]], sala: [[4, 2], [3, 5], [5, 3]], basket: [[84, 79], [76, 81], [92, 88]], balonmano: [[28, 24], [25, 27], [31, 26]], voley: [[3, 1], [2, 3], [3, 0]], hockey: [[5, 3], [2, 4], [4, 2]] };
+  const GRUPO = { futbol: 'f', sala: 'f', basket: 'b', balonmano: 'm', voley: 'v', hockey: 'h' };
   D.antes = (pz, datos, conEjemplo) => {
     if (!J || !D.toca(pz, datos)) return { pz, datos };
     const de = D.natal(pz), a = norm(datos.deporte) || de, idioma = datos.idioma === 'ca' ? 'ca' : 'es';
@@ -291,7 +291,7 @@
     }
     if (conEjemplo) {
       // el campo del ejemplo: «Pabellón de la Playa» ↔ «Campo Municipal» (y «Camp», «Pavelló» en catalán)
-      const lugar = idioma === 'ca' ? (a === 'futbol' ? 'Camp' : 'Pavelló') : (a === 'futbol' ? 'Campo' : 'Pabellón');
+      const lugar = a === 'hockey' ? 'Pista' : idioma === 'ca' ? (a === 'futbol' ? 'Camp' : 'Pavelló') : (a === 'futbol' ? 'Campo' : 'Pabellón');
       for (const f of Object.keys(pz.ejemplo)) if (/(^|\.)campo(_corto)?(\.\d)?$/.test(f) && typeof pz.ejemplo[f] === 'string' && !(f in datos))
         pz2.ejemplo[f] = pz.ejemplo[f].replace(/^(Campo|Pabellón|Estadio|Polideportivo|Pista|Camp|Pavelló)(?![\p{L}])/iu, (m) => comoOriginal(m, lugar.toUpperCase()));
     }
@@ -348,7 +348,7 @@
     'Color fondo': 'Color de fons', 'Color del rival': 'Color del rival', 'Rival': 'Rival', 'Competición': 'Competició', 'Jornada': 'Jornada', 'Fecha': 'Data', 'Hora': 'Hora',
     'Minuto': 'Minut', 'Dorsal': 'Dorsal', 'Jugador': 'Jugador', 'Entrenador': 'Entrenador', 'Siglas': 'Sigles', 'Redes (@…)': 'Xarxes (@…)', 'Patrocinador': 'Patrocinador',
     'Nombre': 'Nom', 'Posición': 'Posició', 'texto': 'text', 'cifra': 'xifra', 'puesto': 'posició', 'nombre corto': 'nom curt', 'nombre': 'nom', 'Foto': 'Foto',
-    'Equipo': 'Equip', 'Partido': 'Partit', 'Dato': 'Dada', 'Gol': 'Gol', 'Entra': 'Entra', 'Sale': 'Surt', 'Goleador': 'Golejador', 'Campo': 'Camp', 'Campo (corto)': 'Camp (curt)',
+    'Equipo': 'Equip', 'Partido': 'Partit', 'Dato': 'Dada', 'Gol': 'Gol', 'Entra': 'Entra', 'Sale': 'Surt', 'Goleador': 'Golejador', 'Campo': 'Camp', 'Campo (corto)': 'Camp (curt)', 'Pista': 'Pista', 'Pista (corta)': 'Pista (curta)',
     'Categoría': 'Categoria', 'Lema': 'Lema', 'Título': 'Títol', 'Texto': 'Text', 'Resultado': 'Resultat', 'Goles': 'Gols', 'Asistencias': 'Assistències', 'Edad': 'Edat',
     'Partidos': 'Partits', 'Temporada': 'Temporada', 'Clasificación': 'Classificació', 'clasificación': 'classificació', 'Local': 'Local', 'Visitante': 'Visitant', 'escudo': 'escut',
   };

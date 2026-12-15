@@ -20,7 +20,7 @@
   // Deporte e idioma del club (Mi club) y, si hace falta, otros solo para un vídeo (S.datos.deporte / S.datos.idioma).
   const tt_ = s => (window.Textos ? Textos.t(s) : s);
   const GD = () => (window.GradaDeporte && GradaDeporte.listo() ? GradaDeporte : null);
-  const DEPORTES = [['futbol', 'Fútbol', 'balon'], ['sala', 'Fútbol sala', 'sala'], ['basket', 'Básquet', 'basket'], ['balonmano', 'Balonmano', 'balonmano'], ['voley', 'Vóley', 'voley']];
+  const DEPORTES = [['futbol', 'Fútbol', 'balon'], ['sala', 'Fútbol sala', 'sala'], ['basket', 'Básquet', 'basket'], ['balonmano', 'Balonmano', 'balonmano'], ['voley', 'Vóley', 'voley'], ['hockey', 'Hockey patines', 'hockey']];
   const NOM_DEP = Object.fromEntries(DEPORTES.map(([k, n]) => [k, n]));
   const depClub = () => (S.club && S.club.deporte) || 'futbol';
   const vDep = () => S.datos.deporte || depClub();
@@ -34,6 +34,8 @@
     'Un gol por línea. Toca el equipo para cambiarlo (tuyo o del rival). El minuto con − y +.': { basket: 'Un anotador por línea. Toca el equipo para cambiarlo (tuyo o del rival). Los puntos, entre paréntesis.', voley: 'Un punto por línea. Toca el equipo para cambiarlo (tuyo o del rival). El set con − y +.' },
   };
   for (const [a, b] of [['Campo', 'Pabellón'], ['Vuestro campo', 'Vuestro pabellón'], ['Campo Municipal', 'Pabellón Municipal'], ['Campo (corto)', 'Pabellón (corto)']]) DEP_UI[a] = Object.fromEntries(Object.keys(PAB).map(k => [k, b]));
+  // hockey patines: se juega en una pista (con valla), no en un campo
+  for (const [a, b] of [['Campo', 'Pista'], ['Vuestro campo', 'Vuestra pista'], ['Campo Municipal', 'Pista Municipal'], ['Campo (corto)', 'Pista (corta)']]) DEP_UI[a].hockey = b;
   // palabra según el deporte del vídeo (en español; Textos la pasa al catalán si toca)
   const PD = (es, dep) => (DEP_UI[es] && DEP_UI[es][dep || vDep()]) || es;
 
@@ -393,7 +395,7 @@
   function pintaAcciones() {
     const hoy = momentoDelDia();
     const orden = [...ACCIONES].filter(([m]) => !S.piezas.length || S.piezas.some(p => p.momento === m)).sort((a, b) => (a[0] === hoy ? -1 : 0) - (b[0] === hoy ? -1 : 0));
-    const icD = { futbol: 'balon', sala: 'sala', basket: 'basket', balonmano: 'balonmano', voley: 'voley' }[vDep()] || 'balon';
+    const icD = { futbol: 'balon', sala: 'sala', basket: 'basket', balonmano: 'balonmano', voley: 'voley', hockey: 'hockey' }[vDep()] || 'balon';
     $('acciones').innerHTML = orden.map(([m, n, ic]) => `<button type="button" class="accion" data-m="${m}" aria-pressed="false"><span class="ic">${ic ? ico(ic === 'balon' ? icD : ic) : '<span class="marc">2-1</span>'}</span>${m === hoy ? '<span class="hoy">Hoy</span>' : ''}${esc(m === 'gol' ? PD('Gol') : n)}</button>`).join('');
   }
   $('acciones').onclick = async e => { const b = e.target.closest('[data-m]'); if (!b) return; await ponMomento(b.dataset.m); ir('crear'); };
