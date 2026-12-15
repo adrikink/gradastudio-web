@@ -43,6 +43,8 @@
     piezas: [], porId: new Map(), estilos: [], pieza: null, formato: 'story', momento: null,
     datos: {}, raw: {}, cs: [], vista: 'inicio', club: null, equipo: null, creando: null, resultado: null, filtro: 'final',
     foto: { tipo: 'jugador', modo: 'recorte', src: null, recorte: null }, estiloElegido: {},
+    // lo que el usuario ha hecho DE VERDAD en este vídeo (los datos de ejemplo o del club no cuentan)
+    hecho: { partido: false, estilo: false },
   };
 
   // ---------- avisos y hoja ----------
@@ -82,7 +84,20 @@
   })();
 
   // ---------- navegación ----------
-  function ir(v) {
+  // historial: cada vista es una entrada (atrás del navegador y el gesto de volver del móvil van a la vista anterior,
+  // con el mismo scroll). La primera entrada es la de la página: el primer «atrás» no saca de la web si no hay vista anterior.
+  let histI = 0;
+  function ir(v, opt = {}) {
+    const antes = S.vistaHecha ? S.vista : null;
+    try {
+      if (!antes) { history.replaceState({ v, y: 0, i: 0 }, ''); histI = 0; }
+      else if (antes !== v && !opt.pop) {
+        const sc0 = $('v-' + antes);
+        history.replaceState(Object.assign({}, history.state, { v: antes, y: sc0 ? sc0.scrollTop : 0, i: histI }), '');
+        history.pushState({ v, y: 0, i: ++histI }, '');
+      }
+    } catch (e) { /* sin historial */ }
+    S.vistaHecha = true;
     S.vista = v; document.body.dataset.vista = v;
     document.querySelectorAll('.vista').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
     document.querySelectorAll('.barra [data-ir], .menu [data-ir]').forEach(b => b.setAttribute('aria-current', b.dataset.ir === v));
@@ -97,11 +112,25 @@
     if (v === 'inicio') { pintaUltimos(); pintaDisenos(); }
     if (v === 'crear') { pintaCrear(); previaPronto(); }
     pintaGratis();
-    const sc = $('v-' + v); if (sc) sc.scrollTop = 0;
+    const sc = $('v-' + v); if (sc && antes !== v) sc.scrollTop = opt.y || 0;
     reparteVideos(); reparteI();
-    if (v === 'inicio') tutQuizas();
+    if (v === 'inicio') tutQuizas('inicio');
+    if (v === 'crear') tutQuizas('editor');
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { e.preventDefault(); ir(b.dataset.ir); } });
+  // «Volver»: a la vista anterior (la del historial); si se entró directo, al inicio
+  function volver() { if (history.state && history.state.i > 0) history.back(); else ir('inicio'); }
+  document.addEventListener('click', e => { if (e.target.closest('[data-volver]')) { e.preventDefault(); volver(); } });
+  addEventListener('popstate', e => {
+    const st = e.state; if (!st || !st.v) return;
+    histI = st.i || 0;
+    if (tutAbierto) tutCierra();
+    if ($('hoja').classList.contains('on') && !$('hoja').dataset.fija) cierraHoja();
+    if (st.v === S.vista) return;
+    ir(st.v, { pop: true, y: st.y || 0 });
+    // la vista ya está pintada: se vuelve a poner el scroll cuando acaba de colocarse
+    requestAnimationFrame(() => { const sc = $('v-' + st.v); if (sc) sc.scrollTop = st.y || 0; });
+  });
 
   // ---------- piezas, momento y estilo ----------
   const nomEstilo = p => p ? p.nombreEstilo : '';
@@ -136,6 +165,19 @@
     if (!g.cambiaCa(p.id)) return v;   // no cambia ningún texto: el vídeo en español sirve
     const c = g.videoCa(p.id); return c ? abs(c) : null;
   };
+  // Muestra en movimiento para escaparates (carruseles del inicio, galería): la del modo actual y, si no hay,
+  // el vídeo de ejemplo de la plantilla. En otro deporte solo si la plantilla no lleva jugador ni cambia de
+  // fondo para ese deporte (si no, saldrían futbolistas al club de hockey). En catalán, solo si no cambia texto o hay versión catalana.
+  const videoMuestra = p => {
+    const v = videoDe(p); if (v) return v;
+    const g = GD();
+    if (otroDep(p) && (p.admiteFoto || p.fotoAnadida || !g || g.mini(p.id, vDep(), 'cf') || g.mini(p.id, vDep(), 'sf'))) return null;
+    const u = p.videoCon || p.videoSin || p.video; if (!u) return null;
+    if (!enCa() || !g || !g.cambiaCa(p.id)) return u;
+    const c = g.videoCa(p.id); return c ? abs(c) : null;
+  };
+  // el ejemplo enseña algo distinto de lo que saldrá (con foto / sin foto): se avisa en la tarjeta de la galería
+  const avisoEjemplo = p => { if (videoDe(p)) return ''; const u = videoMuestra(p); if (!u) return ''; const conJug = u === p.videoCon || (u === p.video && p.admiteFoto); return conJug === S.conFoto ? '' : (conJug ? 'Ejemplo con foto' : 'Ejemplo sin foto'); };
   // alineaciones: solo las que tienen sitio para los titulares de este deporte (11, 5, 5, 7, 6) y no les sobran muchas filas
   function valeAlineacion(p) {
     if (!p.filas) return true;
@@ -187,9 +229,12 @@
     let p = piezaDe(est, m, S.formato) || S.piezas.find(x => x.momento === m && x.formato === S.formato) || S.piezas.find(x => x.momento === m);
     await ponPieza(p);
   }
+  // un estilo elegido a propósito (plantilla del inicio, galería, recomendados): cuenta como paso 2
+  async function eligeAPosta(p) { modoDeGaleria(); await ponPieza(p); S.hecho.estilo = true; pintaPasos(); }
   async function ponPieza(p) {
     if (!p) return;
     const cambiaEstilo = !S.pieza || S.pieza.estilo !== p.estilo;
+    if (S.momento !== p.momento) S.hecho = { partido: false, estilo: false };
     S.pieza = p; S.momento = p.momento; S.formato = p.formato; S.estiloElegido[p.momento] = p.estilo;
     if (cambiaEstilo) S.raw = {};
     // lo quitado de la pieza es de esa pieza: al cambiar de plantilla (o de formato) se empieza limpio
@@ -456,7 +501,7 @@
       const todas = plantillasDe(m), recos = recomendados(m, 'story', 12);
       const l = recos.map(e => todas.find(p => p.estilo === e)).filter(Boolean);
       return `<section class="sec"><div class="titbar"><h2>${esc(nomM(m))}</h2><button type="button" class="enlace" data-ver="${m}">Ver todos<svg class="i"><use href="#i-der"/></svg></button></div>
-        <div class="car-w"><div class="car plantillas">${l.map(p => { const v = !quieto && videoDe(p); return `<button type="button" class="plant" data-id="${esc(p.id)}" aria-label="${esc(nomM(m))} · ${esc(p.nombreEstilo)}"><img loading="lazy" decoding="async" src="${esc(miniDe(p))}" alt="">${v ? `<video muted loop playsinline preload="none" data-src="${esc(v)}" aria-hidden="true"></video>` : ''}<span class="pie-t">${esc(p.nombreEstilo)}</span></button>`; }).join('')}
+        <div class="car-w"><div class="car plantillas">${l.map(p => { const v = !quieto && videoMuestra(p); return `<button type="button" class="plant" data-id="${esc(p.id)}" aria-label="${esc(nomM(m))} · ${esc(p.nombreEstilo)}"><img loading="lazy" decoding="async" src="${esc(miniDe(p))}" alt="">${v ? `<video muted loop playsinline preload="none" data-src="${esc(v)}" aria-hidden="true"></video>` : ''}<span class="pie-t">${esc(p.nombreEstilo)}</span></button>`; }).join('')}
         <button type="button" class="plant todas" data-ver="${m}"><span class="c">${ico('grid')}</span><span>Ver las ${todas.length}</span></button></div>
         <button type="button" class="flecha izq" aria-label="Anteriores"><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg></button><button type="button" class="flecha der" aria-label="Siguientes"><svg class="i"><use href="#i-der"/></svg></button></div></section>`;
     }).join('');
@@ -468,7 +513,7 @@
     const v = e.target.closest('[data-ver]'); if (v) { verMomento(v.dataset.ver); return; }
     const b = e.target.closest('.plant[data-id]'); if (!b) return;
     const p = S.porId.get(b.dataset.id); if (!p) return;
-    modoDeGaleria(); await ponPieza(p); ir('crear');
+    await eligeAPosta(p); ir('crear');
   });
   // flechas «>» como en Canva: solo si hay más a ese lado (y solo con ratón)
   function flechas() {
@@ -500,66 +545,113 @@
   }
 
   // =================================================================
-  // TUTORIAL de la primera vez (se guarda en el dispositivo)
+  // TUTORIALES de la primera vez (se guardan en el dispositivo): uno para el inicio y otro para el editor
   // =================================================================
-  const TUT_K = 'grada_v2_tutorial';
-  const TUT = [
-    ['#grandes [data-ir=crear]', 'Empieza aquí', 'Pulsa «Crear vídeo», cuéntanos el partido y sale tu vídeo.'],
-    ['#acciones', 'Elige qué ha pasado', 'Gol, resultado, alineación… Cada momento tiene sus plantillas.'],
-    ['#disenos .car', 'Plantillas en movimiento', 'Toca una y pon los datos de tu partido.'],
-    ['#grandes [data-ir=club]', 'Tu club, una sola vez', 'Pon tu escudo y tus colores: salen solos en todos los vídeos.'],
-    ['#tutB', '¿Dudas?', 'Pulsa aquí para ver esta guía otra vez.'],
-  ];
-  let tutAbierto = false, tutI = 0;
-  const tutVisto = () => { try { return !!localStorage.getItem(TUT_K); } catch (e) { return true; } };
-  function tutQuizas() {
-    if (tutAbierto || tutVisto() || /[?&]sinTutorial/.test(location.search)) return;
-    setTimeout(() => { if (!tutAbierto && !tutVisto() && S.vista === 'inicio' && $('bienv').classList.contains('oculto') && !$('hoja').classList.contains('on')) tutAbre(); }, 700);
+  const TUTS = {
+    inicio: { k: 'grada_v2_tutorial', vista: 'inicio', pasos: () => [
+      { sel: '#grandes [data-ir=crear]', tit: 'Empieza aquí', txt: 'Pulsa «Crear vídeo», cuéntanos el partido y sale tu vídeo.' },
+      { sel: '#acciones', tit: 'Elige qué ha pasado', txt: 'Gol, resultado, alineación… Cada momento tiene sus plantillas.' },
+      { sel: '#disenos .car', tit: 'Plantillas en movimiento', txt: 'Toca una y se abre lista para poner tus datos.' },
+      { sel: '#grandes [data-ir=club]', tit: 'Tu club, una sola vez', txt: 'Pon tu escudo y tus colores: salen solos en todos los vídeos.' },
+      { sel: '#tutB', tit: '¿Dudas?', txt: 'Pulsa aquí para ver esta guía otra vez.' },
+    ] },
+    // editor: en el ordenador todo está a la vista; en el móvil, contar el partido, momentos y datos viven en la hoja «Datos»
+    editor: { k: 'grada_v2_tutorial_editor', vista: 'crear', pasos: () => ESCRITORIO() ? [
+      { sel: '#entrada2', tit: 'Cuenta el partido', txt: 'Escríbelo o díctalo con el micro y pulsa la flecha para enviar.' },
+      { sel: '#qmom', tit: '¿Qué vídeo haces?', txt: 'Elige el momento: previa, gol, resultado final…' },
+      { sel: '#datosPanel', tit: 'Datos detectados', txt: 'Lo que hemos entendido. Toca un dato para cambiarlo.' },
+      { sel: '#fotoPanel', tit: 'Foto', txt: 'Elige foto de jugador, de equipo o sin foto.' },
+      { sel: '#marco', tit: 'Vista previa', txt: 'Así quedará. Pulsa una pieza del diseño para quitarla.' },
+      { sel: '#pp .pp-acc', tit: 'Descargar y compartir', txt: 'Cuando te guste, descárgalo o compártelo.' },
+    ] : [
+      { sel: '#hojaIn #entrada2', hoja: 'datos', tit: 'Cuenta el partido', txt: 'En «Datos» lo escribes o lo dictas con el micro, y pulsas la flecha.' },
+      { sel: '#hojaIn #qmom', hoja: 'datos', tit: '¿Qué vídeo haces?', txt: 'Elige el momento: previa, gol, resultado final…' },
+      { sel: '#hojaIn #datos', hoja: 'datos', tit: 'Datos detectados', txt: 'Lo que hemos entendido. Toca un dato para cambiarlo.' },
+      { sel: '#herr [data-h=foto]', tit: 'Fotos', txt: 'Aquí eliges foto de jugador, de equipo o sin foto.' },
+      { sel: '#lienzo', tit: 'Vista previa', txt: 'Así quedará. Toca una pieza del diseño para quitarla.' },
+      { sel: '#crearM', tit: 'Crear vídeo', txt: 'Pulsa aquí y después lo descargas o lo compartes.' },
+    ] },
+  };
+  let tutAbierto = false, tutI = 0, tutT = null, tutL = [], tutHoja = false, tutN = 0;
+  // ?tutorial en la dirección: los dos tutoriales vuelven a salir como la primera vez (y se quita de la dirección para que recargar no lo repita)
+  if (/[?&]tutorial(=[^&]*)?(&|$)/.test(location.search)) {
+    try { Object.values(TUTS).forEach(t => localStorage.removeItem(t.k)); } catch (e) { /* nada */ }
+    try { const u = new URL(location.href); u.searchParams.delete('tutorial'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* nada */ }
   }
-  function tutAbre() {
-    if (S.vista !== 'inicio') ir('inicio');
-    tutAbierto = true; tutI = 0; reparteI();
+  const tutVisto = t => { try { return !!localStorage.getItem(TUTS[t].k); } catch (e) { return true; } };
+  const libre = () => $('bienv').classList.contains('oculto') && !$('hoja').classList.contains('on') && !S.creando;
+  function tutQuizas(t) {
+    if (!t || tutVisto(t) || /[?&]sinTutorial/.test(location.search)) return;
+    // si hay otro tutorial abierto, este espera a que se cierre (tutCierra lo vuelve a mirar)
+    if (tutAbierto) return;
+    setTimeout(() => { if (!tutAbierto && !tutVisto(t) && S.vista === TUTS[t].vista && libre()) tutAbre(t); }, 800);
+  }
+  function tutAbre(t) {
+    if (S.vista !== TUTS[t].vista) ir(TUTS[t].vista);
+    tutAbierto = true; tutT = t; tutL = TUTS[t].pasos(); tutI = 0; reparteI();
     $('tut').classList.remove('oculto'); tutPinta(); $('tutSig').focus();
   }
   function tutCierra() {
+    if (!tutAbierto) return;
     tutAbierto = false; $('tut').classList.add('oculto');
-    try { localStorage.setItem(TUT_K, '1'); } catch (e) { /* nada */ }
+    try { localStorage.setItem(TUTS[tutT].k, '1'); } catch (e) { /* nada */ }
+    if (tutHoja) { tutHoja = false; cierraHoja(); }
     reparteI();
+    // el otro tutorial que esperaba (p. ej. se llegó al editor con el del inicio abierto)
+    const v = Object.keys(TUTS).find(k => TUTS[k].vista === S.vista && k !== tutT);
+    if (v) tutQuizas(v);
   }
+  // la zona: la hoja «Datos» se abre o se cierra según el paso (móvil); el scroll se mueve en su contenedor
   function tutPinta() {
-    const [sel, tit, txt] = TUT[tutI];
-    const el = document.querySelector(sel);
-    if (!el) { if (tutI < TUT.length - 1) { tutI++; tutPinta(); } else tutCierra(); return; }
-    // que se vea entera: centrada en la pantalla (dentro de la vista) sin mover los carruseles
-    const sc = $('v-inicio'), rs = sc.getBoundingClientRect(), r0 = el.getBoundingClientRect();
-    sc.scrollTop += (r0.top + r0.height / 2) - (rs.top + rs.height / 2);
-    $('tutTit').textContent = tt_(tit); $('tutTxt').textContent = tt_(txt);
-    $('tutN').textContent = (tutI + 1) + ' / ' + TUT.length;
+    const paso = tutL[tutI], n = ++tutN;
+    const quiereHoja = !!paso.hoja && !ESCRITORIO();
+    let espera = 0;
+    if (quiereHoja && !tutHoja) { abreHerr(paso.hoja); tutHoja = true; espera = 380; }
+    else if (!quiereHoja && tutHoja) { tutHoja = false; cierraHoja(); espera = 330; }
+    $('tutLuz').style.opacity = espera ? '0' : '';
+    setTimeout(() => { if (n === tutN && tutAbierto) tutMuestra(paso); }, espera);
+  }
+  const scroller = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p; } return null; };
+  function tutMuestra(paso) {
+    const el = document.querySelector(paso.sel);
+    const visible = el && el.offsetParent !== null && el.getClientRects().length;
+    if (!visible) { tutL.splice(tutI, 1); if (tutI < tutL.length) tutPinta(); else tutCierra(); return; }   // p. ej. un diseño sin sitio para foto
+    $('tutTit').textContent = tt_(paso.tit); $('tutTxt').textContent = tt_(paso.txt);
+    $('tutN').textContent = (tutI + 1) + ' / ' + tutL.length;
     $('tutAtras').classList.toggle('oculto', tutI === 0);
-    $('tutSig').textContent = tt_(tutI === TUT.length - 1 ? '¡A crear!' : 'Siguiente');
+    $('tutSig').textContent = tt_(tutI === tutL.length - 1 ? '¡A crear!' : 'Siguiente');
+    $('tutLuz').style.opacity = '';
+    // que la zona quepa con el bocadillo: centrada si cabe; si es alta, su principio arriba
+    const sc = scroller(el);
+    if (sc) {
+      const arriba = $('tutX').getBoundingClientRect().bottom + 10, r0 = el.getBoundingClientRect(), rs = sc.getBoundingClientRect();
+      const top = Math.max(rs.top, arriba), bot = Math.min(rs.bottom, innerHeight), h = $('tutBo').offsetHeight + 30;
+      sc.scrollTop += r0.height + h <= bot - top ? (r0.top + r0.height / 2) - (top + bot) / 2 : r0.top - top - 8;
+    }
     requestAnimationFrame(() => tutColoca(el));
   }
   function tutColoca(el) {
     const vw = innerWidth, vh = innerHeight, pad = 8, arriba = $('tutX').getBoundingClientRect().bottom + 10;
-    const r = el.getBoundingClientRect();
-    const L = Math.max(4, r.left - pad), T = Math.max(arriba, r.top - pad), R = Math.min(vw - 4, r.right + pad), B = Math.min(vh - 4, r.bottom + pad);
-    Object.assign($('tutLuz').style, { left: L + 'px', top: T + 'px', width: (R - L) + 'px', height: (B - T) + 'px' });
-    const bo = $('tutBo'), w = bo.offsetWidth, h = bo.offsetHeight, hueco = 14;
+    const r = el.getBoundingClientRect(), bo = $('tutBo'), w = bo.offsetWidth, h = bo.offsetHeight, hueco = 14;
+    let L = Math.max(4, r.left - pad), T = Math.max(arriba, r.top - pad), R = Math.min(vw - 4, r.right + pad), B = Math.min(vh - 4, r.bottom + pad);
+    // si la zona y el bocadillo no caben juntos, se ilumina solo la parte de arriba de la zona (el bocadillo nunca la tapa)
+    if (B - T + h + hueco + 8 > vh - arriba && vh - T - h - hueco - 8 >= 80) B = Math.min(B, vh - h - hueco - 8);
+    Object.assign($('tutLuz').style, { left: L + 'px', top: T + 'px', width: (R - L) + 'px', height: Math.max(40, B - T) + 'px' });
     const debajo = vh - B - hueco - 8, encima = T - arriba - hueco;
     let top, lado;
     if (debajo >= h) { top = B + hueco; lado = 'abajo'; }
     else if (encima >= h) { top = T - hueco - h; lado = 'arriba'; }
-    else { top = Math.max(arriba, vh - h - 8); lado = 'nada'; }   // no cabe: abajo del todo (la zona ya está centrada)
+    else { top = Math.max(arriba, vh - h - 8); lado = 'nada'; }
     const cx = (L + R) / 2, left = Math.min(Math.max(12, cx - w / 2), vw - w - 12);
     bo.className = 'tut-bo ' + lado; bo.style.top = top + 'px'; bo.style.left = left + 'px';
     bo.style.setProperty('--px', Math.min(Math.max(22, cx - left), w - 22) + 'px');
   }
-  $('tutB').onclick = () => { if (!tutAbierto) tutAbre(); };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-tut]'); if (b && !tutAbierto) tutAbre(b.dataset.tut); });
   $('tutX').onclick = tutCierra;
-  $('tutSig').onclick = () => { if (tutI < TUT.length - 1) { tutI++; tutPinta(); } else tutCierra(); };
+  $('tutSig').onclick = () => { if (tutI < tutL.length - 1) { tutI++; tutPinta(); } else tutCierra(); };
   $('tutAtras').onclick = () => { if (tutI > 0) { tutI--; tutPinta(); } };
-  addEventListener('keydown', e => { if (!tutAbierto) return; if (e.key === 'Escape') tutCierra(); else if (e.key === 'ArrowRight') $('tutSig').click(); else if (e.key === 'ArrowLeft') $('tutAtras').click(); });
-  addEventListener('resize', () => { if (tutAbierto) tutPinta(); });
+  addEventListener('keydown', e => { if (!tutAbierto) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); tutCierra(); } else if (e.key === 'ArrowRight') $('tutSig').click(); else if (e.key === 'ArrowLeft') $('tutAtras').click(); }, true);
+  addEventListener('resize', () => { if (tutAbierto) { tutL = TUTS[tutT].pasos(); tutI = Math.min(tutI, tutL.length - 1); tutPinta(); } });
 
   // =================================================================
   // TEXTO Y VOZ
@@ -593,6 +685,7 @@
     if (d.deporte && d.deporte !== depClub()) toast(tt_('Vídeo de') + ' ' + tt_(NOM_DEP[d.deporte]).toLowerCase(), 2400);
     if (r.momento && r.momento !== S.momento) await ponMomento(r.momento);
     else if (!S.momento) await ponMomento(momentoDelDia());
+    S.hecho.partido = true;
     if (S.vista !== 'crear') ir('crear'); else cambiado();
     const f = faltan();
     if (f.length) marcaFaltan(f); else toast('Datos listos. Revisa y pulsa «Crear vídeo».');
@@ -644,13 +737,20 @@
   // =================================================================
   function pintaCrear() {
     if (!S.pieza) return;
-    const listo = !faltan().length;
-    const paso = S.resultado ? 3 : listo ? 2 : 1;
-    $('pasos').innerHTML = [['Cuéntanos el partido'], ['Elige un estilo'], ['Genera y comparte']].map(([t], i) => `${i ? '<i></i>' : ''}<span class="paso ${i + 1 === paso ? 'on' : i + 1 < paso ? 'hecho' : ''}"><b>${i + 1 < paso ? '✓' : i + 1}</b>${t}</span>`).join('');
+    pintaPasos();
     const hoy = momentoDelDia();
     $('qmom').innerHTML = ['dia', 'once', 'gol', 'final', 'mvp', ...OTROS_M].sort((a, b) => (a === hoy ? -1 : 0) - (b === hoy ? -1 : 0)).filter(m => S.piezas.some(p => p.momento === m)).map(m => `<button type="button" class="chip" data-m="${m}" aria-pressed="${m === S.momento}">${nomM(m)}${m === hoy ? ' · ' + tt_('Hoy').toLowerCase() : ''}</button>`).join('');
     pintaDatos(); pintaFoto(); pintaRecos(); pintaMas(); pintaColores(S.herr === 'formato' ? 'formato' : 'colores'); pintaGratis();
   }
+  // pasos: cada uno se marca solo si el usuario lo ha hecho (contar o cambiar un dato · elegir un estilo a propósito · crear)
+  function pintaPasos() {
+    const hecho = [S.hecho.partido, S.hecho.estilo, !!S.resultado], on = hecho.indexOf(false);
+    const pinta = (nombres, tag) => nombres.map((t, i) => `${i ? '<i></i>' : ''}<${tag} ${tag === 'button' ? `type="button" data-pasoh="${i}"` : ''} class="paso ${i === on ? 'on' : hecho[i] ? 'hecho' : ''}"><b>${hecho[i] ? '✓' : i + 1}</b>${t}</${tag}>`).join('');
+    $('pasos').innerHTML = pinta(['Cuéntanos el partido', 'Elige un estilo', 'Genera y comparte'], 'span');
+    $('pasosM').innerHTML = pinta(['Partido', 'Estilo', 'Crear'], 'button');
+  }
+  const marcaHecho = k => { if (!S.hecho[k]) { S.hecho[k] = true; pintaPasos(); } };
+  $('pasosM').onclick = e => { const b = e.target.closest('[data-pasoh]'); if (!b) return; const i = +b.dataset.pasoh; if (i === 0) abreHerr('datos'); else if (i === 1) abreHerr('estilo'); else $('crearM').focus(); };
   $('qmom').onclick = e => { const b = e.target.closest('[data-m]'); if (b && b.dataset.m !== S.momento) ponMomento(b.dataset.m); };
 
   const ICO_K = { goles: 'balon', goleador: 'balon', minuto: 'reloj', mvp: 'estrella', entra: 'cambio', sale: 'cambio', fecha: 'cal', hora: 'reloj', campo: 'lugar', once: 'lista', comp: 'copa', jornada: 'cal' };
@@ -694,7 +794,7 @@
   }
   $('datos').addEventListener('click', e => {
     const l = e.target.closest('[data-lado]');
-    if (l) { const f = l.dataset.lado === 'fuera'; if ((S.datos.lado === 'fuera') !== f) { S.datos.lado = f ? 'fuera' : 'casa'; if (f && S.club && S.datos.campo === S.club.campo) delete S.datos.campo; aplicaClub(); cambiado(); } return; }
+    if (l) { const f = l.dataset.lado === 'fuera'; if ((S.datos.lado === 'fuera') !== f) { S.datos.lado = f ? 'fuera' : 'casa'; if (f && S.club && S.datos.campo === S.club.campo) delete S.datos.campo; aplicaClub(); S.hecho.partido = true; cambiado(); } return; }
     const k = e.target.closest('[data-k]'); if (!k) return;
     if (k.dataset.k === 'club') { ir('club'); return; }
     editaDato(k.dataset.k);
@@ -775,7 +875,7 @@
       else if (k === 'jornada') { const n = val('e_v').replace(/\D/g, ''); d.jornada = n === '' ? null : +n; }
       else { const v = val('e_v'); d[k] = v === '' ? null : v; if (k === 'rival' && escNuevo) d.escudoRival = escNuevo; }
       if (k === 'goles' && d.goles.length && !d.goleador) d.goleador = (d.goles.find(g => g.eq !== 'rival') || {}).nombre || null;
-      cierraHoja(); cambiado();
+      S.hecho.partido = true; cierraHoja(); cambiado();
     };
   }
   const nomEq = r => r ? (S.datos.rival ? corto(S.datos.rival) : 'Rival') : (S.datos.corto || (S.datos.club && corto(S.datos.club)) || 'Nuestro');
@@ -860,7 +960,7 @@
   }
   $('recos').addEventListener('click', e => {
     const fv = e.target.closest('[data-fav]'); if (fv) { e.stopPropagation(); const on = Almacen.cambiaFavorito(fv.dataset.fav); fv.classList.toggle('on', on); toast(on ? 'Guardado en favoritos' : 'Quitado de favoritos'); return; }
-    const b = e.target.closest('[data-e]'); if (b) { const p = piezaDe(b.dataset.e, S.momento, S.formato); if (p) { modoDeGaleria(); ponPieza(p); } }
+    const b = e.target.closest('[data-e]'); if (b) { const p = piezaDe(b.dataset.e, S.momento, S.formato); if (p) eligeAPosta(p); }
   });
 
   // ---------- más opciones (plegado) ----------
@@ -890,11 +990,11 @@
   let tm;
   $('masIn').addEventListener('input', e => {
     const i = e.target;
-    if (i.dataset.mk === 'deporte' || i.dataset.mk === 'idioma') { if (i.value) S.datos[i.dataset.mk] = i.value; else delete S.datos[i.dataset.mk]; cambiado(); pintaAcciones(); pintaDisenos(); return; }
+    if (i.dataset.mk === 'deporte' || i.dataset.mk === 'idioma') { if (i.value) S.datos[i.dataset.mk] = i.value; else delete S.datos[i.dataset.mk]; S.hecho.partido = true; cambiado(); pintaAcciones(); pintaDisenos(); return; }
     if (i.dataset.mk) { const v = i.value.trim(); S.datos[i.dataset.mk] = v === '' ? null : (/jornada|D$|Dorsal/.test(i.dataset.mk) ? +v.replace(/\D/g, '') || null : v); }
     else if (i.dataset.raw) { const v = i.value; if (v === '') delete S.raw[i.dataset.raw]; else S.raw[i.dataset.raw] = v; }
     else return;
-    S.resultado = null; guardaUltimo(); clearTimeout(tm); tm = setTimeout(previaPronto, 300);
+    S.resultado = null; guardaUltimo(); marcaHecho('partido'); clearTimeout(tm); tm = setTimeout(previaPronto, 300);
   });
 
   // =================================================================
@@ -1076,7 +1176,7 @@
   // =================================================================
   const HERR = {
     estilo: ['Estilo', () => [$('recosPanel')]],
-    datos: ['Datos del partido', () => [$('entrada2'), $('datosPanel'), $('mas')]],
+    datos: ['Datos del partido', () => [$('entrada2'), $('qmom'), $('datosPanel'), $('mas')]],
     foto: ['Fotos', () => [$('fotoPanel')]],
     colores: ['Colores', () => [$('coloresPanel')]],
     formato: ['Formato', () => [$('coloresPanel')]],
@@ -1195,7 +1295,7 @@
       const seg = Math.round((performance.now() - t0) / 1000);
       const item = { id: 'v' + Date.now(), fecha: Date.now(), pieza: p.id, estilo: p.estilo, nombre: nomEstilo(p), momento: p.momento, formato: p.formato, datos: Object.assign({}, S.datos), raw: Object.assign({}, S.raw), blob, seg, dur: r.duracion || 6.5, fotos: r.fotos || null };
       if (r.url) URL.revokeObjectURL(r.url); // el motor devuelve también un enlace al vídeo: aquí no se usa y retendría el vídeo en memoria
-      S.resultado = item;
+      S.resultado = item; pintaPasos();
       Almacen.sumaHecho(); pintaGratis();
       // las listas se guardan solas: rivales y jugadores usados
       if (S.datos.rival) Almacen.recuerda('rivales', S.datos.rival);
@@ -1259,14 +1359,14 @@
       ['final', 'dia', 'once', 'gol', 'mvp', ...OTROS_M].filter(x => S.piezas.some(p => p.momento === x && p.formato === f)).map(x => `<button type="button" class="chip" data-fil="${x}" aria-pressed="${x === m}">${nomM(x)}</button>`).join('');
     const todos = S.estilos.map(e => S.piezas.find(p => p.estilo === e && p.momento === m && p.formato === f)).filter(p => p && valeAlineacion(p));
     const recos = recomendados(m, f, 4), favs = todos.filter(p => fav.includes(p.estilo) && !recos.includes(p.estilo));
-    const tarjeta = p => `<button type="button" class="tarjeta ${p.id === S.pieza.id ? 'sel' : ''}" data-id="${esc(p.id)}" aria-label="Estilo ${esc(p.nombreEstilo)}"><img loading="lazy" decoding="async" src="${esc(miniDe(p))}" alt="">${videoDe(p) ? `<video muted loop playsinline preload="none" data-src="${esc(videoDe(p))}" aria-hidden="true"></video>` : ''}${p.id === S.pieza.id ? '<span class="tag">Elegido</span>' : ''}<span class="fav ${fav.includes(p.estilo) ? 'on' : ''}" data-fav="${esc(p.estilo)}" role="button" aria-label="Favorito">${ico('estrella')}</span><span class="pie-t">${esc(p.nombreEstilo)}</span></button>`;
+    const tarjeta = p => `<button type="button" class="tarjeta ${p.id === S.pieza.id ? 'sel' : ''}" data-id="${esc(p.id)}" aria-label="Estilo ${esc(p.nombreEstilo)}"><img loading="lazy" decoding="async" src="${esc(miniDe(p))}" alt="">${videoMuestra(p) ? `<video muted loop playsinline preload="none" data-src="${esc(videoMuestra(p))}" aria-hidden="true"></video>` : ''}${p.id === S.pieza.id ? '<span class="tag">Elegido</span>' : ''}${avisoEjemplo(p) ? `<span class="ej">${avisoEjemplo(p)}</span>` : ''}<span class="fav ${fav.includes(p.estilo) ? 'on' : ''}" data-fav="${esc(p.estilo)}" role="button" aria-label="Favorito">${ico('estrella')}</span><span class="pie-t">${esc(p.nombreEstilo)}</span></button>`;
     const rej = l => `<div class="rejilla ${f === 'post' ? 'post' : ''}">${l.map(tarjeta).join('')}</div>`;
     $('estCont').innerHTML = `<div class="secc">${tt_('Recomendados para')} «${nomM(m)}»</div>${rej(recos.map(e => todos.find(p => p.estilo === e)).filter(Boolean))}${favs.length ? `<div class="secc">Tus favoritos</div>${rej(favs)}` : ''}<div class="secc">Todos (${todos.length})</div>${rej(todos.filter(p => !recos.includes(p.estilo)))}`;
     $('estSub').textContent = `${S.estilos.length} estilos. Todos se adaptan a tu escudo y tus colores. Toca la estrella para guardar tus favoritos.`;
     observaVideos(); pintaInterruptores();
     // que se vea el momento elegido (en el móvil la fila de momentos se sale de la pantalla)
-    const fa = $('estFil').querySelector('[data-fil][aria-pressed=true]'), fl = $('estFil');
-    if (fa && fl.scrollWidth > fl.clientWidth) fl.scrollLeft = fa.offsetLeft - fl.offsetLeft - (fl.clientWidth - fa.offsetWidth) / 2;
+    // la fila de momentos empieza por su principio (en el móvil va en varias líneas: no hay nada cortado)
+    $('estFil').scrollLeft = 0;
   }
   $('estFil').onclick = e => {
     const fb = e.target.closest('[data-f]'); if (fb) { cambiaFormato(fb.dataset.f); setTimeout(pintaEstilos, 50); return; }
@@ -1276,7 +1376,7 @@
     const fv = e.target.closest('[data-fav]'); if (fv) { e.stopPropagation(); const on = Almacen.cambiaFavorito(fv.dataset.fav); fv.classList.toggle('on', on); toast(on ? 'Guardado en favoritos' : 'Quitado de favoritos'); return; }
     const t = e.target.closest('.tarjeta'); if (!t) return;
     const p = S.porId.get(t.dataset.id); if (!p) return;
-    modoDeGaleria(); await ponPieza(p);
+    await eligeAPosta(p);
     if (S.otroEstilo) { ir('crear'); crear(); } else { toast('«' + p.nombreEstilo + '» elegido'); ir('crear'); }
   });
   const vis = new Set(); let rt;
@@ -1410,7 +1510,7 @@
         h.querySelector('#bNo').onclick = cierraHoja;
         h.querySelector('#bSi').onclick = async () => { for (const v of await Almacen.videos()) await Almacen.borraVideo(v.id); await Almacen.borraFoto('equipo'); try { localStorage.clear(); } catch (e) { /* nada */ } location.reload(); };
       };
-    } else q('#cLuego').onclick = () => { $('bienv').classList.add('oculto'); sessionStorage.setItem('grada_v2_luego', '1'); tutQuizas(); };
+    } else q('#cLuego').onclick = () => { $('bienv').classList.add('oculto'); sessionStorage.setItem('grada_v2_luego', '1'); tutQuizas(S.vista === 'crear' ? 'editor' : 'inicio'); };
     q('#cGuarda').onclick = () => {
       const nombre = q('#cNom').value.trim();
       if (!nombre) { q('#cNom').focus(); toast('Pon el nombre de tu club'); return; }
@@ -1473,7 +1573,7 @@
     if (!S.club && !sessionStorage.getItem('grada_v2_luego') && !/[?&]sinBienvenida/.test(location.search)) bienvenida();
     const c = Almacen.creando();
     if (c && Date.now() - c.t < 3600e3) { Almacen.marcaCreando(null); toast('La última vez se cortó a medias (falta de memoria). Prueba otra vez: tus datos siguen aquí.', 5000); }
-    window.__grada = { S, crear, procesa, ir, ponMomento, ponPieza, abreRecorte, abrePrevia, momentoDelDia, cambiado };
+    window.__grada = { S, videoDe, videoMuestra, crear, procesa, ir, ponMomento, ponPieza, abreRecorte, abrePrevia, momentoDelDia, cambiado };
   }
   let anchoEra = ESCRITORIO();
   addEventListener('resize', () => { const e = ESCRITORIO(); if (e !== anchoEra) { anchoEra = e;  if (!e) $('pp').classList.remove('abierta'); previaPronto(); } });

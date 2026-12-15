@@ -148,7 +148,7 @@ h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppe
 .panel{border-radius:var(--r);background:var(--bg2);padding:16px;margin-top:16px}
 .panel h3{font:800 18px Inter;text-transform:none;margin:0 0 12px;display:flex;align-items:center;gap:8px}
 .panel h3 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:auto}
-.qmom{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:0 16px}
+.qmom{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
 .qmom::-webkit-scrollbar{display:none}
 .qmom .chip{flex:none}
 .filas{border-radius:14px;background:#111114;overflow:hidden}
@@ -410,8 +410,8 @@ body.teclado .app{bottom:0}
 body.editor .herr{display:flex}
 body.editor .barra{display:none}
 body.editor .app{bottom:0}
-body.editor #v-crear > :not(.ed-cab){display:none}
-body.editor #pp{display:flex;top:calc(var(--cab) + env(safe-area-inset-top,0px) + 60px);bottom:var(--herr,150px);padding:4px 16px 8px;z-index:20;background:transparent}
+body.editor #v-crear > :not(.ed-cab):not(.pasos-m){display:none}
+body.editor #pp{display:flex;top:calc(var(--cab) + env(safe-area-inset-top,0px) + 104px);bottom:var(--herr,150px);padding:4px 16px 8px;z-index:20;background:transparent}
 body.editor #pp .pp-cab,body.editor #pp .pp-nota,body.editor #pp .pp-mas{display:none}
 body.editor #pp:not(.listo) .pp-acc{display:none}
 body.editor #pp .controles{margin-top:8px;padding:2px 8px}
@@ -506,6 +506,32 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
   .gr .g-img .cols i{width:12px;height:12px}
 }
 @media (min-width:700px){ .grandes{grid-template-columns:repeat(4,minmax(0,1fr))} .gr{min-height:150px} }
+
+
+/* volver a donde estabas (15/12/2026) */
+.volverB{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);font:700 15px Inter;color:var(--ink);flex:none;margin-top:6px}
+.volverB svg{width:20px;height:20px}
+.volverB:hover{border-color:#4a4950}
+.h1-fila{display:flex;align-items:center;gap:12px}.h1-fila h1{flex:1}
+.ed-cab .volverB{margin:0;padding:0 12px 0 8px}
+.ed-cab .ed-tit{flex:1;min-width:0}
+.ed-cab .ed-tit b,.ed-cab .ed-tit small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-cab .gratis{margin:0}
+.pasos-m{display:none}
+body.editor #v-crear > .pasos-m{display:flex;align-items:center;gap:8px;margin:4px 0 0}
+#pasosM{flex:1;margin:0;gap:6px}
+.pasos-m .ayuda{width:36px;height:36px;font-size:16px}
+.ed-cab .ed-tit b{font-size:16px}
+.pasos-m .paso{font-size:13px;gap:6px;min-height:36px}
+.hoja .caja.grande textarea{min-height:84px}
+.filtros{flex-wrap:wrap;overflow:visible!important;margin:0 0 6px!important;padding:0 0 6px!important}
+@media (max-width:999px){ .filtros .chip{min-height:40px;padding:0 13px;font-size:14px} }
+.pasos-m .paso b{width:26px;height:26px;font-size:13px;border-width:2px}
+#pasosM i{max-width:16px}
+button.paso{color:var(--soft);text-align:left}
+.tarjeta .ej{position:absolute;top:8px;left:8px;z-index:2;font:800 10.5px/1 Inter;letter-spacing:.04em;text-transform:uppercase;padding:6px 8px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;opacity:0;transition:opacity .3s}
+.tarjeta .tag ~ .ej{top:38px}
+.tarjeta video.on ~ .ej{opacity:1}
 
 /* ---------- escritorio ---------- */
 @media (min-width:1000px){
@@ -647,7 +673,7 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
  <!-- INICIO (como Canva, 15/12/2026): 4 tarjetas grandes, una tarjeta por momento y un carrusel animado por momento -->
  <section class="vista on" id="v-inicio" aria-label="Inicio">
   <div class="ini">
-   <div class="ini-cab"><h1>¿Qué vamos a <em>crear hoy?</em></h1><button type="button" class="ayuda" id="tutB" aria-label="Ver la guía otra vez">?</button></div>
+   <div class="ini-cab"><h1>¿Qué vamos a <em>crear hoy?</em></h1><button type="button" class="ayuda" id="tutB" data-tut="inicio" aria-label="Ver la guía otra vez">?</button></div>
    <div class="grandes" id="grandes"></div>
    <div class="titbar"><h2>¿Qué ha pasado?</h2></div>
    <div class="car-w"><div class="car momentos" id="acciones" role="group" aria-label="Qué vídeo quieres"></div><button type="button" class="flecha izq" aria-label="Anteriores"><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg></button><button type="button" class="flecha der" aria-label="Siguientes"><svg class="i"><use href="#i-der"/></svg></button></div>
@@ -657,8 +683,9 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
 
  <!-- CREAR (asistente) -->
  <section class="vista" id="v-crear" aria-label="Crea tu vídeo">
-  <div class="ed-cab"><button type="button" class="volver" data-ir="inicio" aria-label="Volver al inicio"><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg></button><div><b id="edMom">Resultado final</b><small id="edEst">Estilo</small></div><span class="gratis" id="gratisM"></span></div>
-  <div class="crear-cab"><h1>Crea tu vídeo</h1><p>Cuéntanos el partido, revisa los datos y elige un estilo. En menos de un minuto lo tienes listo.</p></div>
+  <div class="ed-cab"><button type="button" class="volverB" data-volver><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg>Volver</button><div class="ed-tit"><b id="edMom">Resultado final</b><small id="edEst">Estilo</small></div><span class="gratis" id="gratisM"></span></div>
+  <div class="pasos-m"><div class="pasos" id="pasosM" role="group" aria-label="Pasos"></div><button type="button" class="ayuda" data-tut="editor" aria-label="Ver la guía otra vez">?</button></div>
+  <div class="crear-cab"><button type="button" class="volverB" data-volver><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg>Volver</button><div class="h1-fila"><h1>Crea tu vídeo</h1><button type="button" class="ayuda" data-tut="editor" aria-label="Ver la guía otra vez">?</button></div><p>Cuéntanos el partido, revisa los datos y elige un estilo. En menos de un minuto lo tienes listo.</p></div>
   <div class="pasos" id="pasos"></div>
   <form class="caja grande" id="entrada2" autocomplete="off">
    <label class="sr" for="txt2">Cuéntanos el partido</label>
@@ -677,7 +704,7 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
 
  <!-- ESTILOS -->
  <section class="vista" id="v-estilos" aria-label="Estilos">
-  <div class="est-cab"><h1>Estilos</h1><p id="estSub">Todos se adaptan a tu escudo y tus colores.</p></div>
+  <div class="est-cab"><button type="button" class="volverB" data-volver><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg>Volver</button><h1>Estilos</h1><p id="estSub">Todos se adaptan a tu escudo y tus colores.</p></div>
   <div class="interruptor" data-confoto role="group" aria-label="Diseños con foto o sin foto"></div>
   <div class="filtros" id="estFil" role="group" aria-label="Qué vídeo"></div>
   <div id="estCont"></div>
@@ -685,12 +712,12 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
 
  <!-- MIS VÍDEOS -->
  <section class="vista" id="v-mis" aria-label="Mis vídeos">
-  <div class="pagina"><h1>Mis vídeos</h1><p>Se guardan solo en este dispositivo (los <span id="maxV">12</span> últimos).</p><div class="mis" id="mis"></div></div>
+  <div class="pagina"><button type="button" class="volverB" data-volver><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg>Volver</button><h1>Mis vídeos</h1><p>Se guardan solo en este dispositivo (los <span id="maxV">12</span> últimos).</p><div class="mis" id="mis"></div></div>
  </section>
 
  <!-- MI CLUB -->
  <section class="vista" id="v-club" aria-label="Mi club">
-  <div class="pagina"><h1>Kit del club</h1><p>Lo pones una vez y sale solo en todos tus vídeos. Se guarda solo en este dispositivo.</p><div id="clubForm"></div></div>
+  <div class="pagina"><button type="button" class="volverB" data-volver><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg>Volver</button><h1>Kit del club</h1><p>Lo pones una vez y sale solo en todos tus vídeos. Se guarda solo en este dispositivo.</p><div id="clubForm"></div></div>
  </section>
 </main>
 

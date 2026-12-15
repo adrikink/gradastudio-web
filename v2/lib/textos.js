@@ -164,6 +164,16 @@
     'Elige qué ha pasado': 'Tria què ha passat', 'Gol, resultado, alineación… Cada momento tiene sus plantillas.': 'Gol, resultat, alineació… Cada moment té les seves plantilles.',
     'Plantillas en movimiento': 'Plantilles en moviment', 'Toca una y pon los datos de tu partido.': 'Toca’n una i posa-hi les dades del teu partit.',
     'Tu club, una sola vez': 'El teu club, una sola vegada', 'Pon tu escudo y tus colores: salen solos en todos los vídeos.': "Posa el teu escut i els teus colors: surten sols a tots els vídeos.",
+    // volver, pasos y tutorial del editor (15/12/2026)
+    'Volver': 'Tornar', 'Pasos': 'Passos', 'Crear': 'Crear', 'Ejemplo con foto': 'Exemple amb foto', 'Ejemplo sin foto': 'Exemple sense foto',
+    'Cuenta el partido': 'Explica el partit', 'Escríbelo o díctalo con el micro y pulsa la flecha para enviar.': "Escriu-lo o dicta'l amb el micro i prem la fletxa per enviar-lo.",
+    'En «Datos» lo escribes o lo dictas con el micro, y pulsas la flecha.': "A «Dades» l'escrius o el dictes amb el micro, i prems la fletxa.",
+    '¿Qué vídeo haces?': 'Quin vídeo fas?', 'Elige el momento: previa, gol, resultado final…': 'Tria el moment: prèvia, gol, resultat final…',
+    'Lo que hemos entendido. Toca un dato para cambiarlo.': 'El que hem entès. Toca una dada per canviar-la.',
+    'Elige foto de jugador, de equipo o sin foto.': "Tria foto de jugador, d'equip o sense foto.", 'Aquí eliges foto de jugador, de equipo o sin foto.': "Aquí tries foto de jugador, d'equip o sense foto.",
+    'Así quedará. Pulsa una pieza del diseño para quitarla.': 'Així quedarà. Prem una peça del disseny per treure-la.', 'Así quedará. Toca una pieza del diseño para quitarla.': 'Així quedarà. Toca una peça del disseny per treure-la.',
+    'Descargar y compartir': 'Descarregar i compartir', 'Cuando te guste, descárgalo o compártelo.': "Quan t'agradi, descarrega'l o comparteix-lo.",
+    'Pulsa aquí y después lo descargas o lo compartes.': 'Prem aquí i després el descarregues o el comparteixes.',
     '¿Dudas?': 'Dubtes?', 'Pulsa aquí para ver esta guía otra vez.': 'Prem aquí per tornar a veure aquesta guia.',
   };
   // textos con números o nombres dentro
