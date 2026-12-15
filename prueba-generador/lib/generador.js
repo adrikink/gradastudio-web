@@ -248,7 +248,9 @@
   // colores propios de un diseño que en realidad son el color del club del ejemplo (el verde claro de «Grada», el morado
   // de fondo de «Victoria»…): si el usuario no los da, siguen a ese color del club con la misma regla
   const SIGUE = { 'descanso_azul.claro': 'colores.vivo', 'jugador_jornada.panel': 'colores.vivo', 'temporada.color_casa': 'colores.vivo',
-    color_medio: 'colores.oscuro', 'colores.seda1': 'colores.oscuro', 'colores.seda2': 'colores.oscuro', 'sets_montana.fondo': 'colores.oscuro', 'pitido_final.panel': 'colores.oscuro' };
+    color_medio: 'colores.oscuro', 'colores.seda1': 'colores.oscuro', 'colores.seda2': 'colores.oscuro', 'sets_montana.fondo': 'colores.oscuro', 'pitido_final.panel': 'colores.oscuro',
+    // 15/12/2026 (Adri, «Neón» del Manlleu): la caja del rival no se quedaba verde del ejemplo si no hay color del rival
+    'final.color_rival': 'colores.oscuro', 'cambio_sub.color_rival': 'colores.oscuro', 'cambios3.color_rival': 'colores.oscuro' };
   const campoClub = (f, datos) => CLUB_F.test(f) ? f : (SIGUE[f] && !dado(datos, f) ? SIGUE[f] : null);
   const ACROMA = 0.03;   // por debajo, el color es blanco / negro / gris
   const aRGB = (s) => { s = String(s).trim(); if (s[0] !== '#') return s.split(',').map(Number); if (s.length === 4) s = '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]; const n = parseInt(s.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -828,7 +830,8 @@
       return ims.every((x) => { const r = x.getBoundingClientRect(); return r.width <= 80 && r.height <= 80; });
     };
     for (const t of conV) {
-      if (!t.parentElement || oculto(t.parentElement)) continue;
+      // (15/12/2026: el texto vacío ya escondido no salva al balón de su fila: «Neón» con 1 gol enseñaba 4 balones)
+      if (!t.parentElement) continue;
       let cand = null;
       for (let e = t.parentElement, k = 0; e && e !== d.body && k < 3; e = e.parentElement, k++) {
         if (letras(textos(e).map((x) => x.textContent).join('')) || area(e) > 0.05) break;

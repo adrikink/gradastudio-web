@@ -99,8 +99,15 @@
       // las letras cursivas o muy juntas se salen de su caja y el degradado solo pinta dentro: se ensancha la caja
       // por los lados (relleno + margen negativo: no se mueve nada)
       const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, ml = parseFloat(cs.marginLeft) || 0, mr = parseFloat(cs.marginRight) || 0, ex = fs * 0.2;
+      const w0 = e.offsetWidth;
       st.setProperty('padding-left', (pl + ex) + 'px', 'important'); st.setProperty('padding-right', (pr + ex) + 'px', 'important');
       st.setProperty('margin-left', (ml - ex) + 'px', 'important'); st.setProperty('margin-right', (mr - ex) + 'px', 'important');
+      // caja de ancho fijo (border-box: el relleno se comía el sitio y las cifras de «Neón» se pisaban, 15/12/2026):
+      // se ensancha lo mismo que el relleno para que el texto no se mueva
+      if (cs.display !== 'inline' && w0 && e.offsetWidth < w0 + 2 * ex - 1) {
+        st.setProperty('width', (w0 + 2 * ex) + 'px', 'important'); st.setProperty('min-width', (w0 + 2 * ex) + 'px', 'important');
+        st.setProperty('max-width', 'none', 'important'); st.setProperty('flex-shrink', '0', 'important');
+      }
       const u = fs / 100;
       const sombras = sube
         ? [`drop-shadow(0 ${(2.2 * u).toFixed(1)}px 0 rgba(0,0,0,.45))`, `drop-shadow(0 ${(8 * u).toFixed(1)}px ${(14 * u).toFixed(1)}px rgba(0,0,0,.42))`]
