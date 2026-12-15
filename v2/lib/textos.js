@@ -155,6 +155,16 @@
     'Deshacer': 'Desfer', 'Restaurar todo': 'Restaurar-ho tot', 'Volver a poner': 'Tornar a posar', 'Lo que has quitado': 'El que has tret',
     'Elemento': 'Element', 'Texto': 'Text', 'Imagen': 'Imatge', 'Raya': 'Ratlla', 'Caja': 'Caixa', 'Forma': 'Forma',
     'Faro': 'Far', 'Cumbre': 'Cim', 'Hito': 'Fita', 'Mil': 'Mil', 'Quinto': 'Cinquè', 'Tercero': 'Tercer', 'Racha': 'Ratxa', 'Vestuario': 'Vestidor', 'Pabellón ': 'Pavelló',
+    // inicio como Canva y tutorial (15/12/2026)
+    '¿Qué vamos a ': 'Què crearem ', 'Ver la guía otra vez': 'Tornar a veure la guia', '¿Qué ha pasado?': 'Què ha passat?',
+    'Cuéntanos el partido y sale solo': "Explica'ns el partit i surt sol", 'Los que ya has hecho': 'Els que ja has fet', 'Todos los diseños': 'Tots els dissenys',
+    'Escudo y colores, una sola vez': 'Escut i colors, una sola vegada', 'Anteriores': 'Anteriors', 'Siguientes': 'Següents',
+    'Saltar tutorial': 'Saltar el tutorial', 'Atrás': 'Enrere', 'Siguiente': 'Següent', '¡A crear!': 'A crear!',
+    'Empieza aquí': 'Comença aquí', 'Pulsa «Crear vídeo», cuéntanos el partido y sale tu vídeo.': "Prem «Crear vídeo», explica'ns el partit i surt el teu vídeo.",
+    'Elige qué ha pasado': 'Tria què ha passat', 'Gol, resultado, alineación… Cada momento tiene sus plantillas.': 'Gol, resultat, alineació… Cada moment té les seves plantilles.',
+    'Plantillas en movimiento': 'Plantilles en moviment', 'Toca una y pon los datos de tu partido.': 'Toca’n una i posa-hi les dades del teu partit.',
+    'Tu club, una sola vez': 'El teu club, una sola vegada', 'Pon tu escudo y tus colores: salen solos en todos los vídeos.': "Posa el teu escut i els teus colors: surten sols a tots els vídeos.",
+    '¿Dudas?': 'Dubtes?', 'Pulsa aquí para ver esta guía otra vez.': 'Prem aquí per tornar a veure aquesta guia.',
   };
   // textos con números o nombres dentro
   const PAT = [
@@ -187,6 +197,8 @@
     [/^Jugador (\d+)$/, (m, n) => `Jugador ${n}`],
     [/^Quitar (.+)$/, (m, a) => `Treure ${a}`],
     [/^Vídeo de (.+)$/, (m, a) => `Vídeo de ${tr(a)}`],
+    [/^Ver las (\d+)$/, (m, n) => `Veure-les totes (${n})`],
+    [/^(Previa del partido|Alineación|Gol|Canasta|Punto|Resultado final|MVP|Descanso|Cambio|Estadísticas|Clasificación) · (.+)$/, (m, a, b) => `${CA[a]} · ${tr(b)}`],
   ];
   let IDI = 'es';
   const ORIG = new WeakMap();

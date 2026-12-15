@@ -83,22 +83,23 @@
 
   // ---------- navegación ----------
   function ir(v) {
-    if (ESCRITORIO() && v === 'inicio') v = 'crear';
-    S.vista = v;
+    S.vista = v; document.body.dataset.vista = v;
     document.querySelectorAll('.vista').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
     document.querySelectorAll('.barra [data-ir], .menu [data-ir]').forEach(b => b.setAttribute('aria-current', b.dataset.ir === v));
     document.body.classList.toggle('editor', v === 'crear' && !ESCRITORIO());
     if (v !== 'crear' && !ESCRITORIO()) { quitaVideo(); if (ventana && ventana.__grada) ventana.__grada.tl.pause(); }
+    if (v === 'inicio' && ESCRITORIO() && ventana && ventana.__grada) ventana.__grada.tl.pause();
     if (v === 'crear') requestAnimationFrame(() => document.documentElement.style.setProperty('--herr', $('herr').offsetHeight + 'px'));
     if (v !== 'estilos') document.querySelectorAll('.tarjeta video').forEach(x => { x.pause(); if (x.getAttribute('src')) { x.classList.remove('on'); x.removeAttribute('src'); x.load(); } });
     if (v === 'estilos') pintaEstilos();
     if (v === 'mis') pintaMis();
     if (v === 'club') pintaClub();
-    if (v === 'inicio') pintaUltimos();
+    if (v === 'inicio') { pintaUltimos(); pintaDisenos(); }
     if (v === 'crear') { pintaCrear(); previaPronto(); }
     pintaGratis();
     const sc = $('v-' + v); if (sc) sc.scrollTop = 0;
-    reparteVideos();
+    reparteVideos(); reparteI();
+    if (v === 'inicio') tutQuizas();
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { e.preventDefault(); ir(b.dataset.ir); } });
 
@@ -147,7 +148,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-cf]'); if (!b) return;
     const v = b.dataset.cf === '1'; if (v === S.conFoto) return;
-    S.conFoto = v; Almacen.ponConFoto(v); pintaInterruptores(); pintaDisenos();
+    S.conFoto = v; Almacen.ponConFoto(v); pintaInterruptores(); pintaDisenos(true);
     if (S.pieza) pintaRecos(); if (S.vista === 'estilos') pintaEstilos();
     toast(v ? 'Diseños con foto de jugador' : 'Diseños sin foto: así salen tal cual');
   });
@@ -382,10 +383,11 @@
   function pintaBarClub() {
     const c = S.club || {};
     const eqs = c.equipos || [];
-    $('barClub').innerHTML = `${htmlEscudo(c, 44)}<button type="button" class="nom" id="bcNom">${c.nombre ? `<span>${esc(c.nombre)}${S.equipo ? `<small>${esc(S.equipo)}</small>` : ''}</span>${eqs.length ? ico('abajo') : ''}` : '<span>Pon tu club</span>'}</button>
+    if ($('barClub')) $('barClub').innerHTML = `${htmlEscudo(c, 44)}<button type="button" class="nom" id="bcNom">${c.nombre ? `<span>${esc(c.nombre)}${S.equipo ? `<small>${esc(S.equipo)}</small>` : ''}</span>${eqs.length ? ico('abajo') : ''}` : '<span>Pon tu club</span>'}</button>
       <div class="puntos" aria-label="Colores del club"><i style="background:${esc(c.c1 || '#12a150')}"></i><i style="background:${esc(c.c3 || '#ffffff')}"></i><i style="background:${esc(c.c2 || '#003016')}"></i></div>
       <button type="button" class="lapiz" data-ir="club" aria-label="Editar mi club">${ico('edit')}</button>`;
-    $('bcNom').onclick = () => (c.nombre ? eligeEquipo() : ir('club'));
+    if ($('bcNom')) $('bcNom').onclick = () => (c.nombre ? eligeEquipo() : ir('club'));
+    pintaGrandes();
     $('chipNom').textContent = c.nombre ? c.nombre + (S.equipo ? ' · ' + S.equipo : '') : 'Tu club';
     const ce = $('chipEsc'); ce.style.setProperty('--c1', c.c1 || '#12a150'); ce.style.backgroundImage = c.escudo ? `url('${c.escudo}')` : ''; ce.textContent = c.escudo ? '' : (c.nombre ? Entiende.nucleo(c.nombre).charAt(0).toUpperCase() : '+');
   }
@@ -413,36 +415,156 @@
       <button type="button" class="btn grande" data-ir="club">${ico('edit')}Editar mi club</button></div>`);
     h.onclick = e => { const b = e.target.closest('[data-eq]'); if (!b) { if (e.target.closest('[data-ir]')) cierraHoja(); return; } S.equipo = b.dataset.eq || null; S.datos.categoria = S.equipo || null; pintaBarClub(); cierraHoja(); cambiado(); };
   }
+  // =================================================================
+  // INICIO como Canva (15/12/2026, Adri: «abro la web y no sé por dónde empezar»)
+  // 4 tarjetas grandes · una tarjeta por momento · un carrusel animado por momento
+  // =================================================================
+  const ORDEN_M = ['dia', 'once', 'gol', 'final', 'mvp', 'descanso', 'cambio', 'stats', 'clasif'];
+  const COL_M = { dia: ['#3b6df0', '#1b2f7a'], once: ['#14a37f', '#0a4a3a'], gol: ['#ff5a36', '#9c1f0c'], final: ['#8a4dff', '#3a1580'], mvp: ['#e7a50f', '#7a4b00'], descanso: ['#1a9fc4', '#0b4357'], cambio: ['#e2437a', '#6e1236'], stats: ['#5b6378', '#262a36'], clasif: ['#2f9e44', '#123f1c'] };
+  const ICO_M = () => { const icD = { futbol: 'balon', sala: 'sala', basket: 'basket', balonmano: 'balonmano', voley: 'voley', hockey: 'hockey' }[vDep()] || 'balon'; return { dia: 'cal', once: 'gente', gol: icD, final: null, mvp: 'copa', descanso: 'reloj', cambio: 'cambio', stats: 'lista', clasif: 'lista' }; };
+  const momentosInicio = () => { const hoy = momentoDelDia(); return ORDEN_M.filter(m => S.piezas.some(p => p.momento === m)).sort((a, b) => (a === hoy ? -1 : 0) - (b === hoy ? -1 : 0)); };
+  const plantillasDe = m => S.estilos.map(e => S.piezas.find(p => p.estilo === e && p.momento === m && p.formato === 'story')).filter(p => p && valeAlineacion(p));
+  // miniatura de adorno para las tarjetas grandes: sin foto (sin caras que se corten)
+  const adorno = (m, i) => { const l = recomendados(m, 'story', 8).map(e => piezaDe(e, m, 'story')).filter(Boolean); const p = l[i % Math.max(1, l.length)]; return p ? (p.miniSin || p.mini) : ''; };
+  function pintaGrandes() {
+    const g = $('grandes'); if (!g || !S.piezas.length) return;
+    const c = S.club || {};
+    const img = (u, i) => u ? `<img src="${esc(u)}" alt="" loading="lazy">` : '';
+    const mis = S.ultPoster ? img(S.ultPoster) : img(adorno('final', 1));
+    g.innerHTML = `<button type="button" class="gr g-crear" data-ir="crear"><span class="g-t"><b>Crear vídeo</b><small>Cuéntanos el partido y sale solo</small></span><span class="g-img">${img(adorno('gol', 0))}</span><span class="g-mas">${ico('mas')}</span></button>
+      <button type="button" class="gr g-mis" data-ir="mis"><span class="g-t"><b>Mis vídeos</b><small>Los que ya has hecho</small></span><span class="g-img">${mis}</span></button>
+      <button type="button" class="gr g-est" data-ir="estilos"><span class="g-t"><b>Estilos</b><small>Todos los diseños</small></span><span class="g-img">${img(adorno('final', 0))}${img(adorno('mvp', 0))}${img(adorno('dia', 2))}</span></button>
+      <button type="button" class="gr g-club" data-ir="club"><span class="g-t"><b>Kit del club</b><small>Escudo y colores, una sola vez</small></span><span class="g-img">${htmlEscudo(c.nombre || c.escudo ? c : null, 64)}<span class="cols"><i style="background:${esc(c.c1 || '#12a150')}"></i><i style="background:${esc(c.c3 || '#ffffff')}"></i><i style="background:${esc(c.c2 || '#003016')}"></i></span></span></button>`;
+  }
   function pintaAcciones() {
-    const hoy = momentoDelDia();
-    const orden = [...ACCIONES].filter(([m]) => !S.piezas.length || S.piezas.some(p => p.momento === m)).sort((a, b) => (a[0] === hoy ? -1 : 0) - (b[0] === hoy ? -1 : 0));
-    const icD = { futbol: 'balon', sala: 'sala', basket: 'basket', balonmano: 'balonmano', voley: 'voley', hockey: 'hockey' }[vDep()] || 'balon';
-    $('acciones').innerHTML = orden.map(([m, n, ic]) => `<button type="button" class="accion" data-m="${m}" aria-pressed="false"><span class="ic">${ic ? ico(ic === 'balon' ? icD : ic) : '<span class="marc">2-1</span>'}</span>${m === hoy ? '<span class="hoy">Hoy</span>' : ''}${esc(m === 'gol' ? PD('Gol') : n)}</button>`).join('');
-  }
-  $('acciones').onclick = async e => { const b = e.target.closest('[data-m]'); if (!b) return; await ponMomento(b.dataset.m); ir('crear'); };
-  // «Diseños para tu club»: los recomendados para lo que toca hoy, con tus colores
-  function pintaDisenos() {
     if (!S.piezas.length) return;
-    pintaInterruptores();
-    const m = momentoDelDia(), fav = Almacen.favoritos();
-    $('disTit').textContent = 'Diseños para tu club';
-    $('disenos').innerHTML = recomendados(m, 'story', 8).map(e => { const p = piezaDe(e, m, 'story'); return p ? `<button type="button" class="reco" data-id="${esc(p.id)}" aria-label="Estilo ${esc(p.nombreEstilo)}"><img loading="lazy" src="${esc(miniDe(p))}" alt=""><span class="fav ${fav.includes(e) ? 'on' : ''}" data-fav="${esc(e)}" role="button" aria-label="Favorito">${ico('estrella')}</span><span class="n">${esc(p.nombreEstilo)}</span></button>` : ''; }).join('');
+    const hoy = momentoDelDia(), ic = ICO_M();
+    $('acciones').innerHTML = momentosInicio().map(m => `<button type="button" class="mom" data-m="${m}" style="--a:${COL_M[m][0]};--b:${COL_M[m][1]}"><span class="ic">${ic[m] ? ico(ic[m]) : '<span class="marc">2-1</span>'}</span>${m === hoy ? '<span class="hoy">Hoy</span>' : ''}<b>${esc(nomM(m))}</b></button>`).join('');
+    flechas();
   }
-  $('disenos').onclick = async e => {
-    const fv = e.target.closest('[data-fav]'); if (fv) { const on = Almacen.cambiaFavorito(fv.dataset.fav); fv.classList.toggle('on', on); toast(on ? 'Guardado en favoritos' : 'Quitado de favoritos'); return; }
-    const b = e.target.closest('[data-id]'); if (!b) return; const p = S.porId.get(b.dataset.id); if (p) { modoDeGaleria(); await ponPieza(p); ir('crear'); }
-  };
+  // un momento → la galería de Estilos solo con ese momento
+  const verMomento = m => { S.filtro = m; if (S.formato !== 'story' && !S.piezas.some(p => p.momento === m && p.formato === S.formato)) cambiaFormato('story'); ir('estilos'); };
+  $('acciones').onclick = e => { const b = e.target.closest('[data-m]'); if (b) verMomento(b.dataset.m); };
+  let claveIni = '';
+  function pintaDisenos(forzar) {
+    if (!S.piezas.length) return;
+    const clave = [vDep(), vIdi(), S.conFoto, window.Textos ? Textos.idioma() : 'es'].join('|');
+    if (!forzar && clave === claveIni && $('disenos').children.length) return;   // no repintar (y no perder el carrusel) si nada cambia
+    claveIni = clave;
+    const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    $('disenos').innerHTML = momentosInicio().map(m => {
+      const todas = plantillasDe(m), recos = recomendados(m, 'story', 12);
+      const l = recos.map(e => todas.find(p => p.estilo === e)).filter(Boolean);
+      return `<section class="sec"><div class="titbar"><h2>${esc(nomM(m))}</h2><button type="button" class="enlace" data-ver="${m}">Ver todos<svg class="i"><use href="#i-der"/></svg></button></div>
+        <div class="car-w"><div class="car plantillas">${l.map(p => { const v = !quieto && videoDe(p); return `<button type="button" class="plant" data-id="${esc(p.id)}" aria-label="${esc(nomM(m))} · ${esc(p.nombreEstilo)}"><img loading="lazy" decoding="async" src="${esc(miniDe(p))}" alt="">${v ? `<video muted loop playsinline preload="none" data-src="${esc(v)}" aria-hidden="true"></video>` : ''}<span class="pie-t">${esc(p.nombreEstilo)}</span></button>`; }).join('')}
+        <button type="button" class="plant todas" data-ver="${m}"><span class="c">${ico('grid')}</span><span>Ver las ${todas.length}</span></button></div>
+        <button type="button" class="flecha izq" aria-label="Anteriores"><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg></button><button type="button" class="flecha der" aria-label="Siguientes"><svg class="i"><use href="#i-der"/></svg></button></div></section>`;
+    }).join('');
+    observaI(); flechas();
+  }
+  $('v-inicio').addEventListener('click', async e => {
+    const f = e.target.closest('.flecha');
+    if (f) { const c = f.parentElement.querySelector('.car'); c.scrollBy({ left: (f.classList.contains('der') ? 1 : -1) * c.clientWidth * 0.85, behavior: 'smooth' }); return; }
+    const v = e.target.closest('[data-ver]'); if (v) { verMomento(v.dataset.ver); return; }
+    const b = e.target.closest('.plant[data-id]'); if (!b) return;
+    const p = S.porId.get(b.dataset.id); if (!p) return;
+    modoDeGaleria(); await ponPieza(p); ir('crear');
+  });
+  // flechas «>» como en Canva: solo si hay más a ese lado (y solo con ratón)
+  function flechas() {
+    document.querySelectorAll('#v-inicio .car-w').forEach(w => {
+      const c = w.querySelector('.car'); if (!c) return;
+      const mas = c.scrollWidth - c.clientWidth;
+      w.querySelector('.flecha.izq').classList.toggle('ver', c.scrollLeft > 8);
+      w.querySelector('.flecha.der').classList.toggle('ver', c.scrollLeft < mas - 8);
+    });
+  }
+  $('v-inicio').addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('car')) flechas(); }, true);
+  addEventListener('resize', () => { if (S.vista === 'inicio') flechas(); });
+  // plantillas animadas: solo las que se ven (máx. 3 en el móvil, 8 en el ordenador), silenciadas y en bucle;
+  // las que salen de la pantalla se descargan del todo (en iPhone, muchos vídeos a la vez cuelgan la página)
+  const visI = new Set(); let rtI;
+  const ioI = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) visI.add(e.target); else { visI.delete(e.target); descarga(e.target); } }); clearTimeout(rtI); rtI = setTimeout(reparteI, 200); }, { threshold: 0.6 });
+  function observaI() { visI.clear(); ioI.disconnect(); document.querySelectorAll('#v-inicio video').forEach(v => ioI.observe(v)); }
+  function reparteI() {
+    const todos = document.querySelectorAll('#v-inicio video');
+    if (S.vista !== 'inicio' || document.hidden || tutAbierto) { todos.forEach(descarga); return; }
+    const toca = [...visI].filter(v => v.isConnected).slice(0, ESCRITORIO() ? 8 : 3);
+    todos.forEach(v => { if (!toca.includes(v)) descarga(v); });
+    toca.forEach(v => { if (!v.getAttribute('src')) { v.addEventListener('loadeddata', () => v.classList.add('on'), { once: true }); v.preload = 'auto'; v.src = v.dataset.src; } v.play().catch(() => {}); });
+  }
   async function pintaUltimos() {
-    const l = (await Almacen.videos()).slice(0, 6);
-    $('ultimos').innerHTML = l.length ? l.map(v => `<button type="button" class="vid" data-v="${v.id}">${v.poster ? `<img src="${v.poster}" alt="">` : ''}<span class="tit">${esc(nomM(v.momento))}</span><span class="dur">${ico('play')}0:${String(Math.round(v.dur || 6)).padStart(2, '0')}</span></button>`).join('')
-      : `<div class="vid ph">Aquí saldrán tus vídeos</div><div class="vid ph" style="opacity:.6"></div><div class="vid ph" style="opacity:.35"></div>`;
+    const l = (await Almacen.videos()).slice(0, 1);
+    S.ultPoster = l[0] && l[0].poster || null;
+    pintaGrandes();
   }
-  $('ultimos').onclick = e => { const b = e.target.closest('[data-v]'); if (b) abreVideo(b.dataset.v); };
+
+  // =================================================================
+  // TUTORIAL de la primera vez (se guarda en el dispositivo)
+  // =================================================================
+  const TUT_K = 'grada_v2_tutorial';
+  const TUT = [
+    ['#grandes [data-ir=crear]', 'Empieza aquí', 'Pulsa «Crear vídeo», cuéntanos el partido y sale tu vídeo.'],
+    ['#acciones', 'Elige qué ha pasado', 'Gol, resultado, alineación… Cada momento tiene sus plantillas.'],
+    ['#disenos .car', 'Plantillas en movimiento', 'Toca una y pon los datos de tu partido.'],
+    ['#grandes [data-ir=club]', 'Tu club, una sola vez', 'Pon tu escudo y tus colores: salen solos en todos los vídeos.'],
+    ['#tutB', '¿Dudas?', 'Pulsa aquí para ver esta guía otra vez.'],
+  ];
+  let tutAbierto = false, tutI = 0;
+  const tutVisto = () => { try { return !!localStorage.getItem(TUT_K); } catch (e) { return true; } };
+  function tutQuizas() {
+    if (tutAbierto || tutVisto() || /[?&]sinTutorial/.test(location.search)) return;
+    setTimeout(() => { if (!tutAbierto && !tutVisto() && S.vista === 'inicio' && $('bienv').classList.contains('oculto') && !$('hoja').classList.contains('on')) tutAbre(); }, 700);
+  }
+  function tutAbre() {
+    if (S.vista !== 'inicio') ir('inicio');
+    tutAbierto = true; tutI = 0; reparteI();
+    $('tut').classList.remove('oculto'); tutPinta(); $('tutSig').focus();
+  }
+  function tutCierra() {
+    tutAbierto = false; $('tut').classList.add('oculto');
+    try { localStorage.setItem(TUT_K, '1'); } catch (e) { /* nada */ }
+    reparteI();
+  }
+  function tutPinta() {
+    const [sel, tit, txt] = TUT[tutI];
+    const el = document.querySelector(sel);
+    if (!el) { if (tutI < TUT.length - 1) { tutI++; tutPinta(); } else tutCierra(); return; }
+    // que se vea entera: centrada en la pantalla (dentro de la vista) sin mover los carruseles
+    const sc = $('v-inicio'), rs = sc.getBoundingClientRect(), r0 = el.getBoundingClientRect();
+    sc.scrollTop += (r0.top + r0.height / 2) - (rs.top + rs.height / 2);
+    $('tutTit').textContent = tt_(tit); $('tutTxt').textContent = tt_(txt);
+    $('tutN').textContent = (tutI + 1) + ' / ' + TUT.length;
+    $('tutAtras').classList.toggle('oculto', tutI === 0);
+    $('tutSig').textContent = tt_(tutI === TUT.length - 1 ? '¡A crear!' : 'Siguiente');
+    requestAnimationFrame(() => tutColoca(el));
+  }
+  function tutColoca(el) {
+    const vw = innerWidth, vh = innerHeight, pad = 8, arriba = $('tutX').getBoundingClientRect().bottom + 10;
+    const r = el.getBoundingClientRect();
+    const L = Math.max(4, r.left - pad), T = Math.max(arriba, r.top - pad), R = Math.min(vw - 4, r.right + pad), B = Math.min(vh - 4, r.bottom + pad);
+    Object.assign($('tutLuz').style, { left: L + 'px', top: T + 'px', width: (R - L) + 'px', height: (B - T) + 'px' });
+    const bo = $('tutBo'), w = bo.offsetWidth, h = bo.offsetHeight, hueco = 14;
+    const debajo = vh - B - hueco - 8, encima = T - arriba - hueco;
+    let top, lado;
+    if (debajo >= h) { top = B + hueco; lado = 'abajo'; }
+    else if (encima >= h) { top = T - hueco - h; lado = 'arriba'; }
+    else { top = Math.max(arriba, vh - h - 8); lado = 'nada'; }   // no cabe: abajo del todo (la zona ya está centrada)
+    const cx = (L + R) / 2, left = Math.min(Math.max(12, cx - w / 2), vw - w - 12);
+    bo.className = 'tut-bo ' + lado; bo.style.top = top + 'px'; bo.style.left = left + 'px';
+    bo.style.setProperty('--px', Math.min(Math.max(22, cx - left), w - 22) + 'px');
+  }
+  $('tutB').onclick = () => { if (!tutAbierto) tutAbre(); };
+  $('tutX').onclick = tutCierra;
+  $('tutSig').onclick = () => { if (tutI < TUT.length - 1) { tutI++; tutPinta(); } else tutCierra(); };
+  $('tutAtras').onclick = () => { if (tutI > 0) { tutI--; tutPinta(); } };
+  addEventListener('keydown', e => { if (!tutAbierto) return; if (e.key === 'Escape') tutCierra(); else if (e.key === 'ArrowRight') $('tutSig').click(); else if (e.key === 'ArrowLeft') $('tutAtras').click(); });
+  addEventListener('resize', () => { if (tutAbierto) tutPinta(); });
 
   // =================================================================
   // TEXTO Y VOZ
   // =================================================================
-  for (const n of ['1', '2']) {
+  for (const n of ['2']) {
     const t = $('txt' + n), f = $('entrada' + n);
     const crece = () => { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; };
     t.addEventListener('input', crece);
@@ -1142,6 +1264,9 @@
     $('estCont').innerHTML = `<div class="secc">${tt_('Recomendados para')} «${nomM(m)}»</div>${rej(recos.map(e => todos.find(p => p.estilo === e)).filter(Boolean))}${favs.length ? `<div class="secc">Tus favoritos</div>${rej(favs)}` : ''}<div class="secc">Todos (${todos.length})</div>${rej(todos.filter(p => !recos.includes(p.estilo)))}`;
     $('estSub').textContent = `${S.estilos.length} estilos. Todos se adaptan a tu escudo y tus colores. Toca la estrella para guardar tus favoritos.`;
     observaVideos(); pintaInterruptores();
+    // que se vea el momento elegido (en el móvil la fila de momentos se sale de la pantalla)
+    const fa = $('estFil').querySelector('[data-fil][aria-pressed=true]'), fl = $('estFil');
+    if (fa && fl.scrollWidth > fl.clientWidth) fl.scrollLeft = fa.offsetLeft - fl.offsetLeft - (fl.clientWidth - fa.offsetWidth) / 2;
   }
   $('estFil').onclick = e => {
     const fb = e.target.closest('[data-f]'); if (fb) { cambiaFormato(fb.dataset.f); setTimeout(pintaEstilos, 50); return; }
@@ -1167,7 +1292,7 @@
     todos.forEach(v => { if (!toca.includes(v)) descarga(v); });
     toca.forEach(v => { if (!v.getAttribute('src')) { v.addEventListener('loadeddata', () => v.classList.add('on'), { once: true }); v.preload = 'auto'; v.src = v.dataset.src; } v.play().catch(() => {}); });
   }
-  document.addEventListener('visibilitychange', reparteVideos);
+  document.addEventListener('visibilitychange', () => { reparteVideos(); reparteI(); });
 
   // =================================================================
   // MIS VÍDEOS
@@ -1285,7 +1410,7 @@
         h.querySelector('#bNo').onclick = cierraHoja;
         h.querySelector('#bSi').onclick = async () => { for (const v of await Almacen.videos()) await Almacen.borraVideo(v.id); await Almacen.borraFoto('equipo'); try { localStorage.clear(); } catch (e) { /* nada */ } location.reload(); };
       };
-    } else q('#cLuego').onclick = () => { $('bienv').classList.add('oculto'); sessionStorage.setItem('grada_v2_luego', '1'); };
+    } else q('#cLuego').onclick = () => { $('bienv').classList.add('oculto'); sessionStorage.setItem('grada_v2_luego', '1'); tutQuizas(); };
     q('#cGuarda').onclick = () => {
       const nombre = q('#cNom').value.trim();
       if (!nombre) { q('#cNom').focus(); toast('Pon el nombre de tu club'); return; }
@@ -1307,8 +1432,8 @@
       for (const k of CLAVES_CLUB) if (viejo[k] && S.datos[k] === viejo[k]) delete S.datos[k];
       delete S.datos.patrocinador;
       aplicaClub(); pintaBarClub(); guardaUltimo(); S.resultado = null; pintaAcciones(); pintaDisenos();
-      if (minimo) { $('bienv').classList.add('oculto'); ir(ESCRITORIO() ? 'crear' : 'inicio'); }
-      else ir(ESCRITORIO() ? 'crear' : 'inicio');
+      if (minimo) { $('bienv').classList.add('oculto'); ir('inicio'); }
+      else ir('inicio');
       previaPronto();
     };
   }
@@ -1344,13 +1469,13 @@
     S.momentoInicio = S.momento;
     pintaAcciones(); pintaUltimos();
     $('promoImg').src = (S.piezas.find(x => x.estilo === 'gol2' && x.formato === 'story') || S.piezas[0]).mini;
-    ir(ESCRITORIO() ? 'crear' : 'inicio');
+    ir('inicio');
     if (!S.club && !sessionStorage.getItem('grada_v2_luego') && !/[?&]sinBienvenida/.test(location.search)) bienvenida();
     const c = Almacen.creando();
     if (c && Date.now() - c.t < 3600e3) { Almacen.marcaCreando(null); toast('La última vez se cortó a medias (falta de memoria). Prueba otra vez: tus datos siguen aquí.', 5000); }
     window.__grada = { S, crear, procesa, ir, ponMomento, ponPieza, abreRecorte, abrePrevia, momentoDelDia, cambiado };
   }
   let anchoEra = ESCRITORIO();
-  addEventListener('resize', () => { const e = ESCRITORIO(); if (e !== anchoEra) { anchoEra = e; if (e && S.vista === 'inicio') ir('crear'); if (!e) $('pp').classList.remove('abierta'); previaPronto(); } });
+  addEventListener('resize', () => { const e = ESCRITORIO(); if (e !== anchoEra) { anchoEra = e;  if (!e) $('pp').classList.remove('abierta'); previaPronto(); } });
   arranca();
 })();
