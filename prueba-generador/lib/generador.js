@@ -749,6 +749,11 @@
     document.head.appendChild(s);
   }));
   G.foto = cargaFotos;
+  let ESC_SF = null;
+  const cargaEscudoSF = () => window.GradaEscudoSF ? Promise.resolve(window.GradaEscudoSF) : (ESC_SF = ESC_SF || new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = U('lib/escudo_sf.js'); s.onload = () => ok(window.GradaEscudoSF); s.onerror = () => { ESC_SF = null; ko(new Error('No se pudo cargar lib/escudo_sf.js')); };
+    document.head.appendChild(s);
+  }));
   const ALFAS = new Map();
   // caja de lo que no es transparente en una imagen (en píxeles de la imagen) y si es opaca (foto con fondo)
   function alfaDe(url) {
@@ -929,7 +934,15 @@
       // con el ejemplo (miniaturas «sin foto»), el escudo del club de ejemplo
       let dr = datos;
       if (!datos.escudo && conEjemplo && pz.ejemplo && typeof pz.ejemplo.escudo === 'string' && /^r\//.test(pz.ejemplo.escudo)) { try { dr = Object.assign({}, datos, { escudo: await aData(U(pz.ejemplo.escudo), 'escudo_ejemplo.png') }); } catch (e) { /* sin escudo */ } }
-      const rel = await rellenoEscudo(w, pz, dr, hp);
+      // 14/12/2026: el escudo va CENTRADO y con acabado (lib/escudo_sf.js): busca sitio, recoloca lo del estilo solo en
+      // «Sin foto» y esconde las personas; si no hay sitio, lo deja todo como estaba y va en el hueco, como antes
+      let rel = false;
+      try {
+        const E = await cargaEscudoSF();
+        const r = await E.colocar(w, pz, dr, { personas: hs.map((h) => h.el), esconde: () => { for (const h of hs) escondeFoto(w, h); } });
+        if (r) { w.__relleno = r; info.relleno = 'escudo'; return info; }
+      } catch (e) { info.avisoEscudo = String(e && e.message || e); }
+      if (!rel) rel = await rellenoEscudo(w, pz, dr, hp);
       if (rel) {
         info.relleno = 'escudo';
         for (const h of hs) if (h !== hp) escondeFoto(w, h);
