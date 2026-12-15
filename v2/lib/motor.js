@@ -103,6 +103,10 @@
       const r = await window.Grada.crearVideo({ pieza: o.pieza.id, datos: o.datos, movil: o.calidad === 'baja' ? true : undefined, alProgreso: prog });
       return r && r.blob ? r : { blob: r };
     },
+    // quitar elementos de la pieza (15/12/2026): datos.ocultos = lista de ids estables que el motor esconde al montar
+    elementoEn(w, x, y) { return window.Grada.elementoEn ? window.Grada.elementoEn(w, x, y) : null; },
+    cajaDe(w, id) { return window.Grada.cajaDe ? window.Grada.cajaDe(w, id) : null; },
+    ocultar(w, ids) { return window.Grada.ocultar ? window.Grada.ocultar(w, ids) : []; },
     escudo(file) { return window.Grada.escudo(file); },
     // fotos: recorte en el navegador (MediaPipe, se baja solo al usarlo), compresión y comprobación
     async fotos() { return window.Grada.foto(); },

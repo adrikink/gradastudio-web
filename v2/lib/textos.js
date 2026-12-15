@@ -149,6 +149,11 @@
     'Líquido': 'Líquid', 'Gran día': 'Gran dia', 'Ventana': 'Finestra', 'Estudio': 'Estudi', 'Franja': 'Franja', 'Eco': 'Eco', 'Pizarra': 'Pissarra', 'Retrato': 'Retrat',
     'Tele': 'Tele', 'Tabla': 'Taula', 'Posición': 'Posició', 'Carrera': 'Cursa', 'Podio': 'Podi', 'Sube y baja': 'Puja i baixa', 'Columnas': 'Columnes', 'Bienvenida': 'Benvinguda',
     'Campeones': 'Campions', 'Triunfo': 'Triomf', 'Escudos': 'Escuts', 'Cara a cara': 'Cara a cara', 'Marea': 'Marea', 'Ola': 'Onada', 'Luna': 'Lluna', 'Seguimos': 'Seguim',
+    // quitar elementos de la pieza (15/12/2026)
+    'Toca algo del diseño para quitarlo.': 'Toca qualsevol cosa del disseny per treure-la.',
+    'Pasa el ratón por el diseño y pulsa lo que quieras quitar.': 'Passa el ratolí pel disseny i clica el que vulguis treure.',
+    'Deshacer': 'Desfer', 'Restaurar todo': 'Restaurar-ho tot', 'Volver a poner': 'Tornar a posar', 'Lo que has quitado': 'El que has tret',
+    'Elemento': 'Element', 'Texto': 'Text', 'Imagen': 'Imatge', 'Raya': 'Ratlla', 'Caja': 'Caixa', 'Forma': 'Forma',
     'Faro': 'Far', 'Cumbre': 'Cim', 'Hito': 'Fita', 'Mil': 'Mil', 'Quinto': 'Cinquè', 'Tercero': 'Tercer', 'Racha': 'Ratxa', 'Vestuario': 'Vestidor', 'Pabellón ': 'Pavelló',
   };
   // textos con números o nombres dentro

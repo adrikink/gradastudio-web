@@ -263,6 +263,26 @@ details.mas[open] summary svg{transform:rotate(180deg)}
 .lienzo.post{aspect-ratio:4/5}
 .lienzo iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
 .lienzo video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+/* quitar elementos (15/12/2026): capa que recibe el ratón/dedo encima de la vista previa */
+.toque-q{position:absolute;inset:0}
+.marca-q{position:absolute;border:2px solid var(--o);border-radius:6px;background:rgba(255,77,46,.16);box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 0 4px rgba(0,0,0,.28);pointer-events:none}
+.quitar-q{position:absolute;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:99px;background:var(--o);color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.quitar-q .i{width:18px;height:18px}
+.quitar-q[hidden],.marca-q[hidden]{display:none}
+.quitar{display:flex;align-items:center;gap:8px;margin-top:8px;min-height:40px;overflow-x:auto;scrollbar-width:none}
+.quitar::-webkit-scrollbar{display:none}
+.quitar.oculto{display:none}
+.marca-q.fantasma{border-style:dashed;background:rgba(255,77,46,.08)}
+@media (min-width:1000px){.quitar{flex-wrap:wrap;overflow:visible}.q-lista{flex-wrap:wrap}}
+.q-ayuda{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);padding:0 4px}
+.q-ayuda .i{width:18px;height:18px;flex:none;color:var(--o)}
+.q-b{flex:none;display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:12px;background:var(--card2);font-weight:700;font-size:14px;white-space:nowrap}
+.q-b .i{width:18px;height:18px}
+.q-lista{display:flex;gap:6px;min-width:0}
+.q-chip{flex:none;display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 12px;border-radius:99px;border:1px dashed #4a4950;color:var(--soft);font-size:13px;white-space:nowrap;max-width:200px}
+.q-chip span{overflow:hidden;text-overflow:ellipsis}
+.q-chip .i{width:15px;height:15px;flex:none}
+.q-chip:hover{color:#fff;border-color:var(--o)}
 .lienzo .cargando{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);font-size:14px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
 .lienzo.carga .cargando{opacity:1}
 .prog{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;text-align:center;background:rgba(10,10,12,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -461,6 +481,7 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-5-5l5 5 5-5M5 20h14"/></symbol>
  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m-4 4l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></symbol>
  <symbol id="i-otra" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15m0 5v-5h5"/></symbol>
+ <symbol id="i-deshacer" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 8v5m0 3.5v.5"/><circle cx="12" cy="12" r="9"/></symbol>
  <symbol id="i-borra" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/></symbol>
@@ -567,8 +588,9 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
    <button type="button" data-f="post" aria-pressed="false"><svg class="i"><use href="#i-post"/></svg>Post</button>
   </div>
  </div>
- <div class="marco" id="marco"><div class="lienzo" id="lienzo"><iframe id="fr" title="Vista previa de tu vídeo" tabindex="-1"></iframe><div class="cargando">Actualizando…</div></div></div>
+ <div class="marco" id="marco"><div class="lienzo" id="lienzo"><iframe id="fr" title="Vista previa de tu vídeo" tabindex="-1"></iframe><div class="toque-q" id="toqueQ"><i class="marca-q" id="marcaQ" hidden></i><button type="button" class="quitar-q" id="quitarQ" hidden><svg class="i"><use href="#i-x"/></svg>Quitar</button></div><div class="cargando">Actualizando…</div></div></div>
  <div class="controles"><button type="button" id="ppPlay" aria-label="Reproducir"><svg class="i"><use href="#i-play"/></svg></button><span class="t" id="ppT">0:00 / 0:06</span><input type="range" id="ppR" min="0" max="1000" value="0" aria-label="Momento del vídeo"></div>
+ <div class="quitar oculto" id="quitar" aria-live="polite"></div>
  <div class="pp-acc"><button type="button" class="btn" id="ppBajar"><svg class="i"><use href="#i-down"/></svg>Descargar</button><button type="button" class="btn pri" id="ppComp"><svg class="i"><use href="#i-share"/></svg>Compartir</button></div>
  <div class="pp-mas oculto" id="ppMas"><button type="button" class="btn" id="ppOtro"><svg class="i"><use href="#i-otra"/></svg>Otro estilo</button><button type="button" class="btn" id="ppDatos"><svg class="i"><use href="#i-edit"/></svg>Cambiar datos</button></div>
  <p class="pp-nota" id="ppNota">Así quedará con tus datos. Pulsa «Crear vídeo» para tenerlo.</p>

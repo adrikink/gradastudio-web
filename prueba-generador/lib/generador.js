@@ -78,7 +78,7 @@
     // colores del diseño que siguen al club (SIGUE): si la pieza no pedía ese color del club, se pide
     for (const h of pz.huecos) {
       const k = h.t === 'c' && SIGUE[h.f]; if (!k || hay.has(k)) continue;
-      hay.add(k); cs.push({ id: k, etiqueta: k === 'colores.vivo' ? 'Color principal' : 'Color oscuro', tipo: 'color', clase: 'diseno', grupo: 'Tu club', ejemplo: pz.ejemplo[h.f] });
+      hay.add(k); cs.push({ id: k, etiqueta: k === 'colores.vivo' ? 'Color principal' : k === 'colores.caja' ? 'Segundo color' : 'Color oscuro', tipo: 'color', clase: 'diseno', grupo: 'Tu club', ejemplo: pz.ejemplo[h.f] });
     }
     // foto de persona (jugador o equipo): un campo más, al final
     const fs = G.fotosDe(pz);
@@ -249,9 +249,22 @@
   // de fondo de «Victoria»…): si el usuario no los da, siguen a ese color del club con la misma regla
   const SIGUE = { 'descanso_azul.claro': 'colores.vivo', 'jugador_jornada.panel': 'colores.vivo', 'temporada.color_casa': 'colores.vivo',
     color_medio: 'colores.oscuro', 'colores.seda1': 'colores.oscuro', 'colores.seda2': 'colores.oscuro', 'sets_montana.fondo': 'colores.oscuro', 'pitido_final.panel': 'colores.oscuro',
-    // 15/12/2026 (Adri, «Neón» del Manlleu): la caja del rival no se quedaba verde del ejemplo si no hay color del rival
-    'final.color_rival': 'colores.oscuro', 'cambio_sub.color_rival': 'colores.oscuro', 'cambios3.color_rival': 'colores.oscuro' };
+    // 15/12/2026 (plantillas pastel con el Manlleu salían rosa chicle): el rosa de «Pastel», «Bienvenida», «Campeones»,
+    // «Triunfo», «Rasgado», «Líquido» y «Podio» es el principal del ejemplo; el amarillo pálido de «Líquido»/«Podio», el 2.º
+    'colores.az': 'colores.vivo', 'temporada_rota.oscuro': 'colores.vivo', 'colores.acento': 'colores.vivo', 'colores.forma2': 'colores.vivo',
+    'colores.forma': 'colores.caja' };
+  // diseños pastel: el color del club va con más intensidad (un rojo pastel se lee como rosa, no como el rojo del club)
+  const PASTEL = /^(az_descanso|az_bienvenido|az_campeones|az_victoria|formas_liquidas|temporada_rota|clasif_podio)$/;
+  // diseños cuyo color «vivo» es el FONDO grande (Grada, Póster, Collage, Papel, Cromo): con dos colores vivos y el «Oscuro»
+  // blanco, el 2.º color (amarillo) no pasa a ese fondo; el principal manda y el 2.º va en los acentos (segundoColor)
+  const SIN_ACENTO = /^(descanso_azul|mes_story|valoraciones|jugador_partido|fichaje_cromo)$/;
   const campoClub = (f, datos) => CLUB_F.test(f) ? f : (SIGUE[f] && !dado(datos, f) ? SIGUE[f] : null);
+  // caja del rival sin dato (15/12/2026, Adri, «Neón» y «Diagonal» del Manlleu): ni el verde del ejemplo ni un amarillo
+  // oliva. Va el 2.º color vivo del club TAL CUAL (su luz real); si el club no tiene 2.º color vivo, un gris oscuro
+  // neutro (el del monograma). Si el escudo o el texto blanco de dentro no se lee, segundoColor() lo pone oscuro.
+  const RIVAL_F = /^(final|cambio_sub|cambios3)\.color_rival$/;
+  const RIVAL_GRIS = '#5b5a62';
+  const colorRival = (CC) => { const s = segundoVivo(CC); return s ? CC.U.caja.toLowerCase() : RIVAL_GRIS; };
   const ACROMA = 0.03;   // por debajo, el color es blanco / negro / gris
   const aRGB = (s) => { s = String(s).trim(); if (s[0] !== '#') return s.split(',').map(Number); if (s.length === 4) s = '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]; const n = parseInt(s.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const lin = (c) => (c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -302,10 +315,19 @@
     const vivos = [uV, uC].filter(viva);
     if (oscNoVa && (vivos.length === 2 || blancoVivo)) {
       const ord = vivos.slice().sort((a, b) => a[0] - b[0]);
-      if (ord.length && ord[0][0] <= 0.72) { fondo = ord[0]; acento = ord[1] || null; }
+      if (ord.length && ord[0][0] <= 0.72) { fondo = ord[0]; acento = SIN_ACENTO.test(pz.d || '') ? null : ord[1] || null; }
     }
     if (blancoVivo && !acento && !fondo && viva(uV)) acento = uV;
-    return { U, EJ, dio, cambia, fondo, acento, blancoVivo };
+    return { U, EJ, dio, cambia, fondo, acento, blancoVivo, pastel: PASTEL.test(pz.d || '') };
+  }
+  // 2.º color vivo del club (el «Segundo» de V2, colores.caja) si es de otro TONO que el principal (≥ 35°) y los dos son
+  // vivos: rojo + amarillo, azul + rojo… Con blanco, negro o gris de segundo, o un principal sin color (negro + amarillo:
+  // ahí el amarillo ya hace de principal), null. Devuelve el color en OKLCH.
+  function segundoVivo(CC) {
+    if (!CC.cambia || !CC.dio.caja) return null;
+    const viva = (o) => !!o && o[1] >= 0.06 && o[1] / Math.max(1e-6, maxC(o[0], o[2])) > 0.4;
+    const s = okDe(CC.U.caja), p = CC.U.vivo ? okDe(CC.U.vivo) : null;
+    return viva(s) && viva(p) && Math.abs(difH(s[2], p[2])) >= 35 ? s : null;
   }
   // giro de tono permitido: ±15°, y los rojos no giran hacia el magenta ni los amarillos hacia el verde (más de 5°)
   const giroTono = (h, g) => { g = Math.max(-15, Math.min(15, g)); if (h >= 10 && h <= 45) g = Math.max(g, -5); if (h >= 80 && h <= 115) g = Math.min(g, 5); return g; };
@@ -353,7 +375,11 @@
     // (la rejilla celeste derivada del marino sigue siendo «el marino aclarado», ahora en el tono del club)
     const sigueVivo = () => { if (vivoC(uV)) return [uV, ejF]; for (const o of ['caja', 'oscuro']) { const u = ok(CC.dio[o] && CC.U[o]); if (vivoC(u)) return [u, ejF]; } return null; };
     if (k === 'vivo') {
-      if (CC.acento && CC.fondo) {
+      // pastel con dos colores (rosa + amarillo pálido del ejemplo): lo que era del tono del «vivo» del ejemplo (el amarillo
+      // pálido) va con el 2.º color del club; el rosa (colores.az…), con el principal
+      const s2 = CC.pastel && CC.EJ.vivo && Math.abs(difH(e[2], ejF[2])) <= 30 ? segundoVivo(CC) : null;
+      if (s2) fuente = [s2, ejF];
+      else if (CC.acento && CC.fondo) {
         // el otro color vivo va en los acentos; sus tonos oscuros, si ese color no aguanta oscurecerse (un amarillo
         // oscuro es oliva), salen del color de fondo
         fuente = e[0] < ejF[0] - 0.06 && e[0] < luzTono(CC.acento[2]) - 0.1 ? [CC.fondo, ejF] : [CC.acento, ejF];
@@ -368,6 +394,12 @@
       const encaja = Math.abs(uF[0] - ejF[0]) < 0.25;
       if (vivoC(uF)) fuente = mono && !encaja ? (sigueVivo() || [uF, ejF]) : [uF, ejF];
       else fuente = encaja ? null : sigueVivo();                   // blanco donde el diseño pone un oscuro: tono del principal
+    }
+    // un 2.º color claro (amarillo) donde el diseño pone un tono OSCURO sale oliva: esos tonos oscuros, del principal
+    // (15/12/2026, «Cromo» y el «FINAL» de «Diagonal» del Manlleu salían verde oliva)
+    if (k === 'caja' && fuente && fuente[0] !== uV && fuente[0][1] >= 0.06 && fuente[0][2] >= 70 && fuente[0][2] <= 115 && e[0] < luzTono(fuente[0][2]) - 0.2) {
+      const p = CC.fondo || (vivoC(uV) && Math.abs(difH(uV[2], fuente[0][2])) > 30 ? uV : null);
+      if (p) fuente = [p, ejF];
     }
     if (!fuente) {
       // neutro (club blanco y negro). Los colores vivos se reparten en tres: los claros (≥ 0,72: amarillo, naranja claro)
@@ -394,7 +426,10 @@
     }
     // el principal (acento) del club tiene que reconocerse: si el diseño lo pone oscuro, sube hasta la luz de su tono
     // (sin pasar de la suya). Solo el campo del principal, con colores vivos del diseño y no en sus tonos oscuros (fondos)
-    if (k === 'vivo' && rel > 0.4 && u[1] >= 0.06 && e[0] >= ejF[0] - 0.1) L = Math.max(L, Math.min(u[0], luzTono(H)));    return okTexto(L, rel * maxC(L, H), H, E);
+    if (k === 'vivo' && rel > 0.4 && u[1] >= 0.06 && e[0] >= ejF[0] - 0.1) L = Math.max(L, Math.min(u[0], luzTono(H)));
+    // pastel: el color del club con intensidad y sin pasarse de luz (el rojo, rojo; no rosa chicle)
+    if (CC.pastel && u[1] >= 0.06) { rel = Math.max(rel, 0.85); L = Math.min(L, Math.max(u[0], luzTono(H)) + 0.05); }
+    return okTexto(L, rel * maxC(L, H), H, E);
   }
   G._colorClub = (E, f, pz, datos) => colorClub(E, f, coloresClub(pz, datos));
   // colores fijos del diseño mezclados con uno del club (color-mix con #ff2a6a…): giran igual que su pareja
@@ -418,6 +453,11 @@
     return html.replace(/\ue000(\d+)\ue001/g, (_, i, off, all) => {
       const h = v2.huecos[+i];
       // colores del club: OKLCH (misma luz y viveza del dise\u00f1o, tono del club)
+      if (h.t === 'c' && CC.cambia && RIVAL_F.test(h.f) && !dado(datos, h.f) && !h.k) {
+        const r = colorRival(CC), e = pz.ejemplo[h.f];
+        if (mapa && /^#[0-9a-f]{6}$/i.test(e || '')) mapa.set(claveRGB(r), mapa.has(claveRGB(r)) && mapa.get(claveRGB(r)) !== claveRGB(e) ? '?' : claveRGB(e));
+        return r;
+      }
       const fc = h.t === 'c' && campoClub(h.f, datos);
       if (fc && /^(#[0-9a-f]{6}|#[0-9a-f]{3}|\d{1,3},\s*\d{1,3},\s*\d{1,3})$/i.test(String(h.k ? h.x : pz.ejemplo[h.f]).trim())) return colorClub(h.k ? h.x : pz.ejemplo[h.f], fc, CC);
       const v = val(h.f);
@@ -1509,6 +1549,256 @@
     return hechos;
   }
 
+  // ── 2.º COLOR DEL CLUB EN LOS ACENTOS (15/12/2026, Adri: «Diagonal» del Manlleu todo rojo, sin nada de amarillo) ──
+  // Si el club tiene un 2.º color vivo de otro tono (segundoVivo), se ve en los ACENTOS: flechitas, rayas, cajitas,
+  // etiquetas y textos pequeños que llevan el principal del club. Con el color TAL CUAL (su luz real) y solo si contrasta
+  // ≥ 3:1 con lo que tiene detrás (y su contenido con él); si no, ese acento no cambia. El principal sigue mandando: se
+  // cambian como mucho grupos que sumen la mitad de lo que pinta el principal, los más pequeños primero, y nunca las
+  // cajas con escudo (la del club y la del rival) ni las superficies grandes. Además: lo de dentro de la caja del rival
+  // (escudo, texto blanco) pasa a oscuro si no se lee sobre su color.
+  async function segundoColor(w, pz, datos, mapa) {
+    const CC = coloresClub(pz, datos || {});
+    if (!CC.cambia || !mapa) return null;
+    const d = w.document, pe = d.createElement('style');
+    pe.textContent = '*{pointer-events:auto!important}'; d.head.appendChild(pe);
+    let plan;
+    try { plan = segundoColor1(w, pz, datos || {}, mapa, CC, d); } finally { pe.remove(); }
+    if (plan.decide) {
+      // lo de detrás, medido en píxeles (también fotos y texturas); si el navegador no deja leerlos, vale lo calculado
+      try { await plan.medir(); } catch (e) { plan.hechos.sinPixeles = String(e && e.message || e).slice(0, 80); }
+      plan.decide();
+    }
+    return plan.hechos;
+  }
+  function segundoColor1(w, pz, datos, mapa, CC, d) {
+    const W = w.innerWidth, H = w.innerHeight, AREA = W * H, hechos = { acentos: [], rival: [] };
+    const OSCURO = '#141414', Yosc = Yrel(aRGB(OSCURO));
+    const rgbK = (c) => c.slice(0, 3).map(Math.round).join(',');
+    const visible = (e) => { const cs = w.getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity >= 0.4; };
+    const caja = (e) => { const r = e.getBoundingClientRect(); const x0 = Math.max(0, r.left), y0 = Math.max(0, r.top), x1 = Math.min(W, r.right), y1 = Math.min(H, r.bottom); return { r, a: Math.max(0, x1 - x0) * Math.max(0, y1 - y0) }; };
+    // color de lo de dentro: textos y escudos/iconos pintados con máscara
+    const contenido = (el) => {
+      const out = [];
+      for (const e of [el, ...el.querySelectorAll('*')]) {
+        if (e.closest('svg') && e.tagName !== 'svg') continue;
+        const cs = w.getComputedStyle(e);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        if ([...e.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.textContent))) { let t = rgbaDe(cs.webkitTextFillColor); if (!t || t[3] < 0.5) t = rgbaDe(cs.color); out.push({ e, tipo: 'texto', c: t }); }
+        if (e !== el && /url\(/.test((cs.webkitMaskImage || '') + (cs.maskImage || ''))) out.push({ e, tipo: 'mascara', c: rgbaDe(cs.backgroundColor) });
+        if (e !== el && /^(IMG|svg|CANVAS)$/.test(e.tagName)) out.push({ e, tipo: 'imagen', c: null });
+      }
+      return out;
+    };
+    const conEscudo = (el) => contenido(el).some((x) => x.tipo === 'mascara' || x.tipo === 'imagen');
+    // (sin píxeles) luz de lo que hay detrás de un punto, sin contar el propio elemento si es caja o forma: Y o null
+    let ultimo = null;   // color de lo de detrás que ha encontrado detras()
+    function detras(el, x, y, propio) {
+      ultimo = null;
+      for (const e of d.elementsFromPoint(x, y)) {
+        if (!propio ? (e === el || el.contains(e)) : (e !== el && el.contains(e))) continue;
+        const cs = w.getComputedStyle(e);
+        if (cs.visibility === 'hidden' || +cs.opacity < 0.4) continue;
+        const velo = (cs.mixBlendMode && cs.mixBlendMode !== 'normal') || +cs.opacity < 0.7;
+        if (/^(IMG|CANVAS|VIDEO|image)$/.test(e.tagName)) { if (velo) continue; return null; }
+        if (w.SVGGeometryElement && e instanceof w.SVGGeometryElement) {
+          if (/url\(/.test(cs.fill)) return null;
+          const f = rgbaDe(cs.fill); if (f && f[3] > 0.5 && +cs.fillOpacity > 0.5) { ultimo = f; return Yrel(f); }
+          continue;
+        }
+        if (e.tagName === 'svg' || e.tagName === 'g') continue;
+        const recorta = /text/.test(cs.webkitBackgroundClip || cs.backgroundClip || '');
+        const bi = cs.backgroundImage;
+        if (!recorta && bi && bi !== 'none') {
+          if (velo) continue;
+          if (/url\(/.test(bi)) return null;
+          const cl = [...String(bi).matchAll(/rgba?\([^)]+\)|color\(srgb [^)]+\)/g)].map((m) => rgbaDe(m[0])).filter(Boolean);
+          if (cl.length && cl.every((c) => c[3] > 0.9)) { ultimo = cl[cl.length >> 1]; return cl.reduce((s, c) => s + Yrel(c), 0) / cl.length; }
+          continue;
+        }
+        const bc = rgbaDe(cs.backgroundColor);
+        if (!recorta && bc && bc[3] > 0.5) { if (velo) continue; ultimo = bc; return Yrel(bc); }
+      }
+      return null;
+    }
+    // puntos de muestra dentro de la caja del elemento
+    const PUNTOS = [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.35, 0.25], [0.65, 0.75], [0.5, 0.2], [0.5, 0.8]];
+    const puntos = (r) => PUNTOS.map(([fx, fy]) => [Math.min(W - 1, Math.max(0, r.left + r.width * fx)), Math.min(H - 1, Math.max(0, r.top + r.height * fy))]);
+
+    // 1) caja del rival (sin dato): lo de dentro, oscuro si no se lee sobre su color
+    const rivales = new Set();
+    for (const h of pz.huecos) if (h.t === 'c' && RIVAL_F.test(h.f) && !h.k && !dado(datos, h.f)) rivales.add(rgbK(aRGB(colorRival(CC))));
+    if (rivales.size) for (const el of d.body.querySelectorAll('*')) {
+      const bc = rgbaDe(w.getComputedStyle(el).backgroundColor);
+      if (!bc || bc[3] < 0.5 || !rivales.has(rgbK(bc)) || !visible(el)) continue;
+      const Yb = Yrel(bc);
+      for (const x of contenido(el)) {
+        if (!x.c || x.c[3] < 0.5 || razon(Yrel(x.c), Yb) >= 3 || razon(Yosc, Yb) < 3) continue;
+        if (x.tipo === 'mascara') x.e.style.setProperty('background-color', OSCURO, 'important');
+        else { x.e.style.setProperty('color', OSCURO, 'important'); x.e.style.setProperty('-webkit-text-fill-color', OSCURO, 'important'); }
+        hechos.rival.push(x.tipo);
+      }
+    }
+
+    // 2) acentos
+    const S = segundoVivo(CC);
+    if (!S) return { hechos };
+    const Shex = CC.U.caja.toLowerCase(), YS = Yrel(aRGB(Shex));
+    const P = CC.fondo || okDe(CC.U.vivo);
+    // del tono del principal (vivo, no oscuro); «del club» = lo ha puesto colorClub o es una mezcla con él
+    const tonoP = (o) => o[1] >= 0.06 && o[0] >= 0.35 && o[1] / Math.max(1e-6, maxC(o[0], o[2])) > 0.35 && Math.abs(difH(o[2], P[2])) <= 30;
+    const esP = (c) => !!c && c[3] >= 0.9 && (c.mezcla || mapa.has(rgbK(c))) && tonoP(okDe(rgbK(c)));
+    const esS = (c) => { if (!c || c[3] < 0.5) return false; const o = okDe(rgbK(c)); return o[1] >= S[1] * 0.6 && Math.abs(difH(o[2], S[2])) <= 20; };
+    const grupos = new Map(); let areaP = 0, yaSe = 0;
+    // textos de la pieza: para saber qué texto va ENCIMA de cada forma o caja («FIN» sobre el triángulo de «Diagonal»)
+    const textos = [...d.body.querySelectorAll('*')].filter((e) => !e.closest('svg') && [...e.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.textContent)) && visible(e)).map((e) => [e, e.getBoundingClientRect()]);
+    const encima = (el, r) => textos.filter(([t, q]) => { if (t === el || el.contains(t)) return false; const x = q.left + q.width / 2, y = q.top + q.height / 2; return x > r.left && x < r.right && y > r.top && y < r.bottom && x >= 0 && y >= 0 && x < W && y < H && d.elementsFromPoint(x, y).includes(el); }).map(([t]) => t);
+    for (const el of d.body.querySelectorAll('*')) {
+      if (!visible(el)) continue;
+      const cs = w.getComputedStyle(el), enSvg = !!el.closest('svg'), forma = enSvg && w.SVGGeometryElement && el instanceof w.SVGGeometryElement;
+      if (enSvg && !forma) continue;
+      const pinta = [];   // [papel, color]
+      let grad = null;   // forma rellena con un degradado SVG del principal (el triángulo de «Diagonal»): se cambian sus paradas
+      if (forma) {
+        const f = rgbaDe(cs.fill), u = String(cs.fill).match(/url\("?#([^")]+)"?\)/);
+        if (f && +cs.fillOpacity > 0.9) pinta.push(['forma', f]);
+        else if (u && +cs.fillOpacity > 0.9) {
+          const gr = d.getElementById(u[1]), st = gr ? [...gr.querySelectorAll('stop')] : [];
+          const cl = st.map((s) => { const c = rgbaDe(w.getComputedStyle(s).stopColor); if (c && !/rgba?\(/.test(String(w.getComputedStyle(s).stopColor))) c.mezcla = true; return c; });
+          if (cl.length && cl.every((c) => c && c[3] >= 0.9 && tonoP(okDe(rgbK(c))))) { grad = st; const c = cl[0]; c.mezcla = true; pinta.push(['forma', c]); }
+        }
+      }
+      else {
+        if ([...el.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.textContent))) {
+          let t = rgbaDe(cs.webkitTextFillColor); if (!t || t[3] < 0.5) t = rgbaDe(cs.color);
+          if (t && t[3] >= 0.5) pinta.push(['texto', t]);
+        }
+        const bi = cs.backgroundImage, bc = rgbaDe(cs.backgroundColor);
+        if (bc && bc[3] > 0.9 && (!bi || bi === 'none') && !/text/.test(cs.webkitBackgroundClip || cs.backgroundClip || '')) pinta.push(['caja', bc]);
+      }
+      if (!pinta.length) continue;
+      const { r, a } = caja(el);
+      if (a < 1) continue;
+      const cn = typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '';
+      for (const [papel, c] of pinta) {
+        if (esS(c) && a >= AREA * 0.002 && !rivales.has(rgbK(c))) yaSe += a;   // la caja del rival no cuenta: es del rival
+        let k = null, b = false;
+        if (esP(c)) { areaP += a; k = papel + (grad ? '~degradado' : '') + '|' + el.tagName + '|' + cn + '|' + rgbK(c); }
+        // plan B (si no hay otro acento): lo BLANCO pequeño encima del principal: el texto de su etiqueta («MANLLEU» blanco
+        // en su cajita roja), la etiqueta blanca sobre el fondo rojo (con su texto del principal), rayos y flechas blancas
+        else if (a <= AREA * (papel === 'texto' ? 0.02 : papel === 'forma' ? 0.06 : 0.015)) {
+          const o = okDe(rgbK(c));
+          if (o[1] < ACROMA && o[0] > 0.9) { k = 'B|' + papel + '|' + el.tagName + '|' + cn + '|' + rgbK(c); b = true; }
+        }
+        if (!k) continue;
+        if (!grupos.has(k)) grupos.set(k, { papel, b, c, els: [], a: 0 });
+        // lo de detrás sin píxeles (por si el navegador no deja leerlos): [contraste con el 2.º color, color de detrás]
+        let m = Infinity, fondoC = null;
+        for (const [x, y] of puntos(r)) { const Y = detras(el, x, y, papel === 'texto'); if (Y == null) { m = 0; break; } m = Math.min(m, razon(YS, Y)); fondoC = fondoC || (ultimo && okDe(rgbK(ultimo))); }
+        const g = grupos.get(k); g.els.push({ el, r, a, con: m, fondo: fondoC, grad, sobre: papel === 'texto' || b ? [] : encima(el, r) }); g.a += a;
+      }
+    }
+    // el 2.º color ya se ve (lo ha puesto el diseño, p. ej. «Foco» con su degradado): no hace falta más
+    if (yaSe >= AREA * 0.004) { hechos.yaSeVe = +(yaSe / AREA * 100).toFixed(2); return { hechos }; }
+    if (!grupos.size) return { hechos };
+    const todos = [...grupos.values()];
+
+    // lo de detrás medido en píxeles: se pinta la pieza (como un fotograma del vídeo) sin los textos candidatos y
+    // otra vez sin las cajas y formas candidatas, y se mira la luz y el color en varios puntos de cada uno
+    async function foto(oculta) {
+      const guarda = [];
+      for (const g of todos) for (const x of g.els) if (oculta(g)) {
+        guarda.push([x.el, x.el.getAttribute('style')]);
+        if (g.papel === 'texto') { x.el.style.setProperty('color', 'transparent', 'important'); x.el.style.setProperty('-webkit-text-fill-color', 'transparent', 'important'); x.el.style.setProperty('text-shadow', 'none', 'important'); x.el.style.setProperty('-webkit-text-stroke', '0', 'important'); }
+        else x.el.style.setProperty('visibility', 'hidden', 'important');
+      }
+      let txt;
+      try {
+        const raiz = d.documentElement.cloneNode(true);
+        raiz.querySelectorAll('script,link').forEach((e) => e.remove());
+        txt = new XMLSerializer().serializeToString(raiz);
+      } finally { for (const [e, s] of guarda) { if (s == null) e.removeAttribute('style'); else e.setAttribute('style', s); } }
+      const im = await imagen('data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' + txt + '</foreignObject></svg>'));
+      const k = 0.25, cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+      const g2 = cv.getContext('2d', { willReadFrequently: true }); g2.drawImage(im, 0, 0, cv.width, cv.height);
+      const px = g2.getImageData(0, 0, cv.width, cv.height).data;
+      return (x, y) => { const i = (Math.min(cv.height - 1, Math.round(y * k)) * cv.width + Math.min(cv.width - 1, Math.round(x * k))) * 4; return [px[i], px[i + 1], px[i + 2], 1]; };
+    }
+    async function medir() {
+      const fT = await foto((g) => g.papel === 'texto'), fC = await foto((g) => g.papel !== 'texto');
+      for (const g of todos) for (const x of g.els) {
+        const f = g.papel === 'texto' ? fT : fC, cs = puntos(x.r).map(([px, py]) => f(px, py));
+        const con = cs.map((c) => razon(YS, Yrel(c))).sort((a, b) => a - b);
+        x.con = con[Math.min(1, con.length - 1)];            // el 2.º peor punto (una mota de la foto no manda)
+        const med = cs.slice().sort((a, b) => Yrel(a) - Yrel(b))[cs.length >> 1];
+        x.fondo = okDe(rgbK(med));
+      }
+      hechos.pixeles = true;
+    }
+    function decide() {
+      const oscurecer = new Map();   // cajitas que pasan al 2.º color: su texto blanco, a oscuro si no se lee
+      const filo = new Set();        // formas y cajas medianas que se despegan del fondo con un filo oscuro
+      const vale = (g) => g.els.every((x) => {
+        const { el, a, con, fondo, sobre } = x;
+        // lo blanco del plan B tiene que estar encima del principal
+        if (g.b && !(fondo && tonoP(fondo))) return false;
+        // forma o caja mediana con texto encima (el triángulo con «FIN», etiquetas, cintas): vale aunque contraste poco con
+        // el fondo si el texto de encima se lee (≥ 4,5:1, con su color de ahora); si no tiene borde ni sombra, filo oscuro
+        if (g.papel !== 'texto' && sobre.length) {
+          if (a > AREA * 0.08 || (g.papel === 'caja' && conEscudo(el))) return false;
+          if (!sobre.every((t) => { const cs = w.getComputedStyle(t); if (cs.display === 'none' || cs.visibility === 'hidden') return true; let c = rgbaDe(cs.webkitTextFillColor); if (!c || c[3] < 0.5) c = rgbaDe(cs.color); return !!c && c[3] >= 0.5 && razon(Yrel(c), YS) >= 4.5; })) return false;
+          if (g.papel === 'caja' && !contenido(el).every((y) => y.tipo === 'texto' && y.c && razon(Yrel(y.c), YS) >= 4.5)) return false;
+          if (con < 3) filo.add(x);
+          return true;
+        }
+        // formas y cajitas sin texto encima del principal (amarillo sobre rojo): basta 2,5:1; el resto, 3:1
+        if (con < ((g.papel === 'forma' || (g.papel === 'caja' && !contenido(el).length)) && fondo && tonoP(fondo) ? 2.5 : 3)) return false;
+        if (g.papel === 'texto') return a <= AREA * 0.06;
+        // cajas y formas pequeñas; las cajas, sin escudo dentro y con su contenido legible sobre el 2.º color
+        // (si su texto no se lee, pasa a oscuro, como en la caja del rival)
+        if (a > AREA * (g.b && g.papel === 'forma' ? 0.06 : 0.03)) return false;
+        if (g.papel === 'caja') {
+          if (conEscudo(el)) return false;
+          const cont = contenido(el);
+          if (!cont.every((x) => x.tipo === 'texto' && x.c && (razon(Yrel(x.c), YS) >= 3 || razon(Yosc, YS) >= 4.5))) return false;
+          oscurecer.set(el, cont.filter((x) => razon(Yrel(x.c), YS) < 3).map((x) => x.e));
+        }
+        return true;
+      });
+      const pon = (g) => {
+        for (const x of g.els) {
+          const el = x.el, cs = w.getComputedStyle(el);
+          if (filo.has(x)) {
+            if (g.papel === 'forma' && (cs.stroke === 'none' || !(parseFloat(cs.strokeWidth) > 0))) { el.style.setProperty('stroke', 'rgba(20,20,20,.55)', 'important'); el.style.setProperty('stroke-width', '3px', 'important'); }
+            else if (g.papel === 'caja' && (!cs.boxShadow || cs.boxShadow === 'none') && !(parseFloat(cs.borderTopWidth) > 0)) el.style.setProperty('box-shadow', '0 0 0 2px rgba(20,20,20,.5)', 'important');
+          }
+          if (x.grad) {
+            // degradado SVG: las paradas pasan al 2.º color (las más claras, al 2.º color con un poco de blanco)
+            const L0 = okDe(rgbK(rgbaDe(w.getComputedStyle(x.grad[0]).stopColor)))[0];
+            for (const st of x.grad) { const L = okDe(rgbK(rgbaDe(w.getComputedStyle(st).stopColor)))[0]; st.style.setProperty('stop-color', L > L0 + 0.03 ? 'color-mix(in srgb,' + Shex + ' 75%,#fff)' : Shex, 'important'); }
+          }
+          else if (g.papel === 'forma') el.style.setProperty('fill', Shex, 'important');
+          else if (g.papel === 'caja') {
+            el.style.setProperty('background-color', Shex, 'important');
+            for (const t of oscurecer.get(el) || []) { t.style.setProperty('color', OSCURO, 'important'); t.style.setProperty('-webkit-text-fill-color', OSCURO, 'important'); }
+          }
+          else { el.style.setProperty('color', Shex, 'important'); el.style.setProperty('-webkit-text-fill-color', Shex, 'important'); }
+        }
+        hechos.acentos.push({ papel: (g.b ? 'B ' : '') + g.papel, n: g.els.length, que: (g.els[0].el.textContent || g.els[0].el.tagName).trim().slice(0, 20) });
+      };
+      // los más pequeños primero, sin pasar de la mitad de lo que pinta el principal
+      let usado = 0;
+      // (vale() se mira justo antes de cambiar cada grupo: los textos de encima pueden haber cambiado ya)
+      if (w.__depuraSegundo) hechos.dbg = todos.map((g) => [g.papel, g.b, Math.round(g.a / AREA * 1000) / 10, g.els.map((x) => [x.el.tagName, +x.con.toFixed(2), x.sobre.length, !!x.grad])]);
+      for (const g of todos.filter((g) => !g.b).sort((a, b) => a.a - b.a)) {
+        if (usado + g.a > areaP * 0.5 || !vale(g)) continue;
+        usado += g.a; pon(g);
+      }
+      // plan B: ningún acento del principal sirve → lo blanco pequeño sobre el principal (el principal no pierde nada)
+      if (!hechos.acentos.length) for (const g of todos.filter((g) => g.b && vale(g)).sort((a, b) => a.a - b.a).slice(0, 2)) pon(g);
+    }
+    return { hechos, medir, decide };
+  }
+
   // el fundido de cortes deja máscaras con listas de distinto largo («…, none, none»): en la captura (SVG) eso
   // esconde la capa entera. Se reescriben todas las listas con el mismo número de capas que la imagen de máscara.
   function arreglaMascaras(w) {
@@ -1531,6 +1821,95 @@
       for (const m of (v || '').matchAll(/url\("?([^")]+)"?\)/g)) urls.add(m[1]);
     await Promise.all([...urls].map((u) => { const i = new w.Image(); i.src = u; return i.decode().catch(() => 0); }).concat([...d.images].map((i) => i.decode().catch(() => 0))));
   }
+  // ── QUITAR ELEMENTOS (15/12/2026) ──
+  // Al cargar la plantilla, cada elemento lleva data-gid = su ruta en el DOM («3.0.2:polygon»): es estable, así la lista
+  // datos.ocultos = ['3.0.2:polygon', …] quita lo mismo al recargar y en el vídeo que se descarga (va en el HTML capturado).
+  // Lo que el motor añade después (foto añadida…) lleva «x» delante. Se esconde con visibility: nada se mueve y la
+  // animación sigue igual (el elemento sigue ahí). Base para «combinar plantillas» más adelante.
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function rutaGid(el, raiz) { const r = []; for (let e = el; e && e !== raiz; e = e.parentElement) r.unshift([...e.parentElement.children].indexOf(e)); return r.join('.') + ':' + el.tagName.toLowerCase(); }
+  const sinGid = (e) => /^(script|style|link|meta|defs|title)$/i.test(e.tagName) || !!e.closest('defs');
+  function marcaGid(w) { const b = w.document.body; for (const e of b.querySelectorAll('*')) if (!sinGid(e)) e.setAttribute('data-gid', rutaGid(e, b)); }
+  function cajaGid(w, e, W, H) {
+    const r = e.getBoundingClientRect(); let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+    const m = /^inset\(([^)]*)\)/.exec(w.getComputedStyle(e).clipPath || '');
+    if (m) {
+      const v = m[1].split(/\s+round\s+/)[0].trim().split(/\s+/), px = (s, l) => (/%$/.test(s) ? parseFloat(s) / 100 * l : parseFloat(s)) || 0;
+      const [t, ri = t, bo = t, le = ri] = v;
+      y0 += px(t, r.height); x1 -= px(ri, r.width); y1 -= px(bo, r.height); x0 += px(le, r.width);
+    }
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
+    return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+  }
+  function marcaNuevos(w, W, H) {
+    const b = w.document.body, grande = new Map();
+    const esGrande = (g) => { if (!grande.has(g)) { const c = cajaGid(w, g, W, H); grande.set(g, c.w * c.h >= 0.7 * W * H); } return grande.get(g); };
+    for (const e of b.querySelectorAll('*')) {
+      if (e.hasAttribute('data-gid') || sinGid(e)) continue;
+      const a = e.parentElement && e.parentElement.closest('[data-gid]');
+      if (a && !esGrande(a)) continue;
+      e.setAttribute('data-gid', 'x' + rutaGid(e, b));
+    }
+  }
+  // ¿el propio elemento pinta algo? (texto, imagen, forma, fondo, borde, sombra). Los contenedores vacíos no se eligen.
+  function pintaAlgo(w, e) {
+    if (e.namespaceURI === SVGNS) return !/^(svg|g)$/i.test(e.tagName);
+    if (/^(IMG|CANVAS|VIDEO)$/.test(e.tagName)) return true;
+    if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return true;
+    const s = w.getComputedStyle(e), nada = (c) => !c || c === 'transparent' || /,\s*0\)$/.test(c);
+    if (s.backgroundImage !== 'none' || (s.webkitMaskImage && s.webkitMaskImage !== 'none')) return true;
+    if (!nada(s.backgroundColor) || s.boxShadow !== 'none') return true;
+    for (const l of ['Top', 'Right', 'Bottom', 'Left']) if (parseFloat(s['border' + l + 'Width']) > 0 && s['border' + l + 'Style'] !== 'none' && !nada(s['border' + l + 'Color'])) return true;
+    for (const p of ['::before', '::after']) { const c = w.getComputedStyle(e, p).content; if (c && c !== 'none' && c !== 'normal') return true; }
+    return false;
+  }
+  function seVe(w, e) {
+    if (w.getComputedStyle(e).visibility !== 'visible') return false;
+    let o = 1; for (let x = e; x && x !== w.document.documentElement; x = x.parentElement) o *= +w.getComputedStyle(x).opacity;
+    return o > 0.04;
+  }
+  function tipoGid(w, e, c, W, H) {
+    const tag = e.tagName.toLowerCase();
+    const t = e.namespaceURI === SVGNS && !/^(text|tspan|textpath)$/.test(tag) ? '' : (e.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) return { tipo: 'texto', texto: t.length > 18 ? t.slice(0, 17) + '…' : t };
+    const img = tag === 'img' || tag === 'image' || tag === 'canvas' || (e.namespaceURI !== SVGNS && w.getComputedStyle(e).backgroundImage.includes('url('));
+    if (img) return { tipo: e.hasAttribute('data-foto-extra') || c.w * c.h > 0.12 * W * H ? 'foto' : 'imagen' };
+    if (Math.min(c.w, c.h) <= 14) return { tipo: 'raya' };
+    return { tipo: e.namespaceURI === SVGNS ? 'forma' : 'caja' };
+  }
+  const medidasGid = (w) => { const pz = w.__pieza || {}; return [pz.w || w.innerWidth, pz.h || w.innerHeight]; };
+  // Grada.elementoEn(w, x, y) → {id, caja:{x,y,w,h}, tipo:'texto'|'imagen'|'foto'|'raya'|'caja'|'forma', texto?} | null
+  // El elemento con sentido más pequeño bajo ese punto (coordenadas de la pieza). Nunca el fondo ni capas de todo el lienzo.
+  G.elementoEn = (w, x, y) => {
+    const d = w.document, [W, H] = medidasGid(w);
+    let pe = d.getElementById('grada-toque');
+    if (!pe) { pe = d.createElement('style'); pe.id = 'grada-toque'; pe.textContent = '*{pointer-events:auto!important}'; d.head.appendChild(pe); }
+    for (const el of d.elementsFromPoint(x, y)) {
+      if (el === d.documentElement || el === d.body) break;
+      const g = el.closest('[data-gid]');
+      if (!g || !pintaAlgo(w, el) || !seVe(w, g)) continue;
+      const c = cajaGid(w, g, W, H);
+      if (c.w * c.h < 4 || c.w * c.h >= 0.7 * W * H) continue;
+      if (x < c.x - 2 || x > c.x + c.w + 2 || y < c.y - 2 || y > c.y + c.h + 2) continue;   // parte recortada: no se ve
+      return Object.assign({ id: g.getAttribute('data-gid'), caja: c }, tipoGid(w, g, c, W, H));
+    }
+    return null;
+  };
+  // Grada.cajaDe(w, id) → la caja y el nombre de un elemento (para enseñar la lista de lo quitado)
+  G.cajaDe = (w, id) => {
+    const g = w.document.querySelector('[data-gid="' + String(id).replace(/["\\]/g, '') + '"]'); if (!g) return null;
+    const [W, H] = medidasGid(w), c = cajaGid(w, g, W, H);
+    return Object.assign({ id, caja: c }, tipoGid(w, g, c, W, H));
+  };
+  // Grada.ocultar(w, ids): esconde esos elementos (y lo que llevan dentro). Se puede llamar las veces que haga falta.
+  G.ocultar = (w, ids) => {
+    const d = w.document; let s = d.getElementById('grada-ocultos');
+    if (!s) { s = d.createElement('style'); s.id = 'grada-ocultos'; d.head.appendChild(s); }
+    const l = [...new Set((ids || []).filter((i) => typeof i === 'string' && /^x?[\d.]+:[\w-]+$/.test(i)))];
+    s.textContent = l.length ? l.map((i) => '[data-gid="' + i + '"],[data-gid="' + i + '"] *').join(',') + '{visibility:hidden!important}' : '';
+    w.__ocultos = l;
+    return l;
+  };
   G.montar = async (iframe, id, datos, op = {}) => {
     const avisa = op.alProgreso || (() => {});
     avisa('preparando', 0, '');
@@ -1551,6 +1930,7 @@
     // las stories hechas a partir del post se recolocan con su propio script (deja <pre id="hist"> al acabar):
     // hay que esperarlo, si no el vídeo sale con la maqueta del post (franja negra abajo)
     if (h.includes("p.id='hist'")) { const t0 = Date.now(); while (!w.document.getElementById('hist') && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 30)); }
+    marcaGid(w);   // quitar elementos: ruta estable de cada elemento de la plantilla (antes de tocar nada)
     if (op.alMontar) op.alMontar(w);
     w.__ajustes = ajustaTextos(w, ejemplo.replace(/<head>/i, '<head><base href="' + G.base + '">'), pz.w, pz.h);
     w.__momento = pz.m;
@@ -1562,6 +1942,8 @@
     // colores del club: cada texto, como mínimo tan legible como en el ejemplo (si no, se ajusta su luz)
     w.__mapaColor = mapa;
     try { w.__contraste = contrasteClub(w, mapa); } catch (e) { w.__contraste = []; w.__contrasteError = String(e && e.message || e); }
+    // 2.º color del club en los acentos y contenido legible en la caja del rival (15/12/2026)
+    try { w.__segundo = await segundoColor(w, pz, datos || {}, op.conEjemplo ? null : mapa); } catch (e) { w.__segundoError = String(e && e.message || e); }
     if (op.antesDeAnimar) op.antesDeAnimar(w);
     w.__VAR = pz.var; w.__PAPEL = pz.papel;
     COREO = COREO || await texto('lib/coreografia.js');
@@ -1571,6 +1953,8 @@
     if (!op.sinRotulos) { try { (await cargaRotulos()).aplicar(w, pz, datos || {}); } catch (e) { w.__rotulosError = String(e && e.message || e); } }
     if (!w.__fotos) { const x = await fotoExtra(w, pz, datos || {}); if (x) w.__fotos = x; }
     w.__pieza = pz;
+    // quitar elementos: lo añadido al montar también se puede quitar; y se esconde lo que el usuario quitó
+    try { marcaNuevos(w, pz.w, pz.h); G.ocultar(w, (datos || {}).ocultos); } catch (e) { w.__ocultosError = String(e && e.message || e); }
     return w;
   };
 
@@ -1613,6 +1997,8 @@
       const mov = movil == null ? G.movil : movil;
       const OW = mov ? 720 : W, OH = mov ? Math.round(H * 720 / W / 2) * 2 : H;
       const tl = w.__grada.tl; tl.pause(0);
+      // quitar elementos: para el vídeo solo hace falta la marca de lo quitado (cada foto lleva el HTML entero: más ligero)
+      { const q = new Set(w.__ocultos || []); w.document.querySelectorAll('[data-gid]').forEach((e) => { if (!q.has(e.getAttribute('data-gid'))) e.removeAttribute('data-gid'); }); }
       const DUR = w.__grada.dur || 6.5, N = Math.round(DUR * FPS);
       const vc = await codecVideo(OW, OH, mov); if (!vc) throw new Error('Este navegador no puede codificar H.264.');
       // sonido (antes del vídeo: así se sabe si va con o sin audio)

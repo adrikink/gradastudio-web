@@ -191,6 +191,9 @@
     const cambiaEstilo = !S.pieza || S.pieza.estilo !== p.estilo;
     S.pieza = p; S.momento = p.momento; S.formato = p.formato; S.estiloElegido[p.momento] = p.estilo;
     if (cambiaEstilo) S.raw = {};
+    // lo quitado de la pieza es de esa pieza: al cambiar de plantilla (o de formato) se empieza limpio
+    if (S.datos.ocultosDe && S.datos.ocultosDe !== p.id) { delete S.datos.ocultos; delete S.datos.ocultosDe; }
+    marcaQ = null; pintaQuitar();
     try { S.cs = await Motor.campos(p); } catch (e) { S.cs = []; toast('No se pudieron leer los datos de este estilo'); }
     if (S.pieza !== p) return;
     aplicaClub(); S.resultado = null; guardaUltimo();
@@ -341,6 +344,8 @@
     for (const c of S.cs) { if (c.tipo === 'foto') continue; const v = valorMotor(c); if (v != null && (v !== '' || (c.s && (c.s.k === 'goles' || c.s.k === 'once')))) out[c.id] = v; }
     out.enCasa = S.datos.lado !== 'fuera';
     out.deporte = vDep(); out.idioma = vIdi();
+    // elementos que el usuario ha quitado de esta pieza (el motor los esconde también en el vídeo)
+    if (ocultosQ().length) out.ocultos = ocultosQ().slice();
     // rival sin escudo: uno provisional con su inicial (así no queda un cuadro en blanco)
     for (const c of S.cs) if (c.s && c.s.k === 'escudoRival' && !S.datos.escudoRival && S.datos.rival) out[c.id] = monograma(S.datos.rival, '#5b5a62', '#ffffff');
     if (tieneFoto()) {
@@ -445,7 +450,7 @@
     // una corrección («el mvp fue Ruiz») solo cambia lo que dice; un partido nuevo empieza limpio
     const soloDetalle = !d.rival && d.gf == null && !d.fecha && !d.hora && !d.once && !d.entra && !d.sale;
     if (S.momento && (soloDetalle || !r.momento)) { if (d.goles && !d.goles.length) delete d.goles; Object.assign(S.datos, d); }
-    else { const dep = S.datos.deporte, idi = S.datos.idioma; S.datos = {}; S.raw = {}; aplicaClub(); if (idi) S.datos.idioma = idi; if (dep && !d.deporte) S.datos.deporte = dep; Object.assign(S.datos, d); }
+    else { const dep = S.datos.deporte, idi = S.datos.idioma, oc = S.datos.ocultos, ocD = S.datos.ocultosDe; S.datos = {}; if (oc) { S.datos.ocultos = oc; S.datos.ocultosDe = ocD; } S.raw = {}; aplicaClub(); if (idi) S.datos.idioma = idi; if (dep && !d.deporte) S.datos.deporte = dep; Object.assign(S.datos, d); }
     if (S.datos.deporte === depClub()) delete S.datos.deporte;
     if (d.deporte && d.deporte !== depClub()) toast(tt_('Vídeo de') + ' ' + tt_(NOM_DEP[d.deporte]).toLowerCase(), 2400);
     if (r.momento && r.momento !== S.momento) await ponMomento(r.momento);
@@ -764,7 +769,7 @@
     if (!S.pieza || !S.cs.length || !previaAbierta()) return;
     if (S.resultado) { muestraResultado(); return; }
     if (montando) { otraVez = true; return; }
-    montando = true; $('lienzo').classList.add('carga');
+    montando = true; $('lienzo').classList.add('carga'); marcaQ = null; pintaMarcaQ();
     const p = S.pieza, fr = $('fr');
     quitaVideo();
     $('lienzo').classList.toggle('post', p.formato === 'post');
@@ -775,7 +780,7 @@
       if (ventana && ventana.__grada) { ventana.__grada.tl.play(0); sigue(); }
       $('ppNota').textContent = 'Así quedará con tus datos. Pulsa «Crear vídeo» para tenerlo.';
     } catch (e) { $('ppNota').textContent = 'No se pudo enseñar la vista previa, pero puedes crear el vídeo igual.'; }
-    montando = false; $('lienzo').classList.remove('carga');
+    montando = false; $('lienzo').classList.remove('carga'); pintaQuitar();
     if (otraVez) { otraVez = false; previa(); }
   }
   function escala() { if (!S.pieza) return; const l = $('lienzo'); $('fr').style.transform = `scale(${l.clientWidth / S.pieza.w})`; }
@@ -822,6 +827,7 @@
     $('ppMas').classList.remove('oculto'); $('pp').classList.add('listo');
     $('crearM').classList.remove('pri');
     $('ppNota').textContent = `¡Listo! ${it.nombre} · tardó ${it.seg} s. Guardado en «Mis vídeos».`;
+    pintaQuitar();
   }
   function abrePrevia() { ir('crear'); }
   function cierraPrevia() { /* en móvil la vista previa vive en el editor */ }
@@ -830,6 +836,102 @@
   $('ppComp').onclick = () => { if (S.resultado) compartir(S.resultado.blob, nombreArchivo(S.resultado)); else crear(); };
   $('ppOtro').onclick = () => { cierraPrevia(); S.otroEstilo = true; ir('estilos'); toast('Elige otro estilo: lo creo con los mismos datos', 3200); };
   $('ppDatos').onclick = () => { cierraPrevia(); ir('crear'); };
+
+  // =================================================================
+  // QUITAR ELEMENTOS DE LA PIEZA (15/12/2026)
+  // Pasar el ratón marca un elemento; pulsar lo quita (en el móvil: tocar marca, tocar otra vez o «Quitar» lo quita).
+  // La lista va en S.datos.ocultos (ids estables del motor) + S.datos.ocultosDe (la pieza): viaja con «Mis vídeos» y el
+  // motor la aplica al montar, también en el vídeo que se descarga.
+  // =================================================================
+  const NOM_TIPO = { texto: 'Texto', imagen: 'Imagen', foto: 'Foto', raya: 'Raya', caja: 'Caja', forma: 'Forma' };
+  let marcaQ = null, punteroQ = 'mouse', rafQ = null;
+  const ocultosQ = () => (S.pieza && S.datos.ocultosDe === S.pieza.id && Array.isArray(S.datos.ocultos) ? S.datos.ocultos : []);
+  const puedeQuitar = () => !!(ventana && ventana.__grada && S.pieza && !S.resultado && !S.creando && !montando);
+  const tactil = () => matchMedia('(pointer:coarse)').matches;
+  function puntoQ(e) { const r = $('lienzo').getBoundingClientRect(), k = r.width / S.pieza.w; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+  function pintaMarcaQ() {
+    const m = $('marcaQ'), b = $('quitarQ'); if (!m) return;
+    m.classList.remove('fantasma');
+    const c = marcaQ && puedeQuitar() && Motor.cajaDe(ventana, marcaQ.id);
+    $('toqueQ').style.cursor = c ? 'pointer' : '';
+    if (!c) { m.hidden = true; b.hidden = true; cancelAnimationFrame(rafQ); rafQ = null; return; }
+    const k = $('lienzo').clientWidth / S.pieza.w, x = c.caja.x * k, y = c.caja.y * k, w = c.caja.w * k, h = c.caja.h * k;
+    Object.assign(m.style, { left: (x - 4) + 'px', top: (y - 4) + 'px', width: (w + 8) + 'px', height: (h + 8) + 'px' });
+    m.hidden = false;
+    // en el móvil, un botón «Quitar» pegado a lo marcado (debajo; si no cabe, encima)
+    b.hidden = punteroQ === 'mouse';
+    if (!b.hidden) {
+      const L = $('lienzo'), bw = b.offsetWidth || 90, bh = b.offsetHeight || 36;
+      const top = y + h + 10 + bh < L.clientHeight ? y + h + 10 : Math.max(4, y - bh - 10);
+      b.style.left = Math.max(4, Math.min(L.clientWidth - bw - 4, x + w / 2 - bw / 2)) + 'px'; b.style.top = top + 'px';
+    }
+    // lo marcado se mueve con la animación: se sigue mientras esté marcado
+    if (!rafQ) { const paso = () => { rafQ = null; if (marcaQ) { pintaMarcaQ(); } }; rafQ = requestAnimationFrame(paso); }
+  }
+  function ponOcultos(l) {
+    if (l.length) { S.datos.ocultos = l; S.datos.ocultosDe = S.pieza.id; } else { delete S.datos.ocultos; delete S.datos.ocultosDe; }
+    marcaQ = null;
+    // si se estaba viendo el vídeo ya creado, se vuelve a la vista previa con el cambio
+    if (S.resultado) { S.resultado = null; previaPronto(); } else if (ventana && ventana.__grada) Motor.ocultar(ventana, l);
+    pintaMarcaQ(); pintaQuitar(); guardaUltimo();
+  }
+  function quitaQ(id) { if (!id || ocultosQ().includes(id)) return; ponOcultos(ocultosQ().concat(id)); }
+  function deshacerQ() { const l = ocultosQ(); if (l.length) ponOcultos(l.slice(0, -1)); }
+  function nombreQ(id) {
+    const c = ventana && ventana.__grada ? Motor.cajaDe(ventana, id) : null;
+    if (!c) return { t: tt_('Elemento'), dato: false };
+    return c.tipo === 'texto' ? { t: '«' + c.texto + '»', dato: true } : { t: tt_(NOM_TIPO[c.tipo] || 'Elemento'), dato: false };
+  }
+  function pintaQuitar() {
+    const q = $('quitar'); if (!q) return;
+    const l = ocultosQ();
+    q.classList.toggle('oculto', !S.pieza || (!l.length && !!S.resultado));
+    const ayuda = tactil() ? 'Toca algo del diseño para quitarlo.' : 'Pasa el ratón por el diseño y pulsa lo que quieras quitar.';
+    q.innerHTML = !l.length ? `<span class="q-ayuda">${ico('tijera')}${esc(tt_(ayuda))}</span>`
+      : `<button type="button" class="q-b" data-q="deshacer">${ico('deshacer')}${esc(tt_('Deshacer'))}</button>`
+        + (l.length > 1 ? `<button type="button" class="q-b" data-q="todo">${esc(tt_('Restaurar todo'))}</button>` : '')
+        + `<div class="q-lista" aria-label="${esc(tt_('Lo que has quitado'))}">${l.map(id => { const n = nombreQ(id); return `<button type="button" class="q-chip" data-q="poner" data-id="${esc(id)}" title="${esc(tt_('Volver a poner'))}"><span ${n.dato ? 'data-no-t' : ''}>${esc(n.t)}</span>${ico('otra')}</button>`; }).join('')}</div>`;
+  }
+  $('quitar').onclick = e => {
+    const b = e.target.closest('[data-q]'); if (!b) return;
+    if (b.dataset.q === 'deshacer') deshacerQ();
+    else if (b.dataset.q === 'todo') ponOcultos([]);
+    else if (b.dataset.q === 'poner') ponOcultos(ocultosQ().filter(x => x !== b.dataset.id));
+  };
+  // al pasar el ratón por una ficha de lo quitado, se marca (con raya discontinua) dónde estaba
+  function fantasmaQ(id) {
+    const m = $('marcaQ'), c = id && puedeQuitar() && Motor.cajaDe(ventana, id);
+    m.classList.toggle('fantasma', !!c);
+    if (!c) { pintaMarcaQ(); return; }
+    const k = $('lienzo').clientWidth / S.pieza.w;
+    Object.assign(m.style, { left: (c.caja.x * k - 4) + 'px', top: (c.caja.y * k - 4) + 'px', width: (c.caja.w * k + 8) + 'px', height: (c.caja.h * k + 8) + 'px' });
+    m.hidden = false;
+  }
+  $('quitar').addEventListener('pointerover', e => { const b = e.target.closest('[data-q="poner"]'); if (b && e.pointerType === 'mouse') fantasmaQ(b.dataset.id); });
+  $('quitar').addEventListener('pointerout', e => { const b = e.target.closest('[data-q="poner"]'); if (b && !b.contains(e.relatedTarget)) fantasmaQ(null); });
+  const toqueQ = $('toqueQ');
+  toqueQ.addEventListener('pointerdown', e => { punteroQ = e.pointerType || 'mouse'; });
+  toqueQ.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    punteroQ = 'mouse';
+    if (!puedeQuitar()) { if (marcaQ) { marcaQ = null; pintaMarcaQ(); } return; }
+    const [x, y] = puntoQ(e), h = Motor.elementoEn(ventana, x, y);
+    if ((h && h.id) !== (marcaQ && marcaQ.id)) { marcaQ = h; pintaMarcaQ(); }
+  });
+  toqueQ.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && marcaQ) { marcaQ = null; pintaMarcaQ(); } });
+  toqueQ.addEventListener('click', e => {
+    if (!puedeQuitar()) return;
+    const [x, y] = puntoQ(e), h = Motor.elementoEn(ventana, x, y);
+    if (punteroQ === 'mouse') { if (h) quitaQ(h.id); return; }
+    // dedo: el primer toque marca; el segundo (sobre lo mismo) lo quita
+    if (h && marcaQ && h.id === marcaQ.id) quitaQ(h.id);
+    else { marcaQ = h; pintaMarcaQ(); }
+  });
+  $('quitarQ').onclick = e => { e.stopPropagation(); if (marcaQ) quitaQ(marcaQ.id); };
+  addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && ocultosQ().length && previaAbierta()) { e.preventDefault(); deshacerQ(); }
+    if (e.key === 'Escape' && marcaQ) { marcaQ = null; pintaMarcaQ(); }
+  });
 
   // =================================================================
   // HERRAMIENTAS DEL EDITOR (móvil): cada una abre su panel desde abajo
