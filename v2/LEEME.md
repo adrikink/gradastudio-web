@@ -7,3 +7,8 @@ Probar: `node v2/lib/entiende.test.mjs` · URL: `?prueba=memoria`, `?prueba=nave
 ## Con foto / Sin foto (13/12/2026)
 - Interruptor grande «Con foto / Sin foto» en Inicio, Estilos y recomendados; se guarda en el dispositivo (`grada_v2_confoto`, por defecto con foto). Al elegir un diseño, el editor arranca en ese modo; en Fotos se cambia.
 - Sin foto: miniaturas `d/sf/*-sf.webp` (el escudo ocupa el hueco, centrado). Con foto en diseños sin hueco: si cabe, la foto se añade sola (`d/cf/*-cf.webp`); lista en `prueba-generador/fotos_extra.json`.
+
+## Quitar elementos de la pieza (15/12/2026)
+- En la vista previa: pasar el ratón marca un elemento, pulsar lo quita (móvil: tocar marca, «Quitar» o un segundo toque lo quita). «Deshacer» (y Cmd/Ctrl+Z), fichas «volver a poner» y «Restaurar todo».
+- Se guarda en `S.datos.ocultos` (ids estables `ruta:etiqueta`, p. ej. `0.5:polygon`) + `S.datos.ocultosDe` (la pieza). Viaja con «Mis vídeos» y lo último usado; al cambiar de plantilla o de formato se borra.
+- Motor (`prueba-generador/lib/generador.js`): `marcaGid` pone `data-gid` al cargar la plantilla; `Grada.ocultar(w, ids)`, `Grada.elementoEn(w, x, y)`, `Grada.cajaDe(w, id)`. `montar` aplica `datos.ocultos`, así que el vídeo descargado sale igual. Nunca se elige nada que cubra el 70 % del lienzo o más.

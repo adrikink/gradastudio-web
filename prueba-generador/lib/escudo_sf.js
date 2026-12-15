@@ -87,7 +87,7 @@
       h.top(t, (m ? h.r(m).bottom : h.H * 0.2) + h.H * 0.01);
     } },
     mvp: { pos: 'centro', fantasma: '.franja, .funde', prep(h) {
-      // Focus (referencia de Adri, _test/manlleu/ref_chatgpt.jpg): grande, a media altura, a la izquierda del «+3»
+      // Focus (referencia de Adri, _test/ref_chatgpt.jpg): grande, a media altura, a la izquierda del «+3»
       const d = h.q('.der')[0]; if (!d) return; const a = h.W * 0.03, b = h.r(d).left - h.W * 0.01;
       const mas = [...d.querySelectorAll('*')].filter((e) => /^\+\s*\d/.test((e.textContent || '').trim()) && e.children.length === 0)[0];
       const q = mas ? h.r(mas) : null, cy = q ? (q.top + q.height / 2) : h.H * 0.5;

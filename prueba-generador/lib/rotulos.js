@@ -32,6 +32,13 @@
     g.tl.seek(g.dur, false);
     const club = rgbDe(datos && datos['colores.vivo'] || '') || null;
     const hechos = [], vistos = new Set();
+    // dónde está cada texto de la pieza ANTES de tocar nada: el acabado no puede mover ninguno (15/12/2026)
+    const cajaTexto = (e) => { const rg = d.createRange(); rg.selectNodeContents(e); return rg.getBoundingClientRect(); };
+    const textos = [...d.body.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    const pos0 = new Map(textos.map((e) => [e, cajaTexto(e)]));
+    const seMueve = () => textos.some((t) => { const a = pos0.get(t), b = cajaTexto(t); return Math.abs(a.left - b.left) > 1 || Math.abs(a.top - b.top) > 1 || Math.abs(a.right - b.right) > 1 || Math.abs(a.bottom - b.bottom) > 1; });
+    const guarda = (st, ks) => ks.map((k) => [k, st.getPropertyValue(k), st.getPropertyPriority(k)]);
+    const vuelve = (st, g) => { for (const [k, v, pr] of g) { if (v) st.setProperty(k, v, pr); else st.removeProperty(k); } };
     // palabras repetidas de fondo («FINAL FINAL FINAL…»): son decorado, no rótulo → no se tocan
     const raiz = (e) => { let k = e; while (k.parentElement && k.parentElement !== d.body && k.textContent.trim().length < 3) k = k.parentElement; return k; };
     const veces = new Map(), raices = new Set();
@@ -92,6 +99,7 @@
       const medio = c;
       e.setAttribute('data-rotulo', '');
       const st = e.style;
+      const g0 = guarda(st, ['background-image', '-webkit-background-clip', 'background-clip', '-webkit-text-fill-color', 'text-shadow']);
       st.setProperty('background-image', `linear-gradient(180deg, ${css(arriba)} 6%, ${css(medio)} 48%, ${css(abajo)} 100%)`, 'important');
       st.setProperty('-webkit-background-clip', 'text', 'important'); st.setProperty('background-clip', 'text', 'important');
       st.setProperty('-webkit-text-fill-color', 'transparent', 'important');
@@ -100,6 +108,7 @@
       // por los lados (relleno + margen negativo: no se mueve nada)
       const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, ml = parseFloat(cs.marginLeft) || 0, mr = parseFloat(cs.marginRight) || 0, ex = fs * 0.2;
       const w0 = e.offsetWidth;
+      const g1 = guarda(st, ['padding-left', 'padding-right', 'margin-left', 'margin-right', 'width', 'min-width', 'max-width', 'flex-shrink']);
       st.setProperty('padding-left', (pl + ex) + 'px', 'important'); st.setProperty('padding-right', (pr + ex) + 'px', 'important');
       st.setProperty('margin-left', (ml - ex) + 'px', 'important'); st.setProperty('margin-right', (mr - ex) + 'px', 'important');
       // caja de ancho fijo (border-box: el relleno se comía el sitio y las cifras de «Neón» se pisaban, 15/12/2026):
@@ -107,6 +116,14 @@
       if (cs.display !== 'inline' && w0 && e.offsetWidth < w0 + 2 * ex - 1) {
         st.setProperty('width', (w0 + 2 * ex) + 'px', 'important'); st.setProperty('min-width', (w0 + 2 * ex) + 'px', 'important');
         st.setProperty('max-width', 'none', 'important'); st.setProperty('flex-shrink', '0', 'important');
+      }
+      // si el ensanche mueve cualquier texto de la pieza (cajas centradas con translate, flex, marcadores…), se deshace;
+      // y si entonces la letra se sale de su caja, sin degradado (se cortaría): solo las sombras
+      if (seMueve()) {
+        vuelve(st, g1);
+        const q = cajaTexto(e), bb = e.getBoundingClientRect();
+        if (q.left < bb.left - 1 || q.right > bb.right + 1) vuelve(st, g0);
+        if (seMueve()) { vuelve(st, g0); }
       }
       const u = fs / 100;
       const sombras = sube

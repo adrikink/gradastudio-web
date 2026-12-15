@@ -249,7 +249,7 @@
   // de fondo de «Victoria»…): si el usuario no los da, siguen a ese color del club con la misma regla
   const SIGUE = { 'descanso_azul.claro': 'colores.vivo', 'jugador_jornada.panel': 'colores.vivo', 'temporada.color_casa': 'colores.vivo',
     color_medio: 'colores.oscuro', 'colores.seda1': 'colores.oscuro', 'colores.seda2': 'colores.oscuro', 'sets_montana.fondo': 'colores.oscuro', 'pitido_final.panel': 'colores.oscuro',
-    // 15/12/2026 (plantillas pastel con el Manlleu salían rosa chicle): el rosa de «Pastel», «Bienvenida», «Campeones»,
+    // 15/12/2026 (plantillas pastel con el club de prueba salían rosa chicle): el rosa de «Pastel», «Bienvenida», «Campeones»,
     // «Triunfo», «Rasgado», «Líquido» y «Podio» es el principal del ejemplo; el amarillo pálido de «Líquido»/«Podio», el 2.º
     'colores.az': 'colores.vivo', 'temporada_rota.oscuro': 'colores.vivo', 'colores.acento': 'colores.vivo', 'colores.forma2': 'colores.vivo',
     'colores.forma': 'colores.caja' };
@@ -259,7 +259,7 @@
   // blanco, el 2.º color (amarillo) no pasa a ese fondo; el principal manda y el 2.º va en los acentos (segundoColor)
   const SIN_ACENTO = /^(descanso_azul|mes_story|valoraciones|jugador_partido|fichaje_cromo)$/;
   const campoClub = (f, datos) => CLUB_F.test(f) ? f : (SIGUE[f] && !dado(datos, f) ? SIGUE[f] : null);
-  // caja del rival sin dato (15/12/2026, Adri, «Neón» y «Diagonal» del Manlleu): ni el verde del ejemplo ni un amarillo
+  // caja del rival sin dato (15/12/2026, Adri, «Neón» y «Diagonal» del club de prueba): ni el verde del ejemplo ni un amarillo
   // oliva. Va el 2.º color vivo del club TAL CUAL (su luz real); si el club no tiene 2.º color vivo, un gris oscuro
   // neutro (el del monograma). Si el escudo o el texto blanco de dentro no se lee, segundoColor() lo pone oscuro.
   const RIVAL_F = /^(final|cambio_sub|cambios3)\.color_rival$/;
@@ -396,7 +396,7 @@
       else fuente = encaja ? null : sigueVivo();                   // blanco donde el diseño pone un oscuro: tono del principal
     }
     // un 2.º color claro (amarillo) donde el diseño pone un tono OSCURO sale oliva: esos tonos oscuros, del principal
-    // (15/12/2026, «Cromo» y el «FINAL» de «Diagonal» del Manlleu salían verde oliva)
+    // (15/12/2026, «Cromo» y el «FINAL» de «Diagonal» del club de prueba salían verde oliva)
     if (k === 'caja' && fuente && fuente[0] !== uV && fuente[0][1] >= 0.06 && fuente[0][2] >= 70 && fuente[0][2] <= 115 && e[0] < luzTono(fuente[0][2]) - 0.2) {
       const p = CC.fondo || (vivoC(uV) && Math.abs(difH(uV[2], fuente[0][2])) > 30 ? uV : null);
       if (p) fuente = [p, ejF];
@@ -1549,7 +1549,7 @@
     return hechos;
   }
 
-  // ── 2.º COLOR DEL CLUB EN LOS ACENTOS (15/12/2026, Adri: «Diagonal» del Manlleu todo rojo, sin nada de amarillo) ──
+  // ── 2.º COLOR DEL CLUB EN LOS ACENTOS (15/12/2026, Adri: «Diagonal» del club de prueba todo rojo, sin nada de amarillo) ──
   // Si el club tiene un 2.º color vivo de otro tono (segundoVivo), se ve en los ACENTOS: flechitas, rayas, cajitas,
   // etiquetas y textos pequeños que llevan el principal del club. Con el color TAL CUAL (su luz real) y solo si contrasta
   // ≥ 3:1 con lo que tiene detrás (y su contenido con él); si no, ese acento no cambia. El principal sigue mandando: se
@@ -1683,7 +1683,7 @@
         if (esS(c) && a >= AREA * 0.002 && !rivales.has(rgbK(c))) yaSe += a;   // la caja del rival no cuenta: es del rival
         let k = null, b = false;
         if (esP(c)) { areaP += a; k = papel + (grad ? '~degradado' : '') + '|' + el.tagName + '|' + cn + '|' + rgbK(c); }
-        // plan B (si no hay otro acento): lo BLANCO pequeño encima del principal: el texto de su etiqueta («MANLLEU» blanco
+        // plan B (si no hay otro acento): lo BLANCO pequeño encima del principal: el texto de su etiqueta («NOMBRE» blanco
         // en su cajita roja), la etiqueta blanca sobre el fondo rojo (con su texto del principal), rayos y flechas blancas
         else if (a <= AREA * (papel === 'texto' ? 0.02 : papel === 'forma' ? 0.06 : 0.015)) {
           const o = okDe(rgbK(c));
