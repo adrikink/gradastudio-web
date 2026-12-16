@@ -231,7 +231,7 @@
   "fuente": "ChatGPT (cuenta de Adri)",
   "licencia": "imagen generada para Grada (sin licencia de terceros)",
   "que_es": "pabellón de hockey lleno de noche",
-  "como": "fondo + el mismo jugador recortado (rembg) en el mismo sitio"
+  "como": "fondo de pabellón de hockey + jugador de hockey (hk_grito) en el sitio y tamaño del original"
  },
  {
   "deporte": "hockey",
@@ -241,5 +241,365 @@
   "licencia": "generada con código (sin licencia de terceros)",
   "que_es": "suelo de pista de hockey #24609e con grano, brillo y línea blanca",
   "como": "deporte_imagenes.suelo()"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_cin_der_ilustra_f07a1a_55.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_cin_der_ilustra_f07a1a_55.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_grito)",
+  "como": "recorte de hockey pasado a dibujo de un color (premium_tanda5.ilustra)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_cin_izq_ilustra_f07a1a_55.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_cin_izq_ilustra_f07a1a_55.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_grito)",
+  "como": "recorte de hockey pasado a dibujo de un color (premium_tanda5.ilustra)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_val_lanza.png.webp",
+  "sustituye_a": "r/fotos_ia_val_lanza.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_val_salto.png.webp",
+  "sustituye_a": "r/fotos_ia_val_salto.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_t7_brazos_selectivo_3_28.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_t7_brazos_selectivo_3_28.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_brazos)",
+  "como": "recorte de hockey en blanco y negro salvo naranjas (premium_tanda5.color_selectivo)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_cin_der.png.webp",
+  "sustituye_a": "r/fotos_ia_cin_der.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_mo_marina_sale_papel_520x660_272_80.jpg.webp",
+  "sustituye_a": "r/fotos_tex_mo_marina_sale_papel_520x660_272_80.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_sale)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cs_sale_papel_1040x1728_403_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_cs_sale_papel_1040x1728_403_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_retrato)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cs_sale_papel_1120x2048_443_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_cs_sale_papel_1120x2048_443_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_retrato)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_jp_tiro_papel_1000x1500_150_150.jpg.webp",
+  "sustituye_a": "r/fotos_tex_jp_tiro_papel_1000x1500_150_150.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_tiro)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_ms_duelo.png.webp",
+  "sustituye_a": "r/fotos_ia_ms_duelo.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_m_tiro_sin_dorsal.png.webp",
+  "sustituye_a": "r/fotos_tex_m_tiro_sin_dorsal.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_tiro)",
+  "como": "recorte de hockey tal cual"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_mst_jug_selectivo_3_28.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_mst_jug_selectivo_3_28.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_tiro)",
+  "como": "recorte de hockey en blanco y negro salvo naranjas (premium_tanda5.color_selectivo)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_cs_entra_selectivo_3_28.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_cs_entra_selectivo_3_28.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_brazos)",
+  "como": "recorte de hockey en blanco y negro salvo naranjas (premium_tanda5.color_selectivo)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_t7_arriba_selectivo_3_28.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_t7_arriba_selectivo_3_28.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_retrato)",
+  "como": "recorte de hockey en blanco y negro salvo naranjas (premium_tanda5.color_selectivo)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_t7_corre_selectivo_3_28.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_t7_corre_selectivo_3_28.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_tiro)",
+  "como": "recorte de hockey en blanco y negro salvo naranjas (premium_tanda5.color_selectivo)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_t7_orejas_selectivo_3_28.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_t7_orejas_selectivo_3_28.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_retrato)",
+  "como": "recorte de hockey en blanco y negro salvo naranjas (premium_tanda5.color_selectivo)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_mo_marina_puno_selectivo_3_28.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_mo_marina_puno_selectivo_3_28.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_grito)",
+  "como": "recorte de hockey en blanco y negro salvo naranjas (premium_tanda5.color_selectivo)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_mo_marina_mvp_selectivo_3_28.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_mo_marina_mvp_selectivo_3_28.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_stick)",
+  "como": "recorte de hockey en blanco y negro salvo naranjas (premium_tanda5.color_selectivo)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cut_ia_t7_trio_selectivo_3_28.png.webp",
+  "sustituye_a": "r/fotos_tex_cut_ia_t7_trio_selectivo_3_28.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_quinteto)",
+  "como": "recorte de hockey en blanco y negro salvo naranjas (premium_tanda5.color_selectivo)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_pf_dos.png.webp",
+  "sustituye_a": "r/fotos_ia_pf_dos.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_mo_montana_entra.png.webp",
+  "sustituye_a": "r/fotos_ia_mo_montana_entra.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_fin_grito.png.webp",
+  "sustituye_a": "r/fotos_ia_fin_grito.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_cc_balon.png.webp",
+  "sustituye_a": "r/fotos_ia_cc_balon.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_rc_brazos.png.webp",
+  "sustituye_a": "r/fotos_ia_rc_brazos.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_mvp_grito.png.webp",
+  "sustituye_a": "r/fotos_ia_mvp_grito.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_rcu_brazos.png.webp",
+  "sustituye_a": "r/fotos_ia_rcu_brazos.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_ia_jj_regate.png.webp",
+  "sustituye_a": "r/fotos_ia_jj_regate.png.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "dos jugadores de hockey abrazados en la pista",
+  "como": "hockey_fondo_celebra.png con el encuadre y el tono del original (50 %)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cs_entra_papel_1040x1728_48_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_cs_entra_papel_1040x1728_48_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_brazos)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_cs_entra_papel_1120x2048_88_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_cs_entra_papel_1120x2048_88_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_brazos)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_t7_arriba_papel_1040x1728_391_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_t7_arriba_papel_1040x1728_391_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_retrato)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_t7_arriba_papel_1120x2048_434_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_t7_arriba_papel_1120x2048_434_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_retrato)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_t7_brazos_papel_1040x1728_157_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_t7_brazos_papel_1040x1728_157_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_brazos)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_t7_brazos_papel_1120x2048_223_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_t7_brazos_papel_1120x2048_223_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_brazos)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_mo_marina_puno_papel_1040x1728_170_59.jpg.webp",
+  "sustituye_a": "r/fotos_tex_mo_marina_puno_papel_1040x1728_170_59.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_grito)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_mo_marina_puno_papel_1120x2048_208_59.jpg.webp",
+  "sustituye_a": "r/fotos_tex_mo_marina_puno_papel_1120x2048_208_59.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_grito)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_desc_tiro_papel_1040x1728_355_170.jpg.webp",
+  "sustituye_a": "r/fotos_tex_desc_tiro_papel_1040x1728_355_170.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_tiro)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_desc_tiro_papel_1120x2048_385_170.jpg.webp",
+  "sustituye_a": "r/fotos_tex_desc_tiro_papel_1120x2048_385_170.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_tiro)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_t7_trio_papel_1040x1728_417_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_t7_trio_papel_1040x1728_417_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_quinteto)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
+ },
+ {
+  "deporte": "hockey",
+  "archivo": "r_deporte/hockey/fotos_tex_t7_trio_papel_1120x2048_473_0.jpg.webp",
+  "sustituye_a": "r/fotos_tex_t7_trio_papel_1120x2048_473_0.jpg.webp",
+  "fuente": "ChatGPT (cuenta de Adri)",
+  "licencia": "imagen generada para Grada (sin licencia de terceros)",
+  "que_es": "jugador de hockey (hk_quinteto)",
+  "como": "la foto de ChatGPT recortada al tamaño del original (cara arriba)"
  }
 ]
