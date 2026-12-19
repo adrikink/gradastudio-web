@@ -139,14 +139,14 @@ h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppe
 /* asistente (crear) */
 .crear-cab h1{font-size:clamp(40px,11vw,64px);margin-top:8px}
 .crear-cab p{margin:6px 0 0;color:var(--soft)}
-.pasos{display:flex;align-items:center;gap:10px;margin:18px 0 6px;flex-wrap:nowrap}
+.pasos{display:flex;align-items:center;gap:8px;margin:18px 0 6px;flex-wrap:nowrap}
 .pasos::-webkit-scrollbar{display:none}
-.paso{display:flex;align-items:center;gap:8px;flex:0 1 auto;color:var(--soft);font-weight:600;font-size:15px;line-height:1.2}
-.paso b{width:36px;height:36px;border-radius:50%;border:2px solid #4a4950;display:grid;place-items:center;font-weight:800;flex:none}
+.paso{display:flex;align-items:center;gap:7px;flex:0 1 auto;color:var(--soft);font-weight:600;font-size:14px;line-height:1.15}
+.paso b{width:30px;height:30px;border-radius:50%;border:2px solid #4a4950;display:grid;place-items:center;font-weight:800;flex:none}
 .paso.on{color:var(--ink);font-weight:800}
 .paso.on b{background:var(--o);border-color:var(--o);color:#fff}
 .paso.hecho b{background:#2c2c32;border-color:#2c2c32;color:var(--ok)}
-.pasos i{flex:1 1 28px;min-width:6px;max-width:40px;height:2px;background:#3a3940}
+.pasos i{flex:1 1 14px;min-width:4px;max-width:32px;height:2px;background:#3a3940}
 .panel{border-radius:var(--r);background:var(--bg2);padding:16px;margin-top:16px}
 .panel h3{font:800 18px Inter;text-transform:none;margin:0 0 12px;display:flex;align-items:center;gap:8px}
 .panel h3 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:auto}
@@ -246,7 +246,7 @@ details.mas[open] summary svg{transform:rotate(180deg)}
 .lin .num input{width:54px;flex:none;font-size:22px!important;min-height:52px!important}
 .lin .quita{width:44px;height:52px;border-radius:12px;color:var(--mute);display:grid;place-items:center}
 .lin{flex-wrap:wrap}
-.lin input[data-nom]{flex:1 1 140px;min-width:0}
+.lin input[data-nom]{flex:1 1 70px;min-width:0}
 .eqg{flex:none;display:flex;align-items:center;gap:7px;min-height:52px;max-width:118px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:13.5px;text-transform:uppercase}
 .eqg i{width:12px;height:12px;border-radius:50%;background:var(--o);flex:none}
 .eqg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -495,7 +495,7 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
 .tut-pie .btn{min-height:44px;padding:0 16px;font-size:15px}
 .tut-pie .btn:not(.pri){background:#efedf2;color:#16161a;border-color:#efedf2}
 .tut-pico{position:absolute;width:16px;height:16px;background:#fff;transform:rotate(45deg);left:var(--px,40px);margin-left:-8px}
-.tut-bo.abajo .tut-pico{top:-7px}.tut-bo.arriba .tut-pico{bottom:-7px}.tut-bo.nada .tut-pico{display:none}
+.tut-bo.abajo .tut-pico{top:-7px}.tut-bo.arriba .tut-pico{bottom:-7px}.tut-bo.nada .tut-pico,.tut-bo.al-der .tut-pico,.tut-bo.al-izq .tut-pico{display:none}
 @media (max-width:699px){
   .gr{min-height:124px;padding:13px 12px}
   .gr b{font-size:21px}
@@ -507,7 +507,7 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
   .gr .g-img .cols{right:10px;bottom:26px}
   .gr .g-img .cols i{width:12px;height:12px}
 }
-@media (min-width:700px){ .grandes{grid-template-columns:repeat(4,minmax(0,1fr))} .gr{min-height:150px} }
+@media (min-width:700px){ .grandes{grid-template-columns:repeat(4,minmax(0,1fr))} .gr{min-height:190px} .gr .g-t,.gr small{max-width:none} .gr .g-img{top:auto;height:58%;bottom:-34px;width:52%} .gr .g-img .esc{bottom:44px} .gr .g-img .cols{bottom:46px} }
 
 
 /* volver a donde estabas (15/12/2026) */
@@ -587,7 +587,7 @@ button.paso{color:var(--soft);text-align:left}
   .ini-cab{margin:8px 0 22px}
   .ini-cab h1{font-size:46px}
   .grandes{gap:16px}
-  .gr{min-height:170px;padding:22px 22px}
+  .gr{min-height:200px;padding:22px 22px}
   .gr b{font-size:30px}
   .gr small{font-size:14.5px}
   .car{margin:0;padding:2px 2px 8px;gap:14px}
@@ -689,7 +689,7 @@ button.paso{color:var(--soft);text-align:left}
   <div class="pasos-m"><div class="pasos" id="pasosM" role="group" aria-label="Pasos"></div><button type="button" class="ayuda" data-tut="editor" aria-label="Ver la guía otra vez">?</button></div>
   <div class="crear-cab"><button type="button" class="volverB" data-volver><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg>Volver</button><div class="h1-fila"><h1>Crea tu vídeo</h1><button type="button" class="ayuda" data-tut="editor" aria-label="Ver la guía otra vez">?</button></div><p>Pon los datos del partido y elige un estilo. En menos de un minuto lo tienes listo.</p></div>
   <div class="pasos" id="pasos"></div>
-  <p class="atajo"><b>Atajo opcional:</b> escribe o dicta el partido y rellenamos los datos solos. Si lo prefieres, ponlos tú más abajo.</p>
+  <p class="atajo" id="atajo"><b>Atajo opcional:</b> escribe o dicta el partido y rellenamos los datos solos. Si lo prefieres, ponlos tú más abajo.</p>
   <form class="caja grande" id="entrada2" autocomplete="off">
    <label class="sr" for="txt2">Cuéntanos el partido</label>
    <textarea id="txt2" rows="2" placeholder="Hemos ganado 3-1 al Ribera, goles de Marín 2 y Ruiz, MVP Marín" enterkeyhint="send"></textarea>

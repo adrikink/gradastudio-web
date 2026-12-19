@@ -476,7 +476,7 @@
     const c = S.club || {};
     const img = (u, i) => u ? `<img src="${esc(u)}" alt="" loading="lazy">` : '';
     const mis = S.ultPoster ? img(S.ultPoster) : img(adorno('final', 1));
-    g.innerHTML = `<button type="button" class="gr g-crear" data-ir="crear"><span class="g-t"><b>Crear vídeo</b><small>Cuéntanos el partido y sale solo</small></span><span class="g-img">${img(adorno('gol', 0))}</span><span class="g-mas">${ico('mas')}</span></button>
+    g.innerHTML = `<button type="button" class="gr g-crear" data-ir="crear"><span class="g-t"><b>Crear vídeo</b><small>Pon los datos y sale solo</small></span><span class="g-img">${img(adorno('gol', 0))}</span><span class="g-mas">${ico('mas')}</span></button>
       <button type="button" class="gr g-mis" data-ir="mis"><span class="g-t"><b>Mis vídeos</b><small>Los que ya has hecho</small></span><span class="g-img">${mis}</span></button>
       <button type="button" class="gr g-est" data-ir="estilos"><span class="g-t"><b>Estilos</b><small>Todos los diseños</small></span><span class="g-img">${img(adorno('final', 0))}${img(adorno('mvp', 0))}${img(adorno('dia', 2))}</span></button>
       <button type="button" class="gr g-club" data-ir="club"><span class="g-t"><b>Kit del club</b><small>Escudo y colores, una sola vez</small></span><span class="g-img">${htmlEscudo(c.nombre || c.escudo ? c : null, 64)}<span class="cols"><i style="background:${esc(c.c1 || '#12a150')}"></i><i style="background:${esc(c.c3 || '#ffffff')}"></i><i style="background:${esc(c.c2 || '#003016')}"></i></span></span></button>`;
@@ -549,9 +549,9 @@
   // =================================================================
   const TUTS = {
     inicio: { k: 'grada_v2_tutorial', vista: 'inicio', pasos: () => [
-      { sel: '#grandes [data-ir=crear]', tit: 'Empieza aquí', txt: 'Pulsa «Crear vídeo», cuéntanos el partido y sale tu vídeo.' },
+      { sel: '#grandes [data-ir=crear]', tit: 'Empieza aquí', txt: 'Pulsa «Crear vídeo», pon los datos del partido y sale tu vídeo.' },
       { sel: '#acciones', tit: 'Elige qué ha pasado', txt: 'Gol, resultado, alineación… Cada momento tiene sus plantillas.' },
-      { sel: '#disenos .car', tit: 'Plantillas en movimiento', txt: 'Toca una y se abre lista para poner tus datos.' },
+      { sel: '#disenos .car', tit: 'Plantillas en movimiento', txt: 'Toca una y pon los datos de tu partido.' },
       { sel: '#grandes [data-ir=club]', tit: 'Tu club, una sola vez', txt: 'Pon tu escudo y tus colores: salen solos en todos los vídeos.' },
       { sel: '#tutB', tit: '¿Dudas?', txt: 'Pulsa aquí para ver esta guía otra vez.' },
     ] },
@@ -635,14 +635,17 @@
     const r = el.getBoundingClientRect(), bo = $('tutBo'), w = bo.offsetWidth, h = bo.offsetHeight, hueco = 14;
     let L = Math.max(4, r.left - pad), T = Math.max(arriba, r.top - pad), R = Math.min(vw - 4, r.right + pad), B = Math.min(vh - 4, r.bottom + pad);
     // si la zona y el bocadillo no caben juntos, se ilumina solo la parte de arriba de la zona (el bocadillo nunca la tapa)
-    if (B - T + h + hueco + 8 > vh - arriba && vh - T - h - hueco - 8 >= 80) B = Math.min(B, vh - h - hueco - 8);
+    const cabeLado = vw - R - hueco - 12 >= w || L - hueco - 12 >= w;   // en ordenador, si es alta, mejor al lado que recortarla
+    if (!cabeLado && B - T + h + hueco + 8 > vh - arriba && vh - T - h - hueco - 8 >= 80) B = Math.min(B, vh - h - hueco - 8);
     Object.assign($('tutLuz').style, { left: L + 'px', top: T + 'px', width: (R - L) + 'px', height: Math.max(40, B - T) + 'px' });
     const debajo = vh - B - hueco - 8, encima = T - arriba - hueco;
     let top, lado;
     if (debajo >= h) { top = B + hueco; lado = 'abajo'; }
     else if (encima >= h) { top = T - hueco - h; lado = 'arriba'; }
+    else if (vw - R - hueco - 12 >= w) { top = Math.min(Math.max(arriba, T), vh - h - 8); lado = 'al-der'; }   // zona alta: el bocadillo al lado, sin taparla
+    else if (L - hueco - 12 >= w) { top = Math.min(Math.max(arriba, T), vh - h - 8); lado = 'al-izq'; }
     else { top = Math.max(arriba, vh - h - 8); lado = 'nada'; }
-    const cx = (L + R) / 2, left = Math.min(Math.max(12, cx - w / 2), vw - w - 12);
+    const cx = (L + R) / 2, left = lado === 'al-der' ? R + hueco : lado === 'al-izq' ? L - hueco - w : Math.min(Math.max(12, cx - w / 2), vw - w - 12);
     bo.className = 'tut-bo ' + lado; bo.style.top = top + 'px'; bo.style.left = left + 'px';
     bo.style.setProperty('--px', Math.min(Math.max(22, cx - left), w - 22) + 'px');
   }
@@ -832,7 +835,8 @@
       cuerpo = `<div class="listaed" id="e_l">${l.map((g, i) => linGol(g, i)).join('')}</div><button type="button" class="btn" id="e_add" style="margin-top:10px;width:100%">${ico('mas')}${PD('Añadir gol')}</button>${jugadores().length ? '<p class="nota">Toca un jugador para añadir su gol:</p>' + chipsDe(jugadores(), 'jug') : ''}`;
     } else if (k === 'once') {
       sub = 'Dorsal y nombre. Toca un jugador guardado para añadirlo.';
-      const l = (d.once && d.once.length ? d.once : [{ dorsal: null, nombre: '' }]);
+      const nDep = { futbol: 11, sala: 5, basket: 5, balonmano: 7, voley: 6, hockey: 5 }[vDep()] || 11;   // vacía: ya salen tantas filas como titulares tiene el deporte
+      const l = (d.once && d.once.length ? d.once : Array.from({ length: nDep }, () => ({ dorsal: null, nombre: '' })));
       cuerpo = `<div class="listaed" id="e_l">${l.map((x, i) => linOnce(x, i)).join('')}</div><button type="button" class="btn" id="e_add" style="margin-top:10px;width:100%">${ico('mas')}Añadir jugador</button>${chipsDe(jugadores(), 'jug')}`;
     } else if (k === 'goleador' || k === 'minuto') {
       tit = PD('Gol');
@@ -1176,7 +1180,7 @@
   // =================================================================
   const HERR = {
     estilo: ['Estilo', () => [$('recosPanel')]],
-    datos: ['Datos del partido', () => [$('entrada2'), $('qmom'), $('datosPanel'), $('mas')]],
+    datos: ['Datos del partido', () => [$('atajo'), $('entrada2'), $('qmom'), $('datosPanel'), $('mas')]],
     foto: ['Fotos', () => [$('fotoPanel')]],
     colores: ['Colores', () => [$('coloresPanel')]],
     formato: ['Formato', () => [$('coloresPanel')]],
@@ -1259,11 +1263,14 @@
   $('crearBtn').onclick = $('crearM').onclick = () => crear();
   async function crear(opt = {}) {
     if (S.creando) { toast('Ya estoy creando uno. Espera un momento.'); return; }
+    const huellaAhora = () => { try { return (S.pieza && S.pieza.id) + '|' + JSON.stringify(datosMotor()); } catch (e) { return String(Math.random()); } };
+    if (S.resultado && S.huellaHecha === huellaAhora()) { toast('Este ya está creado. Descárgalo o compártelo; si cambias algo, se crea otro.', 4000); return; } // no gastar otro vídeo gratis en uno repetido
     if (!S.pieza) await ponMomento(momentoDelDia());
     const f = faltan();
     if (f.length) { if (S.vista !== 'crear') ir('crear'); if (!ESCRITORIO()) abreHerr('datos'); marcaFaltan(f); return; }
     if (!puedeCrear()) { muro(); return; }
     const p = S.pieza, datos = datosMotor();
+    const huella = p.id + '|' + JSON.stringify(datos);
     S.otroEstilo = false;
     if (S.vista !== 'crear') ir('crear');
     cierraHoja();
@@ -1295,7 +1302,7 @@
       const seg = Math.round((performance.now() - t0) / 1000);
       const item = { id: 'v' + Date.now(), fecha: Date.now(), pieza: p.id, estilo: p.estilo, nombre: nomEstilo(p), momento: p.momento, formato: p.formato, datos: Object.assign({}, S.datos), raw: Object.assign({}, S.raw), blob, seg, dur: r.duracion || 6.5, fotos: r.fotos || null };
       if (r.url) URL.revokeObjectURL(r.url); // el motor devuelve también un enlace al vídeo: aquí no se usa y retendría el vídeo en memoria
-      S.resultado = item; pintaPasos();
+      S.resultado = item; S.huellaHecha = huella; pintaPasos();
       Almacen.sumaHecho(); pintaGratis();
       // las listas se guardan solas: rivales y jugadores usados
       if (S.datos.rival) Almacen.recuerda('rivales', S.datos.rival);
@@ -1450,7 +1457,7 @@
       <div class="campo"><label>Deporte</label><div class="deportes" id="cDep" role="group" aria-label="Deporte">${DEPORTES.map(([k, nm, ic]) => `<button type="button" data-dep="${k}" aria-pressed="${(c.deporte || 'futbol') === k}">${ico(ic)}<span>${esc(nm)}</span></button>`).join('')}</div>
        <p class="nota" style="margin:6px 0 0">Cambia fondos, jugador de ejemplo y palabras (GOL, PUNTOS…).</p></div>
       <div class="campo"><label>Idioma de la web y de los vídeos</label><div class="seg" id="cIdi" role="group" aria-label="Idioma">${[['es', 'Español'], ['ca', 'Català']].map(([k, nm]) => `<button type="button" data-idi="${k}" aria-pressed="${(c.idioma || (window.Textos ? Textos.idioma() : 'es')) === k}" data-no-t><i class="band ${k}"></i>${nm}</button>`).join('')}</div></div>
-      <div class="campo"><label>Escudo <em style="font-style:normal;color:var(--mute)">(foto, captura o PNG: lo pasamos a una tinta)</em></label><label class="subir"><input type="file" accept="image/*" id="cEsc"><span id="cEscV">${htmlEscudo(c.escudo ? c : null, 48)}</span><span><b id="cEscT">${c.escudo ? 'Cambiar escudo' : 'Subir escudo'}</b>Se queda en tu móvil</span></label><div class="ops oculto" id="cOps"></div></div>`;
+      <div class="campo"><label>Escudo <em style="font-style:normal;color:var(--mute)">(foto, captura o PNG: lo pasamos a una tinta)</em></label><label class="subir"><input type="file" accept="image/*" id="cEsc"><span id="cEscV">${htmlEscudo(c.escudo ? c : null, 48)}</span><span><b id="cEscT">${c.escudo ? 'Cambiar escudo' : 'Subir escudo'}</b>Se guarda aquí, no en internet</span></label><div class="ops oculto" id="cOps"></div></div>`;
     if (!minimo) h += `
       <div class="campo medio"><label for="cCorto">Nombre corto</label><input id="cCorto" maxlength="16" value="${esc(c.corto && c.corto !== corto(c.nombre) ? c.corto : '')}" placeholder="${esc(c.nombre ? corto(c.nombre) : 'Pradera')}"></div>
       <div class="campo medio"><label for="cSiglas">Siglas</label><input id="cSiglas" maxlength="6" value="${esc(c.siglas || '')}" placeholder="CFP"></div>
@@ -1540,7 +1547,7 @@
   function pintaClub() { montaClub($('clubForm'), false); }
   function bienvenida() {
     const b = $('bienv'); b.classList.remove('oculto');
-    b.innerHTML = `<div class="bienv-in"><a class="logo" href="../index.html"><i></i><span class="pila-l"><b>GRADA</b><span>STUDIO</span></span></a><h1>Tu club,<em>una sola vez</em></h1><p>Nombre, colores y escudo. Lo guardamos en este móvil y sale solo en todos tus vídeos.</p><div id="bienvForm"></div></div>`;
+    b.innerHTML = `<div class="bienv-in"><a class="logo" href="../index.html"><i></i><span class="pila-l"><b>GRADA</b><span>STUDIO</span></span></a><h1>Tu club,<em>una sola vez</em></h1><p>Nombre, colores y escudo. Lo guardamos aquí y sale solo en todos tus vídeos.</p><div id="bienvForm"></div></div>`;
     montaClub($('bienvForm'), true);
   }
 
