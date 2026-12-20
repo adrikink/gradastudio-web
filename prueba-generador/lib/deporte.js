@@ -194,8 +194,10 @@
     if (!J || v == null || typeof v !== 'string' || !v.trim()) return v;
     const t = v.trim(), up = t.toLocaleUpperCase('es');
     const busca = (l) => (l || []).findIndex((x) => x.toLocaleUpperCase('es') === up);
-    for (const [tabla, ks] of [[J.est, ['es']], [J.pos, ['es', 'abrev_es']]]) {
-      const o = tabla[de], dst = tabla[a]; if (!o || !dst) continue;
+    // el ejemplo puede venir de otro deporte que el de la pieza (p. ej. posiciones de sala en una pieza de fútbol): se busca primero en el suyo y luego en los demás
+    const origenes = [de].concat(Object.keys(J.pos).filter((x) => x !== de && x !== a));
+    for (const [tabla, ks] of [[J.est, ['es']], [J.pos, ['es', 'abrev_es']]]) for (const de2 of origenes) {
+      const o = tabla[de2], dst = tabla[a]; if (!o || !dst) continue;
       for (const k of ks) {
         const i = busca(o[k]); if (i < 0) continue;
         const k2 = idioma === 'ca' ? k.replace('es', 'ca') : k;
