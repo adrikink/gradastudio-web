@@ -197,7 +197,7 @@
     // el ejemplo puede venir de otro deporte que el de la pieza (p. ej. posiciones de sala en una pieza de fútbol): se busca primero en el suyo y luego en los demás
     const origenes = [de].concat(Object.keys(J.pos).filter((x) => x !== de && x !== a));
     for (const [tabla, ks] of [[J.est, ['es']], [J.pos, ['es', 'abrev_es']]]) for (const de2 of origenes) {
-      const o = tabla[de2], dst = tabla[a]; if (!o || !dst) continue;
+      const o = tabla[de2], dst = tabla[de === a ? de2 : a]; if (!o || !dst) continue;   // mismo deporte (solo idioma): se traduce dentro del deporte donde está la palabra
       for (const k of ks) {
         const i = busca(o[k]); if (i < 0) continue;
         const k2 = idioma === 'ca' ? k.replace('es', 'ca') : k;
@@ -288,12 +288,31 @@
       if (c.clase === 'diseno') pz2.ejemplo[f] = traduce(v, de, a, idioma);
       else if (conEjemplo && c.clase !== 'derivado' && !/(^|\.)campo(_corto)?(\.\d)?$/.test(f)) {
         const x = D.ejemplo(v, de, a, idioma), fx = idioma === 'ca' && x === v ? fechaTxtCa(v) : null;
-        pz2.ejemplo[f] = fx != null ? fx : x !== v ? x : NOMBRE.test(f) || !cubierto(v) ? v : traduce(v, de, a, idioma);
+        pz2.ejemplo[f] = fx != null ? fx : x !== v ? x : (NOMBRE.test(f) && !/(^|\.)once\.\d+\.2$|\.(stats|datos|atributos)(\.filas)?\.\d+\.\d+$/.test(f)) || (/(^|\.)once\.\d+\.2$/.test(f) && /^[A-ZÁÉÍÓÚ]{2,4}$/.test(v)) || !cubierto(v) ? v : traduce(v, de, a, idioma);   // posiciones (once.N.2) y etiquetas de estadísticas: sí se traducen
+      }
+    }
+    // posiciones de la alineación de ejemplo al cambiar de deporte: el portero sigue de portero y el resto toma, en orden, las del deporte nuevo
+    // (por número de lista salían cosas sin sentido: «Mediocentro» → «Portero», dos porteros)
+    if (conEjemplo && a !== de && J.pos[a]) {
+      const PORT = /^(portero|porter|por|portera)$/i, grupos = {};
+      for (const f of Object.keys(pz.ejemplo)) { const m = f.match(/^(.*(?:^|\.)once)\.(\d+)\.2$/); if (m && typeof pz.ejemplo[f] === 'string' && pz.ejemplo[f].trim()) (grupos[m[1]] = grupos[m[1]] || []).push([+m[2], f]); }
+      const P = J.pos[a], ca = idioma === 'ca';
+      const ini = (l) => l.map((x) => { const w = x.split(/[\s-]+/); return (w.length > 1 ? w.map((y) => y[0]).join('') : x.slice(0, 3)).toLocaleUpperCase('es'); });
+      for (const g of Object.values(grupos)) {
+        g.sort((x, y) => x[0] - y[0]); let j = 0;
+        for (const [, f] of g) {
+          const v = pz.ejemplo[f].trim(), abrev = /^[A-ZÁÉÍÓÚ]{2,4}$/.test(v);
+          const l = abrev ? (P[ca ? 'abrev_ca' : 'abrev_es'] || ini(P[ca ? 'ca' : 'es'])) : P[ca ? 'ca' : 'es'];
+          if (!l || !l.length) continue;
+          const tienePort = PORT.test(P.es[0]);
+          const i = PORT.test(v) && tienePort ? 0 : tienePort ? 1 + (j++ % (l.length - 1)) : (j++ % l.length);
+          pz2.ejemplo[f] = comoOriginal(v, l[i].toLocaleUpperCase('ca'));
+        }
       }
     }
     if (conEjemplo) {
       // el campo del ejemplo: «Pabellón de la Playa» ↔ «Campo Municipal» (y «Camp», «Pavelló» en catalán)
-      const lugar = a === 'hockey' ? 'Pista' : idioma === 'ca' ? (a === 'futbol' ? 'Camp' : 'Pavelló') : (a === 'futbol' ? 'Campo' : 'Pabellón');
+      const lugar = idioma === 'ca' ? (a === 'futbol' ? 'Camp' : 'Pavelló') : (a === 'futbol' ? 'Campo' : 'Pabellón');
       for (const f of Object.keys(pz.ejemplo)) if (/(^|\.)campo(_corto)?(\.\d)?$/.test(f) && typeof pz.ejemplo[f] === 'string' && !(f in datos))
         pz2.ejemplo[f] = pz.ejemplo[f].replace(/^(Campo|Pabellón|Estadio|Polideportivo|Pista|Camp|Pavelló)(?![\p{L}])/iu, (m) => comoOriginal(m, lugar.toUpperCase()));
     }
