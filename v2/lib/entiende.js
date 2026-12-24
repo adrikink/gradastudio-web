@@ -230,6 +230,13 @@
     const idioma = op.idioma === 'ca' || esCatala(texto) ? 'ca' : 'es';
     // «tres sets a uno» → «tres a uno» (vóley)
     texto = String(texto || '').replace(/\s+sets?\s+(?=a\s)/gi, ' ');
+    // parciales de vóley «25-20, 25-18, 25-22» → sets ganados «3-0» (solo si todos son sets válidos: a 25, o a 15 el quinto, por 2)
+    texto = texto.replace(/\b\d{1,2}\s*[-–:]\s*\d{1,2}(?:\s*[,;y]?\s+\d{1,2}\s*[-–:]\s*\d{1,2}\b){1,4}/gi, (m) => {
+      const S = [...m.matchAll(/(\d{1,2})\s*[-–:]\s*(\d{1,2})/g)].map((x) => [+x[1], +x[2]]);
+      const ok = S.length >= 2 && S.every(([a, c], i) => { const w = Math.max(a, c), l = Math.min(a, c), meta = i === 4 ? 15 : 25; return (w === meta && l <= meta - 2) || (w > meta && w - l === 2); });
+      if (!ok) return m;
+      const g = S.filter(([a, c]) => a > c).length; return g + '-' + (S.length - g);
+    });
     if (idioma === 'ca') texto = catala(texto);
     const T = preparar(texto);
     const b = T.b;
@@ -258,6 +265,7 @@
         else franja = g;
       }
       if ((franja === 'tarde' || franja === 'noche') && h < 12) h += 12;
+      else if (!franja && h >= 1 && h <= 8) h += 12;   // «a las 5» en un partido es por la tarde: 17:00
       if (h <= 24 && mi < 60) {
         R.hora = String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
         tapa(m.index, m.index + m[0].length);

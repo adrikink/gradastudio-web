@@ -315,7 +315,7 @@ details.mas[open] summary svg{transform:rotate(180deg)}
 .controles{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px 12px;border-radius:14px;background:var(--card)}
 .controles button{width:48px;height:48px;display:grid;place-items:center;border-radius:12px}
 .controles .t{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
-.controles input[type=range]{flex:1;accent-color:var(--o)}
+.controles input[type=range]{flex:1;accent-color:var(--o);min-height:32px;margin:0;cursor:pointer}   /* más fácil de tocar con el dedo */
 .pp-acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .pp-acc .btn{min-height:58px;font-size:18px}
 .pp-mas{display:flex;gap:10px;margin-top:10px}
@@ -383,6 +383,7 @@ body.teclado .app{bottom:0}
 .velo.on{opacity:1;pointer-events:auto}
 .hoja{position:fixed;left:0;right:0;bottom:0;max-height:92dvh;display:flex;flex-direction:column;background:var(--bg2);border-radius:22px 22px 0 0;border-top:1px solid var(--line2);z-index:61;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);padding-bottom:var(--sb)}
 .hoja.on{transform:none}
+.hoja:focus{outline:none}
 .agarre{width:44px;height:5px;border-radius:9px;background:#45434c;margin:9px auto 2px;flex:none}
 .hoja-in{overflow-y:auto;padding:8px 18px 20px}
 .hoja h2{font-size:26px;line-height:1.1;margin:6px 0 6px;padding-right:50px}
@@ -764,7 +765,7 @@ button.paso{color:var(--soft);text-align:left}
 
 <div class="bienv oculto" id="bienv"></div>
 <div class="velo" id="velo"></div>
-<div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaTit"><div class="agarre"></div><button type="button" class="x" id="hojaX" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button><div class="hoja-in" id="hojaIn"></div></div>
+<div class="hoja" id="hoja" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="hojaTit"><div class="agarre"></div><button type="button" class="x" id="hojaX" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button><div class="hoja-in" id="hojaIn"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="tut oculto" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutTit"><div class="tut-tapa"></div><i class="tut-luz" id="tutLuz"></i><button type="button" class="tut-saltar" id="tutX">Saltar tutorial<svg class="i"><use href="#i-x"/></svg></button><div class="tut-bo" id="tutBo"><i class="tut-pico"></i><b id="tutTit"></b><p id="tutTxt"></p><div class="tut-pie"><span class="tut-n" id="tutN"></span><button type="button" class="btn" id="tutAtras">Atrás</button><button type="button" class="btn pri" id="tutSig">Siguiente</button></div></div></div>
 <canvas class="fiesta" id="fiesta" aria-hidden="true"></canvas>

@@ -62,15 +62,22 @@
     nodos.forEach(n => $('hojaIn').appendChild(n));
     prestado = { casa, nodos };
   }
+  let focoAntes = null; $('hoja').inert = true;
   function abreHoja(html, opt = {}) {
     devuelve();
     $('hojaIn').innerHTML = html; $('hoja').classList.add('on'); $('velo').classList.add('on');
     $('hojaX').classList.toggle('oculto', !!opt.sinCerrar); alCerrar = opt.alCerrar || null; $('hoja').dataset.fija = opt.sinCerrar ? '1' : '';
-    $('hojaIn').scrollTop = 0; return $('hojaIn');
+    $('hojaIn').scrollTop = 0;
+    // teclado y lectores de pantalla: el foco entra en la ventana y vuelve al botón de antes al cerrarla
+    $('hoja').inert = false; if (!focoAntes) focoAntes = document.activeElement;
+    requestAnimationFrame(() => { const f = opt.sinCerrar ? $('hoja') : $('hojaX'); /* sin abrir el teclado del móvil */ try { f.focus({ preventScroll: true }); } catch (e) { /* nada */ } });
+    return $('hojaIn');
   }
   function cierraHoja() {
     if ($('hoja').dataset.fija) return;
-    $('hoja').classList.remove('on'); $('velo').classList.remove('on');
+    $('hoja').classList.remove('on'); $('velo').classList.remove('on'); $('hoja').inert = true;
+    if (focoAntes && focoAntes.isConnected && focoAntes !== document.body) { try { focoAntes.focus({ preventScroll: true }); } catch (e) { /* nada */ } }
+    focoAntes = null;
     $('hojaIn').querySelectorAll('video').forEach(v => v.pause());
     devuelve();
     const f = alCerrar; alCerrar = null; if (f) f();
@@ -1517,7 +1524,7 @@
         h.querySelector('#bNo').onclick = cierraHoja;
         h.querySelector('#bSi').onclick = async () => { for (const v of await Almacen.videos()) await Almacen.borraVideo(v.id); await Almacen.borraFoto('equipo'); try { localStorage.clear(); } catch (e) { /* nada */ } location.reload(); };
       };
-    } else q('#cLuego').onclick = () => { $('bienv').classList.add('oculto'); sessionStorage.setItem('grada_v2_luego', '1'); tutQuizas(S.vista === 'crear' ? 'editor' : 'inicio'); };
+    } else q('#cLuego').onclick = () => { $('bienv').classList.add('oculto'); try { sessionStorage.setItem('grada_v2_luego', '1'); } catch (e) { /* navegador sin guardado */ } tutQuizas(S.vista === 'crear' ? 'editor' : 'inicio'); };
     q('#cGuarda').onclick = () => {
       const nombre = q('#cNom').value.trim();
       if (!nombre) { q('#cNom').focus(); toast('Pon el nombre de tu club'); return; }
@@ -1577,7 +1584,8 @@
     pintaAcciones(); pintaUltimos();
     $('promoImg').src = (S.piezas.find(x => x.estilo === 'gol2' && x.formato === 'story') || S.piezas[0]).mini;
     ir('inicio');
-    if (!S.club && !sessionStorage.getItem('grada_v2_luego') && !/[?&]sinBienvenida/.test(location.search)) bienvenida();
+    const luego = (() => { try { return sessionStorage.getItem('grada_v2_luego'); } catch (e) { return null; } })();
+    if (!S.club && !luego && !/[?&]sinBienvenida/.test(location.search)) bienvenida();
     const c = Almacen.creando();
     if (c && Date.now() - c.t < 3600e3) { Almacen.marcaCreando(null); toast('La última vez se cortó a medias (falta de memoria). Prueba otra vez: tus datos siguen aquí.', 5000); }
     window.__grada = { S, videoDe, videoMuestra, crear, procesa, ir, ponMomento, ponPieza, abreRecorte, abrePrevia, momentoDelDia, cambiado };
