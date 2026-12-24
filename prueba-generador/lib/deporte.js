@@ -50,7 +50,7 @@
     if (!letras || letras === letras.toLocaleUpperCase('es')) return rep;
     if (letras === letras.toLocaleLowerCase('es')) return rep.toLocaleLowerCase('ca');
     const r = rep.toLocaleLowerCase('ca'), i = r.search(/\p{L}/u);
-    return i < 0 ? r : r.slice(0, i) + r[i].toLocaleUpperCase('ca') + r.slice(i + 1);
+    return i < 0 || /^%/.test(r) ? r : r.slice(0, i) + r[i].toLocaleUpperCase('ca') + r.slice(i + 1);   // «% de tiro», no «% De tiro»
   }
   // una palabra o frase como expresión: sin pegarse a otras letras; «·» en una frase = un dato (hueco) o el punto «·»
   const HUECO = '(?:·|\\ue000\\d+\\ue001)';
@@ -85,6 +85,7 @@
   // traduce un texto (puede llevar huecos N): primero el deporte, luego frases y palabras del catalán.
   // Lo ya cambiado se protege para que no se traduzca dos veces.
   function traduce(s, de, a, idioma) {
+    if (idioma === 'ca') s = s.replace(/[¡¿]/g, '');   // en catalán no se abren exclamaciones ni preguntas
     if (!/\p{L}/u.test(s)) return s;
     const guard = [];
     const guarda = (t) => '' + (guard.push(t) - 1) + '';
@@ -228,14 +229,14 @@
   }
   // un texto de ejemplo solo se traduce si TODAS sus palabras están en la tabla (si no, saldría a medias: «a el pecho»)
   let CONOCE = null;
-  const cubierto = (v) => {
+  const cubierto = (v, extra) => {
     if (!CONOCE) {
       CONOCE = new Set();
       const mete = (t) => String(t).toLocaleUpperCase('es').split(/[^\p{L}]+/u).forEach((w) => w && CONOCE.add(w));
       Object.keys(J.ca.palabras).forEach(mete); Object.keys(J.ca.frases).forEach(mete);
       J.sport.forEach((e) => Object.values(e.es).forEach(mete));
     }
-    return String(v).toLocaleUpperCase('es').split(/[^\p{L}]+/u).every((w) => !w || w.length < 2 || CONOCE.has(w));
+    return String(v).toLocaleUpperCase('es').split(/[^\p{L}]+/u).every((w) => !w || w.length < 2 || CONOCE.has(w) || (extra && extra.has(w)));
   };
   // campos de ejemplo que son nombres (clubes, jugadores, patrocinador…): no se traducen nunca
   const NOMBRE = /(^|\.)(club|corto|rival|rival_corto|siglas|redes|jugador|nombre|autor|entra|sale|mvp|mister|entrenador|patrocinador|apodo|dorsal)(\.|$)|\.goles\.\d+\.\d|(^|\.)once\.|\.partidos\.\d+\.(rival|nombre)|equipos?\.\d+\.(nombre|corto)/;
@@ -281,6 +282,8 @@
       return c;
     });
     const tipo = new Map(pz.campos.map((c) => [c.id, c]));
+    // el nombre del club del ejemplo dentro de una frase («de Marina somos») no impide traducirla
+    const delClub = new Set(); for (const [f, v] of Object.entries(pz.ejemplo)) if (/(^|\.)(club|corto)$/.test(f) && typeof v === 'string') v.toLocaleUpperCase('es').split(/[^\p{L}]+/u).forEach((w) => w && delClub.add(w));
     const d2 = Object.assign({}, datos);
     for (const [f, v] of Object.entries(pz.ejemplo)) {
       const c = tipo.get(f) || {};
@@ -288,7 +291,9 @@
       if (c.clase === 'diseno') pz2.ejemplo[f] = traduce(v, de, a, idioma);
       else if (conEjemplo && c.clase !== 'derivado' && !/(^|\.)campo(_corto)?(\.\d)?$/.test(f)) {
         const x = D.ejemplo(v, de, a, idioma), fx = idioma === 'ca' && x === v ? fechaTxtCa(v) : null;
-        pz2.ejemplo[f] = fx != null ? fx : x !== v ? x : (NOMBRE.test(f) && !/(^|\.)once\.\d+\.2$|\.(stats|datos|atributos)(\.filas)?\.\d+\.\d+$/.test(f)) || (/(^|\.)once\.\d+\.2$/.test(f) && /^[A-ZÁÉÍÓÚ]{2,4}$/.test(v)) || !cubierto(v) ? v : traduce(v, de, a, idioma);   // posiciones (once.N.2) y etiquetas de estadísticas: sí se traducen
+        pz2.ejemplo[f] = fx != null ? fx : x !== v ? x : (NOMBRE.test(f) && !/(^|\.)once\.\d+\.2$|\.(stats|datos|atributos)(\.filas)?\.\d+\.\d+$/.test(f)) || (/(^|\.)once\.\d+\.2$/.test(f) && /^[A-ZÁÉÍÓÚ]{2,4}$/.test(v)) || !cubierto(v, delClub) ? v : traduce(v, de, a, idioma);   // posiciones (once.N.2) y etiquetas de estadísticas: sí se traducen
+        // con nombres dentro no se traduce la frase, pero sí la palabra que va detrás de una cifra («Pons 9 goles» → «Pons 9 gols», «142 GOLES»)
+        if (pz2.ejemplo[f] === v && (idioma === 'ca' || a !== de)) pz2.ejemplo[f] = v.replace(/(\d+\s+)(\p{L}+)(?![\p{L}])/gu, (m, n, w) => (cubierto(w) ? n + traduce(w, de, a, idioma) : m));
       }
     }
     // posiciones de la alineación de ejemplo al cambiar de deporte: el portero sigue de portero y el resto toma, en orden, las del deporte nuevo
@@ -307,6 +312,53 @@
           const tienePort = PORT.test(P.es[0]);
           const i = PORT.test(v) && tienePort ? 0 : tienePort ? 1 + (j++ % (l.length - 1)) : (j++ % l.length);
           pz2.ejemplo[f] = comoOriginal(v, l[i].toLocaleUpperCase('ca'));
+        }
+      }
+    }
+    // estadísticas del ejemplo al cambiar de deporte: lo que existe en el deporte nuevo se queda (Asistencias sigue siendo Asistencias);
+    // lo que no existe allí («Penaltis forzados» en básquet, «Gol» en vóley) pasa a una estadística del deporte nuevo que no esté ya en la tarjeta
+    if (conEjemplo && a !== de && J.est[a]) {
+      const ALIAS = { 'GOL': 'GOLES', 'ASIST': 'ASISTENCIAS', 'ASISTENCIA': 'ASISTENCIAS', 'TIROS': 'TIROS A PUERTA', 'A PUERTA': 'TIROS A PUERTA', 'PENALTIS FORZADOS': 'PENALTIS', 'PENALTIS (7 M)': 'PENALTIS', 'PUNTO': 'PUNTOS', 'REBOTE': 'REBOTES', 'TAPÓN': 'TAPONES', 'PARADA': 'PARADAS' };
+      const GEN = /^(MINUTOS|MIN|PASES|PASES BUENOS|% ACIERTO|%|RECUPERACIONES|KM|PTS|FÍSICO|FUERZA|DEFINICIÓN|TÁCTICA|VELOCIDAD|PARTIDOS|VALORACIÓN|EDAD|ALTURA|DORSAL)$/;
+      const canon = (s) => { const u = String(s).trim().toLocaleUpperCase('es').replace(/\.$/, ''); return ALIAS[u] || u; };
+      const ABR = { 'REBOTES': 'Reb.', 'LANZAMIENTOS': 'Lanz.', 'BLOQUEOS': 'Bloq.', 'ASISTENCIAS': 'Asist.', 'PARADAS': 'Par.', 'EXCLUSIONES': 'Excl.', 'TAPONES': 'Tap.', 'RECEPCIÓN': 'Rec.', 'ATAQUES': 'Atq.', 'TIROS A PUERTA': 'Tiros', 'PÉRDIDAS': 'Pérd.', 'OCASIONES': 'Ocas.', 'POSESIÓN': 'Pos.', 'PENALTIS (7 M)': 'Pen.', 'FALTAS DIRECTAS': 'F. dir.', 'TARJETAS AZULES': 'T. azul',
+        'REBOTS': 'Reb.', 'LLANÇAMENTS': 'Llanç.', 'BLOCATGES': 'Bloc.', 'BLOCS': 'Blocs', 'ASSISTÈNCIES': 'Assist.', 'ATURADES': 'Atur.', 'EXCLUSIONS': 'Excl.', 'RECEPCIÓ': 'Rec.', 'TIRS A PORTA': 'Tirs', 'PÈRDUES': 'Pèrd.', 'OCASIONS': 'Ocas.', 'POSSESSIÓ': 'Poss.', 'PENALS (7 M)': 'Pen.', 'FALTES DIRECTES': 'F. dir.', 'TARGETES BLAVES': 'T. blava' };
+      const ENTERA = new Set([].concat(...Object.values(J.est).map((x) => x.es.map((y) => y.toLocaleUpperCase('es')))));
+      const TODAS = new Set([].concat(...Object.values(J.est).map((x) => x.es.map(canon))));
+      const E = J.est[a], LI = E[idioma === 'ca' ? 'ca' : 'es'] || E.es, CN = E.es.map(canon);
+      const grupos = {};
+      for (const f of Object.keys(pz.ejemplo)) {
+        const m = f.match(/^(.*\.(?:stats|datos|atributos)(?:\.filas)?)\.(\d+)\.(\d+)$/), v = pz.ejemplo[f];
+        if (!m || f in datos || typeof v !== 'string' || !/\p{L}/u.test(v)) continue;
+        (grupos[m[1] + '|' + m[3]] = grupos[m[1] + '|' + m[3]] || []).push([+m[2], f]);
+      }
+      for (const g of Object.values(grupos)) {
+        g.sort((x, y) => x[0] - y[0]);
+        if (!g.some(([, f]) => TODAS.has(canon(pz.ejemplo[f])))) continue;   // columna de etiquetas, no de números o textos («1.º de la liga»)
+        const usados = new Set(), faltan = [];
+        for (const [, f] of g) {
+          const v = pz.ejemplo[f], c = canon(v), i = CN.indexOf(c);
+          if (GEN.test(c)) continue;
+          if (i >= 0 && !usados.has(i)) {
+            usados.add(i);
+            const t = v.trim();
+            if (ENTERA.has(t.toLocaleUpperCase('es'))) pz2.ejemplo[f] = comoOriginal(t, LI[i].toLocaleUpperCase('ca'));   // «Penaltis (7 m)» en hockey → «Penaltis»
+            else pz2.ejemplo[f] = idioma === 'ca' && cubierto(t) ? traduce(t, a, a, 'ca') : t;   // «Asist.», «Gol»: tal cual (en catalán, traducida)
+          }
+          else faltan.push(f);
+        }
+        const PCT = (s) => /^%|^(POSESIÓN|RECEPCIÓN)$/.test(s.toLocaleUpperCase('es'));
+        for (const f of faltan) {
+          // si la fila lleva porcentajes («58 %»), una estadística de porcentaje («% de tiro»); si no, una que no lo sea
+          const mm = f.match(/^(.*)\.(\d+)\.\d+$/), fila = mm[1] + '.' + mm[2] + '.';
+          const pct = Object.keys(pz.ejemplo).some((k) => k !== f && k.startsWith(fila) && /%/.test(String(pz.ejemplo[k])));
+          let i = E.es.findIndex((s, j) => !usados.has(j) && PCT(s) === pct);
+          if (i < 0) i = E.es.findIndex((s, j) => !usados.has(j));
+          if (i < 0) break;
+          usados.add(i);
+          const v = pz.ejemplo[f].trim(); let w = LI[i];
+          if (/\.$/.test(v)) w = ABR[w.toLocaleUpperCase('ca')] || (w.length <= 7 ? w : w.slice(0, 4) + '.');   // abreviada («asist.») → abreviada
+          pz2.ejemplo[f] = comoOriginal(v, w.toLocaleUpperCase('ca'));
         }
       }
     }

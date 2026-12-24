@@ -212,6 +212,7 @@
     [/^Vídeo de (.+)$/, (m, a) => `Vídeo de ${tr(a)}`],
     [/^Ver las (\d+)$/, (m, n) => `Veure-les totes (${n})`],
     [/^(Previa del partido|Alineación|Gol|Canasta|Punto|Resultado final|MVP|Descanso|Cambio|Estadísticas|Clasificación) · (.+)$/, (m, a, b) => `${CA[a]} · ${tr(b)}`],
+    [/^(.+?) · (.+)$/, (m, a, b) => `${tr(a)} · ${tr(b)}`],   // «Prèvia del partit · Foco» (la primera parte ya viene en catalán)
   ];
   let IDI = 'es';
   const ORIG = new WeakMap();
@@ -280,10 +281,12 @@
       try { localStorage.setItem(K, IDI); } catch (e) { /* nada */ }
       document.documentElement.lang = IDI;
       if (document.body) { if (obs) obs.disconnect(); arbol(document.body); if (obs) conecta(); else vigila(); }
+      document.title = IDI === 'ca' ? 'Grada Studio · Crea el vídeo del teu partit' : 'Grada Studio · Crea el vídeo de tu partido';
     },
   };
   IDI = T.inicial();
   document.documentElement.lang = IDI;
+  if (IDI === 'ca') document.title = 'Grada Studio · Crea el vídeo del teu partit';
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { arbol(document.body); vigila(); });
   else { arbol(document.body); vigila(); }
   window.Textos = T;

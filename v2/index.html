@@ -329,6 +329,9 @@ details.mas[open] summary svg{transform:rotate(180deg)}
 .barra{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + var(--sb));padding-bottom:var(--sb);display:grid;grid-template-columns:repeat(4,1fr);background:rgba(16,16,19,.97);border-top:1px solid var(--line2);z-index:30;border-radius:20px 20px 0 0}
 .barra button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;color:var(--soft);position:relative}
 .barra button svg{width:26px;height:26px}
+.barra button span,.barra button{white-space:nowrap}
+@media (max-width:999px){ .barra button{font-size:12px;letter-spacing:-.15px} .cab .der .icono-b{display:none} .chipclub{display:flex;padding:6px 10px 6px 8px;gap:6px} .chipclub #chipNom{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} }
+@media (max-width:420px){ .chipclub #chipNom{display:none} }
 .barra button[aria-current=true]{color:var(--o)}
 .barra .punto{position:absolute;top:6px;left:calc(50% + 10px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--o);color:#fff;font:700 10px/18px Inter}
 body.teclado .barra,body.teclado .flota{display:none}
