@@ -471,6 +471,24 @@ body.editor #pp .controles{margin-top:8px;padding:2px 8px}
 .mom .ic .marc{font:400 15px/1 Anton}
 .mom b{font:800 14.5px/1.15 Inter}
 .mom .hoy{position:absolute;top:9px;right:9px;font:800 9.5px/1 Inter;letter-spacing:.04em;text-transform:uppercase;background:#fff;color:#16161a;padding:4px 6px;border-radius:99px}
+.mom .hoy.nuevo{background:#25d366;color:#05210f}
+/* grupos y lupa del inicio (25/12/2026) */
+.titbar .lupaB{width:44px;height:44px;flex:none}
+.titbar .lupaB svg{width:20px;height:20px}
+#grupos{margin-top:-2px;flex-wrap:nowrap;gap:6px}
+.grupos .chip{flex:none;min-height:40px;padding:0 13px;font-size:14px}
+.buscaIni{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 6px 0 16px;border-radius:16px;background:var(--card);border:1px solid var(--o);margin:0 0 10px}
+.buscaIni input{flex:1;background:none;border:0;outline:none;font-size:16px;min-height:48px}
+.buscaIni input::-webkit-search-cancel-button{display:none}
+.buscaIni button{width:44px;height:44px;display:grid;place-items:center;color:var(--mute)}
+.buscaRes{display:flex;flex-direction:column}
+.bres{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 2px;border-bottom:1px solid var(--line);text-align:left}
+.bres .sw{width:46px;height:46px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,var(--a),var(--b))}
+.bres .sw .marc{font:400 15px/1 Anton}
+.bres .bt{flex:1;display:flex;flex-direction:column}
+.bres b{font:700 15.5px Inter}.bres small{font:500 13px Inter;color:var(--mute)}
+.bres>svg{color:var(--mute)}
+.bnada{color:var(--soft);font-size:14.5px;padding:10px 2px}
 .mom:hover{filter:brightness(1.08)}
 .sec .titbar{margin:26px 0 10px}
 .sec .titbar small{display:block;font:600 13px Inter;color:var(--mute);text-transform:none;margin-top:4px}
@@ -636,6 +654,7 @@ button.paso{color:var(--soft);text-align:left}
  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m-4 4l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></symbol>
  <symbol id="i-otra" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15m0 5v-5h5"/></symbol>
  <symbol id="i-deshacer" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+ <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 8v5m0 3.5v.5"/><circle cx="12" cy="12" r="9"/></symbol>
  <symbol id="i-borra" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/></symbol>
@@ -681,7 +700,10 @@ button.paso{color:var(--soft);text-align:left}
   <div class="ini">
    <div class="ini-cab"><h1>¿Qué vamos a <em>crear hoy?</em></h1><button type="button" class="ayuda" id="tutB" data-tut="inicio" aria-label="Ver la guía otra vez">?</button></div>
    <div class="grandes" id="grandes"></div>
-   <div class="titbar"><h2>¿Qué ha pasado?</h2></div>
+   <div class="titbar"><h2>¿Qué quieres publicar?</h2><button type="button" class="icono-b lupaB" id="lupaB" aria-label="Buscar" aria-expanded="false" aria-controls="buscaIni"><svg class="i"><use href="#i-lupa"/></svg></button></div>
+   <div class="buscaIni oculto" id="buscaIni" role="search"><svg class="i"><use href="#i-lupa"/></svg><label class="sr" for="buscaTxt">Buscar</label><input id="buscaTxt" type="search" placeholder="Busca: resultados, agenda, patrocinador…" autocomplete="off" enterkeyhint="search"><button type="button" id="buscaX" aria-label="Cerrar búsqueda"><svg class="i"><use href="#i-x"/></svg></button></div>
+   <div class="buscaRes oculto" id="buscaRes" aria-live="polite"></div>
+   <div class="filtros grupos" id="grupos" role="group" aria-label="Cuándo"></div>
    <div class="car-w"><div class="car momentos" id="acciones" role="group" aria-label="Qué vídeo quieres"></div><button type="button" class="flecha izq" aria-label="Anteriores"><svg class="i" style="transform:scaleX(-1)"><use href="#i-der"/></svg></button><button type="button" class="flecha der" aria-label="Siguientes"><svg class="i"><use href="#i-der"/></svg></button></div>
    <div id="disenos"></div>
   </div>

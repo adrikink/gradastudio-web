@@ -19,6 +19,7 @@
     az_victoria: 'Triunfo', calendario_escudos: 'Escudos', marina_caraacara: 'Cara a cara', marina_dia: 'Marea', marina_mvp: 'Ola',
     marina_noche: 'Luna', marina_seguir: 'Seguimos', marina_temporada: 'Faro', montana_110: 'Cumbre', montana_400: 'Hito',
     montana_mil: 'Mil', montana_quinto: 'Quinto', montana_tercero: 'Tercero', montana_victorias: 'Racha', vestuario: 'Vestuario',
+    agenda_finde: 'Agenda', resultados_finde: 'Resultados', patrocinador: 'Patrocinador', convocatoria: 'Convocatoria',
   };
   // primero estos (se ven bien con cualquier color de club); luego el resto en el orden del catálogo
   const PREFERIDOS = ['temporada_neon', 'mvp', 'marina', 'montana', 'jugador_semana', 'resultado', 'descanso_azul', 'gol2', 'partido_hoy',

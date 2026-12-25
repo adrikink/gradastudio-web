@@ -13,7 +13,7 @@
     const s = document.createElement('script'); s.src = src; s.async = false;
     s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar ' + src)); document.head.appendChild(s);
   });
-  const MOMENTOS = { dia: 'Día de partido', once: 'Once', gol: 'Gol', cambio: 'Cambio', descanso: 'Descanso', final: 'Final', stats: 'Estadísticas', mvp: 'MVP', clasif: 'Clasificación', orig: 'Otras piezas' };
+  const MOMENTOS = { dia: 'Día de partido', once: 'Once', gol: 'Gol', cambio: 'Cambio', descanso: 'Descanso', final: 'Final', stats: 'Estadísticas', mvp: 'MVP', clasif: 'Clasificación', semana: 'Fin de semana', club: 'Club', orig: 'Otras piezas' };
   const NORMALES = ['dia', 'once', 'gol', 'cambio', 'descanso', 'final', 'stats', 'mvp', 'clasif'];
 
   // ---- qué dato de la ficha es cada campo de una pieza ----
@@ -33,6 +33,15 @@
     if (id === 'patrocinador') return { k: 'patrocinador' };
     if (id === 'colores.caja') return { k: 'c3' };
     if (/(^|\.)(mister|entrenador)$/.test(id)) return { k: 'mister' };
+    // tanda 9 (25/12/2026): partidos del fin de semana (hasta 12), patrocinador y convocatoria
+    let m9;
+    if ((m9 = /(?:^|\.)finde\.partidos\.(\d+)\.(cat|liga|rival|fecha|hora|lugar|escudo|gf|gc)$/.exec(id))) return { k: 'partidos', i: +m9[1], p: m9[2] };
+    if (/\.patrocinio\.nombre$/.test(id)) return { k: 'patrocinador' };
+    if (/\.patrocinio\.logo$/.test(id)) return { k: 'patroLogo' };
+    if (/\.patrocinio\.tipo$/.test(id)) return { k: 'patroTipo' };
+    if (/\.patrocinio\.temporada$/.test(id)) return { k: 'temporada' };
+    if (/\.convocatoria\.equipo$/.test(id)) return { k: 'categoria' };
+    if (/\.convocatoria\.citacion$/.test(id)) return { k: 'citacion' };
     const lista = /\.\d+(\.|$)/.test(id);
     if (!lista) {
       if (id === 'campo' || /\.campo$/.test(id)) return { k: 'campo' };

@@ -611,6 +611,80 @@
     return out.slice(0, 11).concat(delRival.slice(0, 8));
   }
 
+  // ---------- lista de partidos (un partido por línea: agenda o resultados del fin de semana) ----------
+  // «Alevín A 3-1 Ribera» · «Cadete A sábado 16:00 contra Fuente en casa» · «Sábado» (cabecera: vale para las de debajo)
+  // Devuelve [{cat, rival, fecha, hora, lugar:'casa'|'fuera'|null, gf, gc}] (máx. 12) o [] si no parece una lista.
+  const CATS = /\b(prebenjamin|pre-benjamin|benjamin|alevin|prebenjami|benjami|alevi|cadet|femeni|infantil|cadete|juvenil|senior|amateur|aficionados|femenino|femenina|veteranos|veterans|primer equipo|filial|querubin|debutantes?|biberon|minibasket|mini|premini|base|escuela|escoleta|absoluto|regional|primera|segunda|tercera)\b((?:\s+(?:femenino|femenina|fem|masculino|b|a|c|d|e|f|g|h|[1-9]|\d\.?ª?)\b)*)/;
+  const DIAS_L = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  function lista(texto, opciones) {
+    const op = opciones || {};
+    let t = String(texto || '');
+    const lineas = t.split(/\n|;|\s\|\s/).map(x => x.trim()).filter(Boolean);
+    if (lineas.length < 2) return [];
+    const ca = esCatala(t) || /\b(fora|dissabte|diumenge|contra el|a casa)\b/i.test(t) && /\b(dissabte|diumenge|fora)\b/i.test(t);
+    const hoy = op.hoy ? new Date(op.hoy) : new Date(); hoy.setHours(12, 0, 0, 0);
+    const iso = f => f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
+    const diaDe = (b, pasado) => {
+      const m = /\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|manana|ayer)\b(?:\s+(\d{1,2})\b(?![:.h]\d))?/.exec(b);
+      if (!m) return null;
+      const f = new Date(hoy);
+      if (m[1] === 'hoy') return { f: iso(f), m };
+      if (m[1] === 'manana') { f.setDate(f.getDate() + 1); return { f: iso(f), m }; }
+      if (m[1] === 'ayer') { f.setDate(f.getDate() - 1); return { f: iso(f), m }; }
+      const dw = DIAS_L.indexOf(m[1]);
+      if (m[2]) {   // «sábado 27»: el día 27 más cercano que cae en sábado
+        for (let k = -40; k <= 40; k++) { const g = new Date(hoy); g.setDate(g.getDate() + (pasado ? -k : k)); if (g.getDate() === +m[2] && g.getDay() === dw) return { f: iso(g), m }; }
+      }
+      f.setDate(f.getDate() + (pasado ? -((hoy.getDay() - dw + 7) % 7) : (dw - hoy.getDay() + 7) % 7));
+      return { f: iso(f), m };
+    };
+    const out = [];
+    let diaCab = null;
+    for (const l0 of lineas) {
+      let l = ca ? catala(l0).replace(/\bfora\b/gi, 'fuera').replace(/\ba casa\b/gi, 'en casa') : l0;
+      const T = preparar(l.replace(/^[\s\-•*·\d.)]+(?=[^\d\s-])/, (x) => /\d/.test(x) && !/^\s*\d+[.)]\s/.test(x) ? x : ' '.repeat(x.length)));
+      let o = T.o, b = T.b;
+      const tapa = (i, j) => { b = b.slice(0, i) + ' '.repeat(j - i) + b.slice(j); o = o.slice(0, i) + ' '.repeat(j - i) + o.slice(j); };
+      const sc = /(?:^|[^\d:.])(\d{1,3})\s*-\s*(\d{1,3})(?![\d:])/.exec(b) || /\b(\d{1,3})\s+a\s+(\d{1,3})\b(?!\s*h)/.exec(b);
+      // cabecera de día («Sábado», «Domingo 28»): vale para las líneas de debajo
+      const soloDia = /^\s*(?:el\s+)?(lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|manana|ayer)(?:\s+\d{1,2})?(?:\s+de\s+[a-z]+)?\s*[:.\-]?\s*$/.test(b);
+      if (soloDia) { diaCab = b; continue; }
+      const r = { cat: null, rival: null, fecha: null, hora: null, lugar: null, gf: null, gc: null };
+      let iSc = -1;
+      if (sc) { const a = sc.index + sc[0].indexOf(sc[1]); iSc = a; r.gf = +sc[1]; r.gc = +sc[2]; tapa(sc.index, sc.index + sc[0].length); }
+      const pasado = r.gf != null;
+      const d = diaDe(b, pasado) || (diaCab ? diaDe(diaCab, pasado) : null);
+      if (d) { r.fecha = d.f; if (d.m && b.indexOf(d.m[0]) >= 0 && diaDe(b, pasado)) tapa(d.m.index, d.m.index + d.m[0].length); }
+      let h = /\b(?:a las\s+)?(\d{1,2})\s*[:.h]\s*(\d{2})\b/.exec(b) || /\ba las\s+(\d{1,2})\b(?:\s+y\s+(media|cuarto))?/.exec(b);
+      if (h) {
+        let hh = +h[1], mm = h[2] === 'media' ? 30 : h[2] === 'cuarto' ? 15 : h[2] ? +h[2] : 0;
+        if (!h[2] || /^(media|cuarto)$/.test(h[2])) { if (hh >= 1 && hh <= 8) hh += 12; }
+        if (hh <= 23 && mm <= 59) { r.hora = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); tapa(h.index, h.index + h[0].length); }
+      }
+      const lg = /\b(en casa|casa|en nuestro campo|local|como locales?)\b|\b(fuera|fuera de casa|visitante|a domicilio|como visitantes?)\b/.exec(b);
+      if (lg) { r.lugar = lg[1] ? 'casa' : 'fuera'; tapa(lg.index, lg.index + lg[0].length); }
+      const c = CATS.exec(b);
+      let iCat = -1;
+      if (c) { iCat = c.index; r.cat = o.slice(c.index, c.index + c[0].length).trim(); tapa(c.index, c.index + c[0].length); }
+      // rival: tras «contra / vs / ante / con el», o lo que queda
+      let rv = /\b(?:contra|vs\.?|ante|frente a|con)\s+(?:el|la|los|las)?\s*([^,;]+)/.exec(b);
+      let txt = rv ? o.slice(rv.index + rv[0].length - rv[1].length, rv.index + rv[0].length) : null;
+      if (!txt) {
+        // lo que queda sin tapar (quitando palabras sueltas): el trozo más largo
+        const trozos = [...b.matchAll(/[a-z0-9ñ][a-z0-9ñ.' ]*[a-z0-9ñ.]|[a-z0-9ñ]/g)].map(m => ({ i: m.index, t: o.slice(m.index, m.index + m[0].length).trim() }))
+          .filter(x => !/^(el|la|los|las|de|del|vs|y|partido|jornada|contra|al|a|en|hoy)$/i.test(x.t));
+        const tr = trozos.filter(x => x.t.length > 1).sort((a, z) => z.t.length - a.t.length)[0];
+        if (tr) { txt = tr.t; if (iSc >= 0 && iCat >= 0 && iCat > iSc && tr.i < iSc) { /* «Ribera 1-3 Alevín A»: el rival va primero */ } }
+      }
+      if (txt) r.rival = capital(txt.replace(/^(?:el|la|los|las|al|del)\s+/i, '').replace(/\s+(?:el|la|en|a|de)$/i, '').replace(/[.:\-\s]+$/, '').trim()) || null;
+      // marcador con el rival delante («Ribera 1-3 Alevín A»): sus goles van primero; el que va primero es el local
+      if (r.gf != null && iCat > iSc && iSc >= 0) { const g = r.gf; r.gf = r.gc; r.gc = g; if (!r.lugar) r.lugar = 'fuera'; }
+      if (r.cat) r.cat = r.cat.replace(/\s+/g, ' ').split(' ').map((w, i) => /^[a-h]$/i.test(w) ? w.toUpperCase() : i ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+      if (r.cat || r.rival) out.push(r);
+    }
+    return out.length >= 2 ? out.slice(0, 12) : [];
+  }
+
   function fin(R) {
     const huecos = [];
     const pide = {
@@ -625,7 +699,7 @@
     return R;
   }
 
-  const api = { frase, preparar, nucleo, capital, catala, esCatala, deporteDe, version: 2 };
+  const api = { frase, lista, preparar, nucleo, capital, catala, esCatala, deporteDe, version: 2 };
   root.Entiende = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

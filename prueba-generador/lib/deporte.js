@@ -394,7 +394,7 @@
       }
       // alineación: solo los titulares del deporte (las filas que sobran se esconden solas al quedar vacías)
       const n = D.n(a);
-      for (const c of pz.campos) { const m = /(?:^|\.)once(?:\.titulares|\.titular)?\.(\d+)\.(\d)$/.exec(c.id); if (m && +m[1] >= n && !(c.id in datos)) d2[c.id] = ''; }
+      for (const c of pz.campos) { const m = /(?:^|\.)once(?:\.titulares|\.titular)?\.(\d+)\.(\d)$/.exec(c.id); if (m && +m[1] >= n && !(c.id in datos) && !/\.convocatoria\./.test(c.id)) d2[c.id] = ''; }   // la convocatoria lleva todos los convocados, no solo los titulares
     }
     return { pz: pz2, datos: d2 };
   };

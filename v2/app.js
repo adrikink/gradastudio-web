@@ -10,9 +10,9 @@
   // Pago: 3 vídeos gratis y luego Pro. El cobro aún no existe: cuando Adri abra la cuenta, se pone aquí el enlace.
   const PAGO_URL = '';
   const GRATIS = 3, PRECIO = '9,99 €/mes';
-  const NOM_M = { final: 'Resultado final', dia: 'Previa del partido', once: 'Alineación', gol: 'Gol', descanso: 'Descanso', cambio: 'Cambio', mvp: 'MVP', stats: 'Estadísticas', clasif: 'Clasificación', orig: 'Otras piezas' };
+  const NOM_M = { final: 'Resultado final', dia: 'Previa del partido', once: 'Alineación', gol: 'Gol', descanso: 'Descanso', cambio: 'Cambio', mvp: 'MVP', stats: 'Estadísticas', clasif: 'Clasificación', semana: 'Fin de semana', club: 'Patrocinadores', orig: 'Otras piezas' };
   const ACCIONES = [['dia', 'Previa', 'cal'], ['once', 'Alineación', 'gente'], ['gol', 'Gol', 'balon'], ['final', 'Resultado', null], ['mvp', 'MVP', 'copa'], ['descanso', 'Descanso', 'reloj'], ['cambio', 'Cambio', 'cambio'], ['stats', 'Estadísticas', 'lista'], ['clasif', 'Clasificación', 'lista']];
-  const OTROS_M = ['descanso', 'cambio', 'stats', 'clasif'];
+  const OTROS_M = ['descanso', 'cambio', 'stats', 'clasif', 'semana', 'club'];
   const nomM = m => tt_(m === 'gol' ? PD('Gol') : (NOM_M[m] || ''));
   const PALETA = [['#12a150', '#ffffff', '#003016', 'Verde'], ['#1e5fd0', '#ffffff', '#0b1d3f', 'Azul'], ['#c8322a', '#ffffff', '#3a0d0a', 'Rojo'], ['#111111', '#ffffff', '#ff4d2e', 'Negro'], ['#f3c316', '#111111', '#4a3b0b', 'Amarillo'], ['#6a2bb8', '#ffffff', '#1f0b3a', 'Morado'], ['#ff7a1a', '#111111', '#3d1a04', 'Naranja'], ['#7ec8f0', '#0b2a40', '#0b2a40', 'Celeste']];
 
@@ -269,10 +269,11 @@
     mvp: 'MVP', entra: 'Entra', sale: 'Sale', fecha: 'Fecha', hora: 'Hora', campo: 'Campo', comp: 'Competición', jornada: 'Jornada', once: 'Alineación',
     mister: 'Entrenador', categoria: 'Equipo', golDorsal: 'Dorsal', mvpDorsal: 'Dorsal del MVP', entraD: 'Dorsal del que entra', saleD: 'Dorsal del que sale',
     siglas: 'Siglas', redes: 'Redes', campo_corto: 'Campo (corto)', patrocinador: 'Patrocinador',
+    partidos: 'Partidos', patroLogo: 'Logo del patrocinador', patroTipo: 'Nuevo o renovado', temporada: 'Temporada', citacion: 'Citación',
   };
-  const NECESARIOS = { final: ['rival', 'gf', 'gc'], descanso: ['rival', 'gf', 'gc'], stats: ['rival'], gol: ['goleador'], dia: ['rival', 'fecha', 'hora'], mvp: ['mvp'], cambio: ['entra', 'sale'], once: ['once'] };
+  const NECESARIOS = { final: ['rival', 'gf', 'gc'], descanso: ['rival', 'gf', 'gc'], stats: ['rival'], gol: ['goleador'], dia: ['rival', 'fecha', 'hora'], mvp: ['mvp'], cambio: ['entra', 'sale'], once: ['once'], semana: ['partidos'], club: ['patrocinador'] };
   // filas que se ven siempre (si el estilo las usa); el resto, en «Más opciones»
-  const PRINCIPALES = ['goles', 'goleador', 'minuto', 'mvp', 'entra', 'sale', 'fecha', 'hora', 'once'];
+  const PRINCIPALES = ['partidos', 'goles', 'goleador', 'minuto', 'mvp', 'entra', 'sale', 'fecha', 'hora', 'once', 'citacion', 'patroLogo', 'patroTipo'];
   const BLANCO = '';
   const PREF = /^(cf|cd|ud|sd|ad|ce|ue|fc|rcd|sad|cp|ca|ac|cfi|efb|ef|club|c\.f\.|c\.d\.|u\.d\.|bm|cb|fs)$/i;
   const corto = n => { if (!n) return n; const ws = String(n).trim().split(/\s+/); const r = ws.filter(w => !PREF.test(w)); return (r.length ? r : ws).join(' '); };
@@ -380,6 +381,13 @@
     if (s.k === 'corto') return d.corto || (d.club && corto(d.club));
     if (s.k === 'rival') return s.corto ? (d.rival && corto(d.rival)) : d.rival;
     if (s.k === 'minuto') return minTxt(d.minuto, c);
+    // partidos del fin de semana (hasta 12 filas): lo que no hay va vacío (la pieza esconde la fila)
+    if (s.k === 'partidos') {
+      const x = (d.partidos || [])[s.i]; if (!x) return BLANCO;
+      const v = x[s.p]; if (vacio(v)) return BLANCO;
+      return c.tipo === 'numero' ? +v : v;
+    }
+    if (s.k === 'patroLogo') return d.patroLogo || BLANCO;
     if (s.k === 'goles' || s.k === 'once') {
       const l = s.k === 'goles' ? (s.lista === 'cuenta' ? golesCuenta(d, s.filas) : golesOrden(d)) : d[s.k]; if (!Array.isArray(l)) return undefined;
       const x = l[s.i]; if (!x) return BLANCO;
@@ -394,7 +402,7 @@
   }
   function datosMotor() {
     const out = {};
-    for (const c of S.cs) { if (c.tipo === 'foto') continue; const v = valorMotor(c); if (v != null && (v !== '' || (c.s && (c.s.k === 'goles' || c.s.k === 'once')))) out[c.id] = v; }
+    for (const c of S.cs) { if (c.tipo === 'foto') continue; const v = valorMotor(c); if (v != null && (v !== '' || (c.s && (c.s.k === 'goles' || c.s.k === 'once' || c.s.k === 'partidos' || c.s.k === 'patroLogo')))) out[c.id] = v; }
     out.enCasa = S.datos.lado !== 'fuera';
     out.deporte = vDep(); out.idioma = vIdi();
     // elementos que el usuario ha quitado de esta pieza (el motor los esconde también en el vídeo)
@@ -471,10 +479,30 @@
   // INICIO como Canva (15/12/2026, Adri: «abro la web y no sé por dónde empezar»)
   // 4 tarjetas grandes · una tarjeta por momento · un carrusel animado por momento
   // =================================================================
-  const ORDEN_M = ['dia', 'once', 'gol', 'final', 'mvp', 'descanso', 'cambio', 'stats', 'clasif'];
-  const COL_M = { dia: ['#3b6df0', '#1b2f7a'], once: ['#14a37f', '#0a4a3a'], gol: ['#ff5a36', '#9c1f0c'], final: ['#8a4dff', '#3a1580'], mvp: ['#e7a50f', '#7a4b00'], descanso: ['#1a9fc4', '#0b4357'], cambio: ['#e2437a', '#6e1236'], stats: ['#5b6378', '#262a36'], clasif: ['#2f9e44', '#123f1c'] };
-  const ICO_M = () => { const icD = { futbol: 'balon', sala: 'sala', basket: 'basket', balonmano: 'balonmano', voley: 'voley', hockey: 'hockey' }[vDep()] || 'balon'; return { dia: 'cal', once: 'gente', gol: icD, final: null, mvp: 'copa', descanso: 'reloj', cambio: 'cambio', stats: 'lista', clasif: 'lista' }; };
-  const momentosInicio = () => { const hoy = momentoDelDia(); return ORDEN_M.filter(m => S.piezas.some(p => p.momento === m)).sort((a, b) => (a === hoy ? -1 : 0) - (b === hoy ? -1 : 0)); };
+  const ORDEN_M = ['dia', 'once', 'gol', 'final', 'mvp', 'semana', 'descanso', 'cambio', 'stats', 'clasif', 'club'];
+  const COL_M = { dia: ['#3b6df0', '#1b2f7a'], once: ['#14a37f', '#0a4a3a'], gol: ['#ff5a36', '#9c1f0c'], final: ['#8a4dff', '#3a1580'], mvp: ['#e7a50f', '#7a4b00'], descanso: ['#1a9fc4', '#0b4357'], cambio: ['#e2437a', '#6e1236'], stats: ['#5b6378', '#262a36'], clasif: ['#2f9e44', '#123f1c'], semana: ['#0f8fa8', '#08404d'], club: ['#c9862b', '#5c3a0c'] };
+  const ICO_M = () => { const icD = { futbol: 'balon', sala: 'sala', basket: 'basket', balonmano: 'balonmano', voley: 'voley', hockey: 'hockey' }[vDep()] || 'balon'; return { dia: 'cal', once: 'gente', gol: icD, final: null, mvp: 'copa', descanso: 'reloj', cambio: 'cambio', stats: 'lista', clasif: 'lista', semana: 'cal', club: 'estrella' }; };
+  // Grupos del inicio (25/12/2026, Adri aprueba la maqueta): Antes · Durante · Después · Del club, sobre la fila de momentos de siempre.
+  // «Fin de semana» (agenda y resultados del finde) sale en Antes y en Después.
+  const GRUPOS = [['antes', 'Antes', ['semana', 'dia', 'once']], ['durante', 'Durante', ['gol', 'descanso', 'cambio']], ['despues', 'Después', ['final', 'semana', 'mvp', 'stats', 'clasif']], ['club', 'Del club', ['club']]];
+  const NUEVOS_M = new Set(Date.now() < Date.UTC(2027, 2, 1) ? ['semana', 'club'] : []);
+  const hayM = m => S.piezas.some(p => p.momento === m);
+  // lo que toca hoy en el inicio: viernes y sábado por la mañana, la agenda; domingo tarde y lunes, los resultados del finde
+  function hoyInicio(d = new Date()) {
+    const dia = d.getDay(), h = d.getHours();
+    if (hayM('semana') && (dia === 5 || (dia === 6 && h < 12) || dia === 1)) return ['semana', dia === 1 ? 'despues' : 'antes'];
+    const m = momentoDelDia(d);
+    return [m, GRUPOS.find(g => g[2].includes(m))[0]];
+  }
+  const gruposVivos = () => GRUPOS.filter(g => g[2].some(hayM));
+  const grupoAct = () => { const v = gruposVivos(); if (!v.some(g => g[0] === S.grupo)) S.grupo = (v.find(g => g[0] === hoyInicio()[1]) || v[0] || [''])[0]; return S.grupo; };
+  const momentosInicio = () => { const g = GRUPOS.find(x => x[0] === grupoAct()); const [hoy, gh] = hoyInicio(); const l = g ? g[2].filter(hayM) : ORDEN_M.filter(hayM); return gh === S.grupo ? l.sort((a, b) => (a === hoy ? -1 : 0) - (b === hoy ? -1 : 0)) : l; };
+  const NORM = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const KW_M = { dia: 'previa partido hoy jugamos matchday dia de partido previa partit avui juguem', once: 'alineacion once titulares convocatoria convocados citados lista alineacio convocats', gol: 'gol golazo canasta punto marcador cistella punt', final: 'resultado final marcador victoria derrota empate ganado perdido resultat empat', mvp: 'mvp mejor jugador del partido millor jugador', descanso: 'descanso medio tiempo media parte descans mitja part', cambio: 'cambio sustitucion entra sale canvi substitucio', stats: 'estadisticas datos tiros posesion estadistiques', clasif: 'clasificacion tabla liga puntos classificacio taula', semana: 'fin de semana finde agenda horarios partidos resultados jornada todos los equipos categorias cap de setmana partits resultats', club: 'patrocinador patrocinadores sponsor empresa gracias patrocinadors' };
+  function buscaMomentos(q) {
+    const w = NORM(q).split(/\s+/).filter(Boolean); if (!w.length) return [];
+    return ORDEN_M.filter(hayM).filter(m => { const t = NORM(nomM(m) + ' ' + (NOM_M[m] || '') + ' ' + (KW_M[m] || '')); return w.every(x => { const r = x.length > 4 ? x.replace(/(es|s)$/, '') : x; return t.split(/\s+/).some(y => y.startsWith(x) || y.startsWith(r)); }); });
+  }
   const plantillasDe = m => S.estilos.map(e => S.piezas.find(p => p.estilo === e && p.momento === m && p.formato === 'story')).filter(p => p && valeAlineacion(p));
   // miniatura de adorno para las tarjetas grandes: sin foto (sin caras que se corten)
   const adorno = (m, i) => { const l = recomendados(m, 'story', 8).map(e => piezaDe(e, m, 'story')).filter(Boolean); const p = l[i % Math.max(1, l.length)]; return p ? (p.miniSin || p.mini) : ''; };
@@ -490,17 +518,35 @@
   }
   function pintaAcciones() {
     if (!S.piezas.length) return;
-    const hoy = momentoDelDia(), ic = ICO_M();
-    $('acciones').innerHTML = momentosInicio().map(m => `<button type="button" class="mom" data-m="${m}" style="--a:${COL_M[m][0]};--b:${COL_M[m][1]}"><span class="ic">${ic[m] ? ico(ic[m]) : '<span class="marc">2-1</span>'}</span>${m === hoy ? '<span class="hoy">Hoy</span>' : ''}<b>${esc(nomM(m))}</b></button>`).join('');
+    const [hoy, gh] = hoyInicio(), g = grupoAct(), ic = ICO_M();
+    $('grupos').innerHTML = gruposVivos().map(x => `<button type="button" class="chip" data-g="${x[0]}" aria-pressed="${x[0] === g}">${esc(tt_(x[1]))}</button>`).join('');
+    $('acciones').innerHTML = momentosInicio().map(m => `<button type="button" class="mom" data-m="${m}" style="--a:${COL_M[m][0]};--b:${COL_M[m][1]}"><span class="ic">${ic[m] ? ico(ic[m]) : '<span class="marc">2-1</span>'}</span>${m === hoy && g === gh ? `<span class="hoy">${esc(tt_('Hoy'))}</span>` : NUEVOS_M.has(m) ? `<span class="hoy nuevo">${esc(tt_('Nuevo'))}</span>` : ''}<b>${esc(nomM(m))}</b></button>`).join('');
+    $('acciones').scrollLeft = 0;
     flechas();
   }
   // un momento → la galería de Estilos solo con ese momento
   const verMomento = m => { S.filtro = m; if (S.formato !== 'story' && !S.piezas.some(p => p.momento === m && p.formato === S.formato)) cambiaFormato('story'); ir('estilos'); };
   $('acciones').onclick = e => { const b = e.target.closest('[data-m]'); if (b) verMomento(b.dataset.m); };
+  $('grupos').onclick = e => { const b = e.target.closest('[data-g]'); if (!b || b.dataset.g === S.grupo) return; S.grupo = b.dataset.g; pintaAcciones(); pintaDisenos(); };
+  // lupa del inicio: escribe «agenda», «patrocinador», «resultados»… y sale el tipo directo
+  function pintaBusca() {
+    const q = $('buscaTxt').value.trim(), r = $('buscaRes'), ic = ICO_M();
+    $('grupos').classList.toggle('oculto', !!q); $('acciones').closest('.car-w').classList.toggle('oculto', !!q); r.classList.toggle('oculto', !q);
+    if (!q) { r.innerHTML = ''; return; }
+    const l = buscaMomentos(q);
+    r.innerHTML = l.length ? l.map(m => { const gs = GRUPOS.filter(x => x[2].includes(m)).map(x => tt_({ antes: 'Antes del partido', durante: 'Durante el partido', despues: 'Después del partido', club: 'Del club' }[x[0]])).join(' · '); return `<button type="button" class="bres" data-m="${m}"><span class="sw" style="--a:${COL_M[m][0]};--b:${COL_M[m][1]}">${ic[m] ? ico(ic[m]) : '<span class="marc">2-1</span>'}</span><span class="bt"><b>${esc(nomM(m))}</b><small>${esc(gs)}</small></span>${ico('der')}</button>`; }).join('')
+      : `<p class="bnada">${esc(tt_('No encontramos nada con esa palabra. Prueba con resultados, agenda o gol.'))}</p>`;
+  }
+  const abreBusca = (si) => { $('buscaIni').classList.toggle('oculto', !si); $('lupaB').setAttribute('aria-expanded', si); if (si) $('buscaTxt').focus(); else { $('buscaTxt').value = ''; pintaBusca(); } };
+  $('lupaB').onclick = () => abreBusca($('buscaIni').classList.contains('oculto'));
+  $('buscaX').onclick = () => { abreBusca(false); $('lupaB').focus(); };
+  $('buscaTxt').oninput = pintaBusca;
+  $('buscaTxt').onkeydown = e => { if (e.key === 'Escape') { abreBusca(false); $('lupaB').focus(); } if (e.key === 'Enter') { const b = $('buscaRes').querySelector('[data-m]'); if (b) { abreBusca(false); verMomento(b.dataset.m); } } };
+  $('buscaRes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { abreBusca(false); verMomento(b.dataset.m); } };
   let claveIni = '';
   function pintaDisenos(forzar) {
     if (!S.piezas.length) return;
-    const clave = [vDep(), vIdi(), S.conFoto, window.Textos ? Textos.idioma() : 'es'].join('|');
+    const clave = [vDep(), vIdi(), S.conFoto, window.Textos ? Textos.idioma() : 'es', grupoAct()].join('|');
     if (!forzar && clave === claveIni && $('disenos').children.length) return;   // no repintar (y no perder el carrusel) si nada cambia
     claveIni = clave;
     const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -557,7 +603,7 @@
   const TUTS = {
     inicio: { k: 'grada_v2_tutorial', vista: 'inicio', pasos: () => [
       { sel: '#grandes [data-ir=crear]', tit: 'Empieza aquí', txt: 'Pulsa «Crear vídeo», pon los datos del partido y sale tu vídeo.' },
-      { sel: '#acciones', tit: 'Elige qué ha pasado', txt: 'Gol, resultado, alineación… Cada momento tiene sus plantillas.' },
+      { sel: '#grupos', tit: 'Elige qué quieres publicar', txt: 'Antes, durante o después del partido, o cosas del club. Cada tipo tiene sus plantillas.' },
       { sel: '#disenos .car', tit: 'Plantillas en movimiento', txt: 'Toca una y pon los datos de tu partido.' },
       { sel: '#grandes [data-ir=club]', tit: 'Tu club, una sola vez', txt: 'Pon tu escudo y tus colores: salen solos en todos los vídeos.' },
       { sel: '#tutB', tit: '¿Dudas?', txt: 'Pulsa aquí para ver esta guía otra vez.' },
@@ -677,6 +723,17 @@
   }
   async function procesa(t) {
     $('txt2').value = t;
+    // una lista (un partido por línea): agenda o resultados del fin de semana, con todas las categorías
+    const lp = Entiende.lista(t);
+    if (lp.length && S.piezas.some(p => p.momento === 'semana')) {
+      const conRes = lp.some(x => x.gf != null), fam = conRes ? /^resultados_finde/ : /^agenda_finde/, ya = S.estiloElegido.semana, est = ya && fam.test(ya) ? ya : (conRes ? 'resultados_finde' : 'agenda_finde');   // versiones nuevas: resultados_finde_b…
+      S.datos.partidos = lp;
+      if (S.momento !== 'semana' || !S.pieza || S.pieza.estilo !== est) await ponMomento('semana', { estilo: est });
+      S.hecho.partido = true;
+      if (S.vista !== 'crear') ir('crear'); else cambiado();
+      toast(lp.length + (conRes ? ' resultados leídos.' : ' partidos leídos.') + ' Revisa y pulsa «Crear vídeo».', 3200);
+      return;
+    }
     const club = S.club && S.club.nombre || '';
     const r = Entiende.frase(t, { club, idioma: window.Textos ? Textos.idioma() : 'es' });
     const d = fichaDesde(r);
@@ -763,13 +820,16 @@
   $('pasosM').onclick = e => { const b = e.target.closest('[data-pasoh]'); if (!b) return; const i = +b.dataset.pasoh; if (i === 0) abreHerr('datos'); else if (i === 1) abreHerr('estilo'); else $('crearM').focus(); };
   $('qmom').onclick = e => { const b = e.target.closest('[data-m]'); if (b && b.dataset.m !== S.momento) ponMomento(b.dataset.m); };
 
-  const ICO_K = { goles: 'balon', goleador: 'balon', minuto: 'reloj', mvp: 'estrella', entra: 'cambio', sale: 'cambio', fecha: 'cal', hora: 'reloj', campo: 'lugar', once: 'lista', comp: 'copa', jornada: 'cal' };
+  const ICO_K = { partidos: 'lista', citacion: 'reloj', patroLogo: 'estrella', patroTipo: 'estrella', goles: 'balon', goleador: 'balon', minuto: 'reloj', mvp: 'estrella', entra: 'cambio', sale: 'cambio', fecha: 'cal', hora: 'reloj', campo: 'lugar', once: 'lista', comp: 'copa', jornada: 'cal' };
   const loc = () => (window.Textos && Textos.idioma() === 'ca' ? 'ca-ES' : 'es-ES');
   const fechaBonita = iso => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }); };
   function valorTxt(k, v) {
     if (vacio(v)) return '';
     if (k === 'goles') { const c = new Map(); (golesOrden({ ...S.datos, goles: v }) || v).forEach(g => { const n = g.nombre || '?'; c.set(n, (c.get(n) || []).concat(g.min != null ? [g.min + "'"] : [])); }); return [...c].map(([n, m]) => n + (m.length ? ' ' + m.join(' ') : '')).join(', '); }
     if (k === 'once') { const l = v.map(x => (x.dorsal != null ? x.dorsal + ' ' : '') + x.nombre); return l.length > 3 ? l.slice(0, 3).join(' · ') + ` y ${l.length - 3} más` : l.join(' · '); }
+    if (k === 'partidos') { const l = v.filter(x => x.cat || x.rival).map(x => (x.cat || '') + (x.gf != null && x.gc != null ? ' ' + x.gf + '-' + x.gc : '') + (x.rival ? ' · ' + x.rival : '')); return l.length > 2 ? l.slice(0, 2).join(' / ') + ` y ${l.length - 2} más` : l.join(' / '); }
+    if (k === 'patroLogo') return 'Logo puesto';
+    if (k === 'patroTipo') return /renov/i.test(v) ? 'Renovado' : 'Nuevo';
     if (k === 'minuto') return v + "'";
     if (k === 'jornada') return 'Jornada ' + v;
     if (k === 'fecha') return fechaBonita(v);
@@ -845,6 +905,17 @@
       const nDep = { futbol: 11, sala: 5, basket: 5, balonmano: 7, voley: 6, hockey: 5 }[vDep()] || 11;   // vacía: ya salen tantas filas como titulares tiene el deporte
       const l = (d.once && d.once.length ? d.once : Array.from({ length: nDep }, () => ({ dorsal: null, nombre: '' })));
       cuerpo = `<div class="listaed" id="e_l">${l.map((x, i) => linOnce(x, i)).join('')}</div><button type="button" class="btn" id="e_add" style="margin-top:10px;width:100%">${ico('mas')}Añadir jugador</button>${chipsDe(jugadores(), 'jug')}`;
+    } else if (k === 'partidos') {
+      const conG = S.cs.some(c => c.s && c.s.k === 'partidos' && c.s.p === 'gf');
+      sub = conG ? 'Un partido por fila (hasta 12): categoría, rival, en casa o fuera y el resultado. Tu club va primero si jugáis en casa.' : 'Un partido por fila (hasta 12): categoría, rival, día, hora y si es en casa o fuera.';
+      const l = (d.partidos && d.partidos.length ? d.partidos : [{}, {}, {}]);
+      cuerpo = `<div class="campo"><label for="e_pega">Pega la lista <em>(opcional, un partido por línea)</em></label><textarea id="e_pega" rows="3" placeholder="${conG ? 'Alevín A 3-1 Ribera&#10;Cadete A 0-2 Fuente' : 'Cadete A sábado 16:00 contra Fuente en casa&#10;Juvenil domingo 11:00 Marina fuera'}"></textarea><button type="button" class="btn" id="e_lee" style="margin-top:6px;width:100%">Leer la lista</button></div>
+        <div class="listaed" id="e_l">${l.map((x, i) => linPar(x, i, conG)).join('')}</div><button type="button" class="btn" id="e_add" style="margin-top:10px;width:100%">${ico('mas')}Añadir partido</button>`;
+    } else if (k === 'patroTipo') {
+      const ren = /renov/i.test(d.patroTipo || '');
+      cuerpo = `<div class="chips"><button type="button" class="chip" data-pon="nuevo" aria-pressed="${!ren}">Nuevo patrocinador</button><button type="button" class="chip" data-pon="renovado" aria-pressed="${ren}">Renueva</button></div><input type="hidden" id="e_v" value="${ren ? 'renovado' : 'nuevo'}">`;
+    } else if (k === 'patroLogo') {
+      cuerpo = `<div class="campo"><label>Logo del patrocinador</label><label class="subir"><input type="file" accept="image/*" id="e_f">${d.patroLogo ? `<img src="${esc(d.patroLogo)}" alt="" style="width:48px;height:48px;object-fit:contain">` : ''}<span><b>${d.patroLogo ? 'Cambiar logo' : 'Subir logo'}</b>Foto o captura: lo pasamos a una tinta</span></label><div class="ops oculto" id="e_ops"></div></div>${d.patroLogo ? '<button type="button" class="btn" id="e_quitaLogo" style="margin-top:8px;width:100%">Quitar el logo (sale el nombre)</button>' : ''}`;
     } else if (k === 'goleador' || k === 'minuto') {
       tit = PD('Gol');
       cuerpo = `<div class="campo"><label for="e_v">${PD('Quién marca')}</label><input id="e_v" maxlength="30" value="${esc(d.goleador ?? '')}" autocomplete="off"></div>${chipsDe(jugadores(), 'pon')}${usa('minuto') ? `<div class="campo" style="margin-top:14px"><label for="e_min">${PD('Minuto')}</label>${numero('e_min', d.minuto, vDep() === 'voley' ? 5 : 130)}</div>` : ''}`;
@@ -866,15 +937,19 @@
     sumaPaso(h);
     let escNuevo = null;
     h.addEventListener('click', e => {
-      const p = e.target.closest('[data-pon]'); if (p) { const i = h.querySelector('#e_v'); i.value = p.dataset.pon; return; }
+      const p = e.target.closest('[data-pon]'); if (p) { const i = h.querySelector('#e_v'); i.value = p.dataset.pon; if (p.hasAttribute('aria-pressed')) p.parentElement.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', x === p)); return; }
       const j = e.target.closest('[data-jug]');
       if (j) { const l = h.querySelector('#e_l'); const n = l.children.length; const vac = [...l.querySelectorAll('[data-nom]')].find(x => !x.value.trim()); if (vac) vac.value = j.dataset.jug; else l.insertAdjacentHTML('beforeend', k === 'once' ? linOnce({ dorsal: null, nombre: j.dataset.jug }, n) : linGol({ min: null, nombre: j.dataset.jug }, n)); return; }
+      if (k === 'partidos' && e.target.closest('#e_add')) { const l = h.querySelector('#e_l'); if (l.children.length < 12) l.insertAdjacentHTML('beforeend', linPar({}, l.children.length, S.cs.some(c => c.s && c.s.k === 'partidos' && c.s.p === 'gf'))); else toast('Caben 12 partidos como mucho.'); return; }
+      if (e.target.closest('#e_lee')) { const r = Entiende.lista(h.querySelector('#e_pega').value); if (!r.length) { toast('No veo la lista: pon un partido por línea, por ejemplo «Alevín A 3-1 Ribera».', 4000); return; } const conG = S.cs.some(c => c.s && c.s.k === 'partidos' && c.s.p === 'gf'); h.querySelector('#e_l').innerHTML = r.map((x, i) => linPar(x, i, conG)).join(''); toast(r.length + ' partidos leídos. Revisa y pulsa Guardar.'); return; }
+      const lz = e.target.closest('[data-lz]'); if (lz) { const f = lz.dataset.lz === 'casa' ? 'fuera' : lz.dataset.lz === 'fuera' ? '' : 'casa'; lz.dataset.lz = f; lz.textContent = f === 'casa' ? 'En casa' : f === 'fuera' ? 'Fuera' : 'Casa/fuera'; return; }
+      if (e.target.closest('#e_quitaLogo')) { d.patroLogo = null; cierraHoja(); cambiado(); return; }
       if (e.target.closest('#e_add')) { const l = h.querySelector('#e_l'), n = l.children.length; l.insertAdjacentHTML('beforeend', k === 'once' ? linOnce({ dorsal: null, nombre: '' }, n) : linGol({ min: null, nombre: '' }, n)); const ins = l.lastElementChild.querySelector('[data-nom]'); if (ins && !matchMedia('(pointer:coarse)').matches) ins.focus(); return; }
       const qe = e.target.closest('[data-eq]'); if (qe) { const r = qe.classList.toggle('riv'); qe.querySelector('span').textContent = nomEq(r); return; }
       const q = e.target.closest('.quita'); if (q) { q.closest('.lin').remove(); }
     });
     const fi = h.querySelector('#e_f');
-    if (fi) fi.onchange = () => fi.files[0] && eligeEscudo(fi.files[0], h.querySelector('#e_ops'), u => { escNuevo = u; }, '#6b6a72');
+    if (fi) fi.onchange = () => fi.files[0] && eligeEscudo(fi.files[0], h.querySelector('#e_ops'), u => { escNuevo = u; }, k === 'patroLogo' ? '#111111' : '#6b6a72');
     setTimeout(() => { const i = h.querySelector('input:not([type=file]):not([type=date]):not([type=time])'); if (i && !matchMedia('(pointer:coarse)').matches) i.focus(); }, 280);
     h.querySelector('#eF').onsubmit = e => {
       e.preventDefault();
@@ -884,6 +959,9 @@
       else if (k === 'once') d.once = [...h.querySelectorAll('.lin')].map(l => ({ dorsal: l.querySelector('[data-num]').value === '' ? null : +l.querySelector('[data-num]').value, nombre: l.querySelector('[data-nom]').value.trim() })).filter(x => x.nombre);
       else if (k === 'goleador' || k === 'minuto') { d.goleador = val('e_v') || null; const m = val('e_min').replace(/\D/g, ''); if (h.querySelector('#e_min')) d.minuto = m === '' ? null : +m; if (d.goleador && Array.isArray(d.goles) && !d.goles.length) d.goles = [{ min: d.minuto ?? null, nombre: d.goleador }]; }
       else if (k === 'jornada') { const n = val('e_v').replace(/\D/g, ''); d.jornada = n === '' ? null : +n; }
+      else if (k === 'partidos') d.partidos = [...h.querySelectorAll('.lin')].map(l => { const q = a => { const i = l.querySelector(`[data-${a}]`); return i ? i.value.trim() : ''; }, n = a => { const v = q(a).replace(/\D/g, ''); return v === '' ? null : +v; };
+        return { cat: q('pcat') || null, rival: q('priv') || null, fecha: q('pfec') || null, hora: q('phor') || null, lugar: l.querySelector('[data-lz]').dataset.lz || null, gf: n('pgf'), gc: n('pgc'), escudo: l.dataset.esc || null }; }).filter(x => x.cat || x.rival).slice(0, 12);
+      else if (k === 'patroLogo') { if (escNuevo) d.patroLogo = escNuevo; }
       else { const v = val('e_v'); d[k] = v === '' ? null : v; if (k === 'rival' && escNuevo) d.escudoRival = escNuevo; }
       if (k === 'goles' && d.goles.length && !d.goleador) d.goleador = (d.goles.find(g => g.eq !== 'rival') || {}).nombre || null;
       S.hecho.partido = true; cierraHoja(); cambiado();
@@ -891,6 +969,8 @@
   }
   const nomEq = r => r ? (S.datos.rival ? corto(S.datos.rival) : 'Rival') : (S.datos.corto || (S.datos.club && corto(S.datos.club)) || 'Nuestro');
   const linGol = (g, i) => `<div class="lin"><button type="button" class="eqg ${g.eq === 'rival' ? 'riv' : ''}" data-eq aria-label="De qué equipo es el gol (toca para cambiar)"><i></i><span>${esc(nomEq(g.eq === 'rival'))}</span></button><input data-nom placeholder="Quién marca" value="${esc(g.nombre || '')}" aria-label="Goleador ${i + 1}" autocomplete="off"><div class="num"><button type="button" data-paso="-1" data-for="g${i}" aria-label="Menos">−</button><input data-num="g${i}" inputmode="numeric" placeholder="min" value="${esc(g.min ?? '')}" data-max="130" aria-label="Minuto"><button type="button" data-paso="1" data-for="g${i}" aria-label="Más">+</button></div><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`;
+  // una fila de la agenda / resultados del fin de semana
+  const linPar = (x, i, conG) => `<div class="lin par" data-esc="${esc(x.escudo || '')}" style="border:1px solid var(--line);border-radius:14px;padding:8px"><input data-pcat placeholder="Categoría (Alevín A)" value="${esc(x.cat || '')}" aria-label="Categoría ${i + 1}" autocomplete="off" style="flex:1 1 45%"><input data-priv placeholder="Rival" value="${esc(x.rival || '')}" aria-label="Rival ${i + 1}" autocomplete="off" style="flex:1 1 45%"><button type="button" class="chip" data-lz="${esc(x.lugar || '')}" aria-label="En casa o fuera (toca para cambiar)">${x.lugar === 'casa' ? 'En casa' : x.lugar === 'fuera' ? 'Fuera' : 'Casa/fuera'}</button>${conG ? `<input data-pgf inputmode="numeric" placeholder="Tus goles" value="${esc(x.gf ?? '')}" aria-label="Goles de tu club" style="flex:1 1 70px"><input data-pgc inputmode="numeric" placeholder="Rival" value="${esc(x.gc ?? '')}" aria-label="Goles del rival" style="flex:1 1 70px">` : ''}<input data-pfec type="date" value="${esc(x.fecha || '')}" aria-label="Día" style="flex:1 1 140px"><input data-phor type="time" step="300" value="${esc(x.hora || '')}" aria-label="Hora" style="flex:1 1 100px"><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`;
   const linOnce = (x, i) => `<div class="lin"><div class="num"><button type="button" data-paso="-1" data-for="o${i}" aria-label="Menos">−</button><input data-num="o${i}" inputmode="numeric" placeholder="nº" value="${esc(x.dorsal ?? '')}" data-max="99" aria-label="Dorsal"><button type="button" data-paso="1" data-for="o${i}" aria-label="Más">+</button></div><input data-nom placeholder="Nombre" value="${esc(x.nombre || '')}" aria-label="Jugador ${i + 1}" autocomplete="off"><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`;
 
   // ---------- FOTO ----------

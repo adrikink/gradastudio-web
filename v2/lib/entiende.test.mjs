@@ -9,6 +9,12 @@ const CLUB = 'CF Pradera';
 const G = (nombre, goles = 1, minutos = []) => ({ nombre, goles, minutos });
 
 const CASOS = [
+  // --- pruebas de tester (24/12) ---
+  ['el sábado a las 5 contra el olivar', { momento: 'dia', hora: '17:00', visitante: 'Olivar' }],
+  ['quedamos a las 10 de la mañana con el ribera', { hora: '10:00' }],
+  ['ganamos 25-20 25-18 25-22 al marina', { momento: 'final', gl: 3, gv: 0 }],
+  ['perdimos 25-23, 20-25, 18-25, 27-29 con el marina', { momento: 'final', gl: 1, gv: 3 }],
+  ['ganamos 85-79 al ribera', { gl: 85, gv: 79 }],
   // --- goles del rival ---
   ['hemos ganado 3-1 al ribera, goles de marin 2 y ruiz, por ellos marco lopez', { momento: 'final', gl: 3, gv: 1, goleadores: [G('Marin', 2), G('Ruiz'), { nombre: 'Lopez', goles: 1, minutos: [], eq: 'rival' }] }],
   ['perdimos 1-2 con el olivar, gol de vidal, de ellos marcaron soto y mena. mvp vidal', { momento: 'final', goleadores: [G('Vidal'), { nombre: 'Soto', goles: 1, minutos: [], eq: 'rival' }, { nombre: 'Mena', goles: 1, minutos: [], eq: 'rival' }], mvp: 'Vidal' }],
@@ -210,6 +216,32 @@ function prueba(txt, esp, club) {
   }
   if (fallos.length) { ko++; console.log('NO  «' + txt.replace(/\n/g, ' / ') + '»\n' + fallos.join('\n')); }
   else ok++;
+}
+// --- listas de partidos (agenda / resultados del fin de semana, 25/12/2026): un partido por línea ---
+const P = (cat, rival, fecha, hora, lugar, gf, gc) => ({ cat, rival, fecha, hora, lugar, gf, gc });
+const LISTAS = [
+  ['Alevín A 3-1 Ribera\nCadete A 0-2 Fuente\nInfantil 2-2 Olivar',
+    [P('Alevín A', 'Ribera', null, null, null, 3, 1), P('Cadete A', 'Fuente', null, null, null, 0, 2), P('Infantil', 'Olivar', null, null, null, 2, 2)]],
+  ['Cadete A sábado 16:00 contra Fuente en casa\nJuvenil domingo a las 11 contra el Marina fuera\nBenjamín B sábado 9:30 vs CD Brisa',
+    [P('Cadete A', 'Fuente', '2026-12-12', '16:00', 'casa', null, null), P('Juvenil', 'Marina', '2026-12-13', '11:00', 'fuera', null, null),
+     P('Benjamín B', 'CD Brisa', '2026-12-12', '09:30', null, null, null)]],
+  ['Sábado\nAlevín A 10:00 Ribera casa\nInfantil 12:30 Olivar fuera\nDomingo\nCadete B 11:00 Marina',
+    [P('Alevín A', 'Ribera', '2026-12-12', '10:00', 'casa', null, null), P('Infantil', 'Olivar', '2026-12-12', '12:30', 'fuera', null, null),
+     P('Cadete B', 'Marina', '2026-12-13', '11:00', null, null, null)]],
+  // el rival delante: juega en su casa, y los goles se dan la vuelta (los nuestros primero)
+  ['Ribera 1-3 Alevín A\nInfantil 4-0 Olivar', [P('Alevín A', 'Ribera', null, null, 'fuera', 3, 1), P('Infantil', 'Olivar', null, null, null, 4, 0)]],
+  ['- Prebenjamín 6-2 Lago\n- Femenino 5-0 Robles\n- Primer equipo 3-1 CD Rioseco',
+    [P('Prebenjamín', 'Lago', null, null, null, 6, 2), P('Femenino', 'Robles', null, null, null, 5, 0), P('Primer equipo', 'CD Rioseco', null, null, null, 3, 1)]],
+  ['Alevin A: 3 - 1 vs Ribera\nInfantil B: 0 - 0 vs UD Brisa', [P('Alevin A', 'Ribera', null, null, null, 3, 1), P('Infantil B', 'UD Brisa', null, null, null, 0, 0)]],
+  // en catalán
+  ['Aleví A 3-1 Ribera\nCadet A dissabte 16:00 contra Fuente a casa\nJuvenil diumenge 11:00 fora contra Marina',
+    [P('Aleví A', 'Ribera', null, null, null, 3, 1), P('Cadet A', 'Fuente', '2026-12-12', '16:00', 'casa', null, null), P('Juvenil', 'Marina', '2026-12-13', '11:00', 'fuera', null, null)]],
+  // una sola frase no es una lista
+  ['ganamos 3-1 al ribera', []],
+];
+for (const [t, e] of LISTAS) {
+  const r = E.lista(t, { hoy: '2026-12-12T10:00:00' });
+  if (igual(r, e)) ok++; else { ko++; console.log('NO lista «' + t.replace(/\n/g, ' / ') + '»\n  esperaba ' + JSON.stringify(e) + '\n  sale     ' + JSON.stringify(r)); }
 }
 for (const [t, e] of CASOS) prueba(t, e, CLUB);
 for (const [t, e] of SIN_CLUB) prueba(t, e, '');
