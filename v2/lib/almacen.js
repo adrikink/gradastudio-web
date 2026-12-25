@@ -58,6 +58,17 @@
       }
       t[k] = l.slice(0, MAX_LISTA); pon(K_LIS, t);
     },
+    // escudos de rivales ya subidos (25/12/2026): el próximo partido contra ese rival sale solo. Como mucho 24.
+    escudoRival: n => { const k = limpia(n).toLowerCase(); return k ? ((lee('grada_v2_escriv') || {})[k] || null) : null; },
+    guardaEscudoRival(n, u) {
+      const k = limpia(n).toLowerCase(); if (!k || !u) return;
+      const t = lee('grada_v2_escriv') || {}; delete t[k]; t[k] = u;
+      const ks = Object.keys(t); while (ks.length > 24) delete t[ks.shift()];
+      while (!pon('grada_v2_escriv', t) && Object.keys(t).length > 1) delete t[Object.keys(t)[0]];
+    },
+    // la última agenda del finde: el lunes se convierte en los resultados (solo faltan los goles)
+    agenda: () => { const a = lee('grada_v2_agenda'); return a && Date.now() - a.t < 10 * 864e5 ? a.partidos : null; },
+    guardaAgenda: l => pon('grada_v2_agenda', { t: Date.now(), partidos: l }),
     olvida(k, v) { const t = lee(K_LIS) || {}; t[k] = (t[k] || []).filter(x => x !== v); pon(K_LIS, t); },
     // cuenta de vídeos gratis y Pro (solo en el dispositivo; el cobro de verdad aún no existe)
     // galería: diseños «con foto» (por defecto) o «sin foto»

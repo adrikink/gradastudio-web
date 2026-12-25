@@ -384,7 +384,9 @@
     // partidos del fin de semana (hasta 12 filas): lo que no hay va vacío (la pieza esconde la fila)
     if (s.k === 'partidos') {
       const x = (d.partidos || [])[s.i]; if (!x) return BLANCO;
-      const v = x[s.p]; if (vacio(v)) return BLANCO;
+      const v = x[s.p];
+      if (s.p === 'escudo' && vacio(v)) return x.rival ? (Almacen.escudoRival(x.rival) || monograma(x.rival, '#5b5a62', '#ffffff')) : BLANCO;   // sin escudo: uno con la inicial (25/12/2026)
+      if (vacio(v)) return BLANCO;
       return c.tipo === 'numero' ? +v : v;
     }
     if (s.k === 'patroLogo') return d.patroLogo || BLANCO;
@@ -728,6 +730,7 @@
     if (lp.length && S.piezas.some(p => p.momento === 'semana')) {
       const conRes = lp.some(x => x.gf != null), fam = conRes ? /^resultados_finde/ : /^agenda_finde/, ya = S.estiloElegido.semana, est = ya && fam.test(ya) ? ya : (conRes ? 'resultados_finde' : 'agenda_finde');   // versiones nuevas: resultados_finde_b…
       S.datos.partidos = lp;
+      { const cats = lp.map(x => x.cat).filter(Boolean); if (cats.length) Almacen.recuerda('equipos', cats.slice().reverse()); if (!conRes) Almacen.guardaAgenda(lp); }
       if (S.momento !== 'semana' || !S.pieza || S.pieza.estilo !== est) await ponMomento('semana', { estilo: est });
       S.hecho.partido = true;
       if (S.vista !== 'crear') ir('crear'); else cambiado();
@@ -908,9 +911,13 @@
     } else if (k === 'partidos') {
       const conG = S.cs.some(c => c.s && c.s.k === 'partidos' && c.s.p === 'gf');
       sub = conG ? 'Un partido por fila (hasta 12): categoría, rival, en casa o fuera y el resultado. Tu club va primero si jugáis en casa.' : 'Un partido por fila (hasta 12): categoría, rival, día, hora y si es en casa o fuera.';
-      const l = (d.partidos && d.partidos.length ? d.partidos : [{}, {}, {}]);
-      cuerpo = `<div class="campo"><label for="e_pega">Pega la lista <em>(opcional, un partido por línea)</em></label><textarea id="e_pega" rows="3" placeholder="${conG ? 'Alevín A 3-1 Ribera&#10;Cadete A 0-2 Fuente' : 'Cadete A sábado 16:00 contra Fuente en casa&#10;Juvenil domingo 11:00 Marina fuera'}"></textarea><button type="button" class="btn" id="e_lee" style="margin-top:6px;width:100%">Leer la lista</button></div>
-        <div class="listaed" id="e_l">${l.map((x, i) => linPar(x, i, conG)).join('')}</div><button type="button" class="btn" id="e_add" style="margin-top:10px;width:100%">${ico('mas')}Añadir partido</button>`;
+      const ag = conG && !(d.partidos && d.partidos.length) ? Almacen.agenda() : null, eqs = Almacen.lista('equipos');
+      const l = d.partidos && d.partidos.length ? d.partidos : ag ? ag.map(x => Object.assign({}, x, { gf: null, gc: null })) : [{}, {}, {}];
+      const sinGoles = conG && d.partidos && d.partidos.length && d.partidos.every(x => x.gf == null && x.gc == null);
+      const avisoAg = ag || sinGoles ? `<p class="aviso-ok">${esc(tt_('Son los partidos de tu agenda: pon solo los goles.'))}</p>` : '';
+      const misEq = eqs.length && !(d.partidos && d.partidos.length) && !ag ? `<button type="button" class="btn" id="e_mis" style="margin-bottom:10px;width:100%">${ico('lista')}${esc(tt_('Poner mis equipos'))} (${eqs.length})</button>` : '';
+      cuerpo = avisoAg + misEq + `<datalist id="e_eqs">${eqs.map(x => `<option value="${esc(x)}">`).join('')}</datalist><div class="campo"><label for="e_pega">Pega la lista <em>(opcional, un partido por línea)</em></label><textarea id="e_pega" rows="3" placeholder="${conG ? 'Alevín A 3-1 Ribera&#10;Cadete A 0-2 Fuente' : 'Cadete A sábado 16:00 contra Fuente en casa&#10;Juvenil domingo 11:00 Marina fuera'}"></textarea><button type="button" class="btn" id="e_lee" style="margin-top:6px;width:100%">Leer la lista</button></div>
+        <div class="listaed" id="e_l">${l.map((x, i) => linPar(x, i, conG)).join('')}</div><button type="button" class="btn" id="e_add" style="margin-top:10px;width:100%">${ico('mas')}Añadir partido</button><p class="nota-esc">${esc(tt_('El escudo del rival es opcional: si no lo pones, sale uno con su inicial. Los que subas se guardan para la próxima vez.'))}</p><input type="file" accept="image/*" id="e_pf" class="oculto">`;
     } else if (k === 'patroTipo') {
       const ren = /renov/i.test(d.patroTipo || '');
       cuerpo = `<div class="chips"><button type="button" class="chip" data-pon="nuevo" aria-pressed="${!ren}">Nuevo patrocinador</button><button type="button" class="chip" data-pon="renovado" aria-pressed="${ren}">Renueva</button></div><input type="hidden" id="e_v" value="${ren ? 'renovado' : 'nuevo'}">`;
@@ -940,6 +947,8 @@
       const p = e.target.closest('[data-pon]'); if (p) { const i = h.querySelector('#e_v'); i.value = p.dataset.pon; if (p.hasAttribute('aria-pressed')) p.parentElement.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', x === p)); return; }
       const j = e.target.closest('[data-jug]');
       if (j) { const l = h.querySelector('#e_l'); const n = l.children.length; const vac = [...l.querySelectorAll('[data-nom]')].find(x => !x.value.trim()); if (vac) vac.value = j.dataset.jug; else l.insertAdjacentHTML('beforeend', k === 'once' ? linOnce({ dorsal: null, nombre: j.dataset.jug }, n) : linGol({ min: null, nombre: j.dataset.jug }, n)); return; }
+      if (k === 'partidos' && e.target.closest('#e_mis')) { const conG = S.cs.some(c => c.s && c.s.k === 'partidos' && c.s.p === 'gf'); h.querySelector('#e_l').innerHTML = Almacen.lista('equipos').slice(0, 12).map((c, i) => linPar({ cat: c }, i, conG)).join(''); e.target.closest('#e_mis').remove(); return; }
+      const pe = e.target.closest('[data-pesc]'); if (pe) { filaEsc = pe.closest('.lin'); h.querySelector('#e_pf').click(); return; }
       if (k === 'partidos' && e.target.closest('#e_add')) { const l = h.querySelector('#e_l'); if (l.children.length < 12) l.insertAdjacentHTML('beforeend', linPar({}, l.children.length, S.cs.some(c => c.s && c.s.k === 'partidos' && c.s.p === 'gf'))); else toast('Caben 12 partidos como mucho.'); return; }
       if (e.target.closest('#e_lee')) { const r = Entiende.lista(h.querySelector('#e_pega').value); if (!r.length) { toast('No veo la lista: pon un partido por línea, por ejemplo «Alevín A 3-1 Ribera».', 4000); return; } const conG = S.cs.some(c => c.s && c.s.k === 'partidos' && c.s.p === 'gf'); h.querySelector('#e_l').innerHTML = r.map((x, i) => linPar(x, i, conG)).join(''); toast(r.length + ' partidos leídos. Revisa y pulsa Guardar.'); return; }
       const lz = e.target.closest('[data-lz]'); if (lz) { const f = lz.dataset.lz === 'casa' ? 'fuera' : lz.dataset.lz === 'fuera' ? '' : 'casa'; lz.dataset.lz = f; lz.textContent = f === 'casa' ? 'En casa' : f === 'fuera' ? 'Fuera' : 'Casa/fuera'; return; }
@@ -948,6 +957,16 @@
       const qe = e.target.closest('[data-eq]'); if (qe) { const r = qe.classList.toggle('riv'); qe.querySelector('span').textContent = nomEq(r); return; }
       const q = e.target.closest('.quita'); if (q) { q.closest('.lin').remove(); }
     });
+    let filaEsc = null;
+    const pf = h.querySelector('#e_pf');
+    if (pf) pf.onchange = async () => {
+      const f = pf.files[0], fila = filaEsc; pf.value = ''; if (!f || !fila) return;
+      const b = fila.querySelector('[data-pesc]'); b.classList.add('cargando');
+      try { const r = await Motor.escudo(f), o = r.opciones || r, u = o[r.recomendada] || o.auto; fila.dataset.esc = u; b.innerHTML = `<img src="${u}" alt="">`; const n = fila.querySelector('[data-priv]').value.trim(); if (n) Almacen.guardaEscudoRival(n, u); }
+      catch (er) { toast(tt_('No se pudo leer el escudo. Prueba con otra imagen.')); }
+      b.classList.remove('cargando');
+    };
+    if (k === 'partidos') h.addEventListener('change', e => { const i = e.target.closest('[data-priv]'); if (!i) return; const fila = i.closest('.lin'), u = Almacen.escudoRival(i.value); if (u && !fila.dataset.esc) { fila.dataset.esc = u; fila.querySelector('[data-pesc]').innerHTML = `<img src="${u}" alt="">`; } });
     const fi = h.querySelector('#e_f');
     if (fi) fi.onchange = () => fi.files[0] && eligeEscudo(fi.files[0], h.querySelector('#e_ops'), u => { escNuevo = u; }, k === 'patroLogo' ? '#111111' : '#6b6a72');
     setTimeout(() => { const i = h.querySelector('input:not([type=file]):not([type=date]):not([type=time])'); if (i && !matchMedia('(pointer:coarse)').matches) i.focus(); }, 280);
@@ -962,7 +981,8 @@
       else if (k === 'partidos') d.partidos = [...h.querySelectorAll('.lin')].map(l => { const q = a => { const i = l.querySelector(`[data-${a}]`); return i ? i.value.trim() : ''; }, n = a => { const v = q(a).replace(/\D/g, ''); return v === '' ? null : +v; };
         return { cat: q('pcat') || null, rival: q('priv') || null, fecha: q('pfec') || null, hora: q('phor') || null, lugar: l.querySelector('[data-lz]').dataset.lz || null, gf: n('pgf'), gc: n('pgc'), escudo: l.dataset.esc || null }; }).filter(x => x.cat || x.rival).slice(0, 12);
       else if (k === 'patroLogo') { if (escNuevo) d.patroLogo = escNuevo; }
-      else { const v = val('e_v'); d[k] = v === '' ? null : v; if (k === 'rival' && escNuevo) d.escudoRival = escNuevo; }
+      else { const v = val('e_v'); d[k] = v === '' ? null : v; if (k === 'rival' && escNuevo) { d.escudoRival = escNuevo; Almacen.guardaEscudoRival(d.rival, escNuevo); } else if (k === 'rival' && d.rival && !d.escudoRival) { const u = Almacen.escudoRival(d.rival); if (u) d.escudoRival = u; } }
+      if (k === 'partidos') { const cats = d.partidos.map(x => x.cat).filter(Boolean); if (cats.length) Almacen.recuerda('equipos', cats.slice().reverse()); if (!S.cs.some(c => c.s && c.s.k === 'partidos' && c.s.p === 'gf') && d.partidos.length) Almacen.guardaAgenda(d.partidos); }
       if (k === 'goles' && d.goles.length && !d.goleador) d.goleador = (d.goles.find(g => g.eq !== 'rival') || {}).nombre || null;
       S.hecho.partido = true; cierraHoja(); cambiado();
     };
@@ -970,7 +990,7 @@
   const nomEq = r => r ? (S.datos.rival ? corto(S.datos.rival) : 'Rival') : (S.datos.corto || (S.datos.club && corto(S.datos.club)) || 'Nuestro');
   const linGol = (g, i) => `<div class="lin"><button type="button" class="eqg ${g.eq === 'rival' ? 'riv' : ''}" data-eq aria-label="De qué equipo es el gol (toca para cambiar)"><i></i><span>${esc(nomEq(g.eq === 'rival'))}</span></button><input data-nom placeholder="Quién marca" value="${esc(g.nombre || '')}" aria-label="Goleador ${i + 1}" autocomplete="off"><div class="num"><button type="button" data-paso="-1" data-for="g${i}" aria-label="Menos">−</button><input data-num="g${i}" inputmode="numeric" placeholder="min" value="${esc(g.min ?? '')}" data-max="130" aria-label="Minuto"><button type="button" data-paso="1" data-for="g${i}" aria-label="Más">+</button></div><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`;
   // una fila de la agenda / resultados del fin de semana
-  const linPar = (x, i, conG) => `<div class="lin par" data-esc="${esc(x.escudo || '')}" style="border:1px solid var(--line);border-radius:14px;padding:8px"><input data-pcat placeholder="Categoría (Alevín A)" value="${esc(x.cat || '')}" aria-label="Categoría ${i + 1}" autocomplete="off" style="flex:1 1 45%"><input data-priv placeholder="Rival" value="${esc(x.rival || '')}" aria-label="Rival ${i + 1}" autocomplete="off" style="flex:1 1 45%"><button type="button" class="chip" data-lz="${esc(x.lugar || '')}" aria-label="En casa o fuera (toca para cambiar)">${x.lugar === 'casa' ? 'En casa' : x.lugar === 'fuera' ? 'Fuera' : 'Casa/fuera'}</button>${conG ? `<input data-pgf inputmode="numeric" placeholder="Tus goles" value="${esc(x.gf ?? '')}" aria-label="Goles de tu club" style="flex:1 1 70px"><input data-pgc inputmode="numeric" placeholder="Rival" value="${esc(x.gc ?? '')}" aria-label="Goles del rival" style="flex:1 1 70px">` : ''}<input data-pfec type="date" value="${esc(x.fecha || '')}" aria-label="Día" style="flex:1 1 140px"><input data-phor type="time" step="300" value="${esc(x.hora || '')}" aria-label="Hora" style="flex:1 1 100px"><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`;
+  const linPar = (x, i, conG) => { const ue = x.escudo || (x.rival && Almacen.escudoRival(x.rival)) || ''; return `<div class="lin par" data-esc="${esc(ue)}" style="border:1px solid var(--line);border-radius:14px;padding:8px"><input data-pcat list="e_eqs" placeholder="Categoría (Alevín A)" value="${esc(x.cat || '')}" aria-label="Categoría ${i + 1}" autocomplete="off" style="flex:1 1 45%"><button type="button" class="pesc" data-pesc aria-label="Escudo del rival (opcional)">${ue ? `<img src="${esc(ue)}" alt="">` : ico('escudo')}</button><input data-priv placeholder="Rival" value="${esc(x.rival || '')}" aria-label="Rival ${i + 1}" autocomplete="off" style="flex:1 1 35%"><button type="button" class="chip" data-lz="${esc(x.lugar || '')}" aria-label="En casa o fuera (toca para cambiar)">${x.lugar === 'casa' ? 'En casa' : x.lugar === 'fuera' ? 'Fuera' : 'Casa/fuera'}</button>${conG ? `<input data-pgf inputmode="numeric" placeholder="Goles" value="${esc(x.gf ?? '')}" aria-label="Goles de tu club" style="flex:1 1 70px"><input data-pgc inputmode="numeric" placeholder="Rival" value="${esc(x.gc ?? '')}" aria-label="Goles del rival" style="flex:1 1 70px">` : ''}<input data-pfec type="date" value="${esc(x.fecha || '')}" aria-label="Día" style="flex:1 1 140px"><input data-phor type="time" step="300" value="${esc(x.hora || '')}" aria-label="Hora" style="flex:1 1 100px"><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`; };
   const linOnce = (x, i) => `<div class="lin"><div class="num"><button type="button" data-paso="-1" data-for="o${i}" aria-label="Menos">−</button><input data-num="o${i}" inputmode="numeric" placeholder="nº" value="${esc(x.dorsal ?? '')}" data-max="99" aria-label="Dorsal"><button type="button" data-paso="1" data-for="o${i}" aria-label="Más">+</button></div><input data-nom placeholder="Nombre" value="${esc(x.nombre || '')}" aria-label="Jugador ${i + 1}" autocomplete="off"><button type="button" class="quita" aria-label="Quitar">${ico('x')}</button></div>`;
 
   // ---------- FOTO ----------
